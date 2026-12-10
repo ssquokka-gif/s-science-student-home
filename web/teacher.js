@@ -17,7 +17,8 @@ async function start(){
   const { data: ok } = await sb.rpc('is_teacher');
   if (!ok) { $('lerr').textContent = '로그인은 됐지만 선생님으로 등록된 계정이 아니에요. 안내서의 "선생님 계정 등록"을 해 주세요.'; await sb.auth.signOut(); return; }
   await sb.rpc('teacher_roll_schedule');
-  const { data } = await sb.from('classes').select('id,name,schedule,next_schedule,next_from').order('sort');
+  let { data, error } = await sb.from('classes').select('id,name,schedule,next_schedule,next_from').order('sort');
+  if (error) ({ data } = await sb.from('classes').select('id,name').order('sort'));   // 시간표 SQL 실행 전
   classes = data || []; C = classes.find(c => c.name === '고1반') || classes[0];
   if (!C) { $('lerr').textContent = '반 목록을 읽지 못했어요. 안내서의 권한 설정 SQL을 실행해 주세요.'; await sb.auth.signOut(); return; }
   $('cls').innerHTML = classes.map(c => `<option value="${c.id}"${c.id===C?.id?' selected':''}>${esc(c.name)}</option>`).join('');
@@ -30,7 +31,7 @@ async function load(){
   try {
     const cid = C.id;
     const [students, videos, questions, tests, materials] = await Promise.all([
-      q(sb.from('students').select('id,name,active,schedule').eq('class_id', cid).order('name')),
+      sb.from('students').select('id,name,active,schedule').then(r => r.error ? q(sb.from('students').select('id,name,active')) : r.data).eq('class_id', cid).order('name')),
       q(sb.from('videos').select('*').eq('class_id', cid).order('created_at', { ascending: false })),
       q(sb.from('questions').select('*').eq('class_id', cid).order('created_at', { ascending: false })),
       q(sb.from('tests').select('*').eq('class_id', cid).order('day')),
@@ -41,7 +42,7 @@ async function load(){
       ids.length ? q(sb.from('attendance').select('*').in('student_id', ids).gte('day', since)) : [],
       hwIds.length ? q(sb.from('submissions').select('*').in('video_id', hwIds)) : [],
       tIds.length ? q(sb.from('scores').select('*').in('test_id', tIds)) : []]);
-    const changes = await q(sb.from('day_changes').select('*').eq('class_id', cid).gte('day', todayKST()).order('day'));
+    const changes = (await sb.from('day_changes').select('*').eq('class_id', cid).gte('day', todayKST()).order('day')).data || [];
     D = { changes, students: students.filter(s => s.active), all: students, videos, questions, tests, materials, att, subs, scores };
     render();
   } catch(e){ toast('불러오지 못했어요. 새로고침해 주세요.'); console.error(e); }
