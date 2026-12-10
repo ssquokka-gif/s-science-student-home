@@ -1,0 +1,55 @@
+// 데이터 연결. config.js 에 Supabase 정보가 있으면 실제 데이터베이스, 없으면 예시 데이터(시안 모드).
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+
+const C = window.SS_CONFIG || {};
+export const DEMO = !(C.SUPABASE_URL && C.SUPABASE_ANON_KEY);
+export const sb = DEMO ? null : createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY);
+
+export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export const kdate = d => { if (!d) return ''; const x = new Date(d); return `${x.getMonth()+1}월 ${x.getDate()}일`; };
+export const todayKST = () => new Date(Date.now() + 9*3600e3).toISOString().slice(0,10);
+export function ytId(url){ const m = String(url).match(/(?:youtu\.be\/|v=|embed\/|shorts\/|live\/)([\w-]{11})/); return m ? m[1] : ''; }
+export function toast(msg){ let t = document.getElementById('toast'); if(!t){ t = document.createElement('div'); t.id='toast'; t.className='toast'; t.setAttribute('role','status'); document.body.append(t); } t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(()=>t.classList.remove('on'), 2200); }
+export function friendly(e){ const m = String(e?.message || e); if (m.includes('login_failed')) return '반, 비밀번호, 이름 중 하나가 맞지 않아요. 다시 확인하세요.'; if (m.includes('session_expired')) return '로그인이 끝났어요. 다시 들어와 주세요.'; if (m.includes('Invalid login')) return '이메일이나 비밀번호가 맞지 않아요.'; return '저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'; }
+
+// ---------- 예시 데이터 (시안 모드) ----------
+const demo = {
+  classes: ['중1반','중2반','중3반','고1반','고2반','고3반'],
+  students: { '고1반': ['김하늘','박서준','이도윤','최유나','정민재'] },
+  home: {
+    me: { name: '김하늘', class: '고1반' }, checked: false,
+    videos: [
+      { id: 1, title: '물질의 규칙성과 결합 1강', youtube: '', unit: '물질', date: '2026-12-09', seen: false },
+      { id: 2, title: '원소의 주기적 성질 정리', youtube: '', unit: '물질', date: '2026-12-05', seen: true },
+      { id: 3, title: '지구 시스템과 에너지 흐름', youtube: '', unit: '시스템', date: '2026-12-02', seen: false }],
+    homework: [
+      { id: 11, title: '주기율표 족·주기 문제 20개', youtube: '', due: '2026-12-13', done: false },
+      { id: 12, title: '화학 결합 개념 정리 노트', youtube: '', due: '2026-12-10', done: true }],
+    questions: [
+      { id: 1, who: '박서준', body: '이온 결합이랑 공유 결합 구분하는 법이 헷갈려요', answer: '금속과 비금속이면 이온 결합, 비금속끼리면 공유 결합부터 떠올려 보세요. 1강 21분에 정리가 있어요.', date: '2026-12-09' },
+      { id: 2, who: '이도윤', body: '족이 같으면 성질이 비슷한 이유가 뭐예요?', answer: null, date: '2026-12-10' }],
+    materials: [
+      { id: 1, title: '1강 판서 정리.pdf', kind: '수업 자료', path: '', size: 2100000, date: '2026-12-09' },
+      { id: 2, title: '주기율표 빈칸 연습지.pdf', kind: '연습지', path: '', size: 640000, date: '2026-12-05' }],
+    scores: [ { test: '10월 평가', score: 72, avg: 72.2 }, { test: '11월 평가', score: 78, avg: 75.8 }, { test: '12월 평가', score: 85, avg: 81.2 } ]
+  }
+};
+
+// ---------- 학생용 ----------
+export const student = {
+  async classes(){ if (DEMO) return demo.classes; const { data, error } = await sb.rpc('public_classes'); if (error) throw error; return data.map(r => r.name); },
+  async names(cls, pw){ if (DEMO){ if (pw !== '1234') return []; return demo.students[cls] || ['김하늘','박서준']; } const { data, error } = await sb.rpc('class_students', { p_class: cls, p_pw: pw }); if (error) throw error; return data.map(r => r.name); },
+  async login(cls, pw, name){ if (DEMO){ demo.home.me = { name, class: cls }; return 'demo'; } const { data, error } = await sb.rpc('student_login', { p_class: cls, p_pw: pw, p_name: name }); if (error) throw error; return data; },
+  async home(tok){ if (DEMO) return structuredClone(demo.home); const { data, error } = await sb.rpc('student_home', { p_token: tok }); if (error) throw error; return data; },
+  async checkIn(tok){ if (DEMO){ demo.home.checked = true; return 'o'; } const { data, error } = await sb.rpc('student_check_in', { p_token: tok }); if (error) throw error; return data; },
+  async seen(tok, id){ if (DEMO){ demo.home.videos.find(v=>v.id===id).seen = true; return; } const { error } = await sb.rpc('student_mark_seen', { p_token: tok, p_video: id }); if (error) throw error; },
+  async submit(tok, id, file, note){
+    if (DEMO){ demo.home.homework.find(h=>h.id===id).done = true; return; }
+    let path = null;
+    if (file){ const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g,''); path = `${id}/${crypto.randomUUID()}.${ext}`;
+      const { error: ue } = await sb.storage.from('submissions').upload(path, file, { contentType: file.type || undefined }); if (ue) throw ue; }
+    const { error } = await sb.rpc('student_submit', { p_token: tok, p_video: id, p_path: path, p_note: note || '' }); if (error) throw error;
+  },
+  async ask(tok, body){ if (DEMO){ demo.home.questions.unshift({ id: Date.now(), who: demo.home.me.name, body, answer: null, date: new Date().toISOString(), mine: true }); return; } const { error } = await sb.rpc('student_ask', { p_token: tok, p_body: body }); if (error) throw error; },
+  fileUrl(path){ if (DEMO || !path) return ''; return sb.storage.from('materials').getPublicUrl(path).data.publicUrl; }
+};

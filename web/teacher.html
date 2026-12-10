@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>S과학수학학원 선생님 화면</title>
+<meta name="description" content="S과학수학학원 선생님용 관리 화면. 출결, 과제 제출, 성적, 질문 답변, 영상과 자료 올리기, 학생 명단을 관리해요.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="img/logo-mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="config.js"></script>
+</head>
+<body>
+<div id="gate" class="gate grid-bg">
+ <div class="gwrap" style="grid-template-columns:minmax(0,560px);justify-content:start">
+  <section class="gl" data-enter>
+   <div class="logo"><img src="img/logo-mark.png" alt="">S과학수학학원</div>
+   <h1>선생님 화면</h1>
+   <p class="glead">출결, 과제, 성적, 질문을 반별로 관리해요.</p>
+   <form id="lform" novalidate style="display:grid;gap:10px;max-width:520px">
+    <label for="em">이메일</label><input id="em" type="email" autocomplete="username">
+    <label for="pw">비밀번호</label><input id="pw" type="password" autocomplete="current-password">
+    <div><button class="pri" type="submit">들어가기</button></div>
+    <p class="err" id="lerr" role="alert"></p>
+    <p class="note"><a href="index.html">학생 화면으로</a></p>
+   </form>
+  </section>
+ </div>
+</div>
+
+<div id="app" hidden>
+ <header class="band top grid-bg">
+  <div class="wrap">
+   <div class="bar">
+    <div class="logo"><img src="img/logo-mark.png" alt="">S과학수학학원 선생님</div>
+    <div class="who"><label for="cls" style="font-weight:700">반</label><select id="cls" style="width:auto;min-width:8em"></select><button id="out" type="button">나가기</button></div>
+   </div>
+   <h1 id="hello">오늘 수업 관리</h1>
+   <p class="lead">출석과 과제 제출은 학생이 누르는 순간 기록돼요.</p>
+   <nav class="menu" id="menu" aria-label="메뉴"></nav>
+  </div>
+ </header>
+ <main class="band"><div class="wrap" id="main"></div></main>
+</div>
+<script type="module" src="teacher.js"></script>
+</body>
+</html>

@@ -1,0 +1,149 @@
+import { DEMO, sb, esc, kdate, todayKST, ytId, toast } from './api.js';
+
+const $ = id => document.getElementById(id);
+let classes = [], C = null, tab = 'at', D = {};
+
+if (DEMO) { $('lerr').textContent = '아직 데이터베이스가 연결되지 않았어요. config.js 에 Supabase 정보를 넣으면 쓸 수 있어요.'; document.querySelector('#lform button').disabled = true; }
+
+$('lform').addEventListener('submit', async e => {
+  e.preventDefault(); $('lerr').textContent = '';
+  const { error } = await sb.auth.signInWithPassword({ email: $('em').value.trim(), password: $('pw').value });
+  if (error) { $('lerr').textContent = '이메일이나 비밀번호가 맞지 않아요.'; return; }
+  start();
+});
+$('out').addEventListener('click', async () => { await sb.auth.signOut(); $('app').hidden = true; $('gate').hidden = false; });
+
+async function start(){
+  const { data: ok } = await sb.rpc('is_teacher');
+  if (!ok) { $('lerr').textContent = '로그인은 됐지만 선생님으로 등록된 계정이 아니에요. 안내서의 "선생님 계정 등록"을 해 주세요.'; await sb.auth.signOut(); return; }
+  const { data } = await sb.from('classes').select('id,name,lesson_time').order('sort');
+  classes = data || []; C = classes.find(c => c.name === '고1반') || classes[0];
+  $('cls').innerHTML = classes.map(c => `<option value="${c.id}"${c.id===C?.id?' selected':''}>${esc(c.name)}</option>`).join('');
+  $('gate').hidden = true; $('app').hidden = false; await load();
+}
+$('cls').addEventListener('change', async () => { C = classes.find(c => c.id === +$('cls').value); await load(); });
+
+async function q(p){ const { data, error } = await p; if (error) throw error; return data; }
+async function load(){
+  try {
+    const cid = C.id;
+    const [students, videos, questions, tests, materials] = await Promise.all([
+      q(sb.from('students').select('id,name,active').eq('class_id', cid).order('name')),
+      q(sb.from('videos').select('*').eq('class_id', cid).order('created_at', { ascending: false })),
+      q(sb.from('questions').select('*').eq('class_id', cid).order('created_at', { ascending: false })),
+      q(sb.from('tests').select('*').eq('class_id', cid).order('day')),
+      q(sb.from('materials').select('*').or(`class_id.eq.${cid},class_id.is.null`).order('created_at', { ascending: false }))]);
+    const ids = students.map(s => s.id), hwIds = videos.filter(v => v.kind === 'homework').map(v => v.id), tIds = tests.map(t => t.id);
+    const since = new Date(Date.now() - 45*864e5).toISOString().slice(0,10);
+    const [att, subs, scores] = await Promise.all([
+      ids.length ? q(sb.from('attendance').select('*').in('student_id', ids).gte('day', since)) : [],
+      hwIds.length ? q(sb.from('submissions').select('*').in('video_id', hwIds)) : [],
+      tIds.length ? q(sb.from('scores').select('*').in('test_id', tIds)) : []]);
+    D = { students: students.filter(s => s.active), all: students, videos, questions, tests, materials, att, subs, scores };
+    render();
+  } catch(e){ toast('불러오지 못했어요. 새로고침해 주세요.'); console.error(e); }
+}
+
+function tabs(){ const open = D.questions.filter(x => !x.answer).length;
+  return [['at','출결'],['hw','과제 현황'],['sc','성적'],['qa','질문 답하기', open, open>0],['up','영상·자료 올리기'],['st','학생·반 설정']]; }
+function render(){
+  $('hello').textContent = `${C.name} 관리`;
+  const t = tabs(); $('menu').style.setProperty('--n', t.length);
+  $('menu').innerHTML = t.map(([k, nm, n, hot]) => `<button type="button" class="tab" data-k="${k}"${k===tab?' aria-current="page"':''}><span class="n${hot?' hot':''}">${esc(n ?? '')}</span><span class="nm">${nm}</span></button>`).join('');
+  $('main').innerHTML = V[tab]();
+}
+$('menu').addEventListener('click', e => { const b = e.target.closest('.tab'); if (!b) return; tab = b.dataset.k; render(); });
+const empty = m => `<div class="empty">${m}</div>`;
+const name = id => D.all.find(s => s.id === id)?.name || '';
+const mark = { o: '출석', l: '지각', x: '결석' };
+
+const V = {
+  at: () => {
+    const days = [...new Set(D.att.map(a => a.day))].sort().slice(-8); const today = todayKST(); if (!days.includes(today)) days.push(today);
+    const cell = (sid, d) => { const a = D.att.find(x => x.student_id === sid && x.day === d); return a ? `<span class="att ${a.status}" title="${mark[a.status]}" aria-label="${mark[a.status]}"></span>` : '<span class="meta">-</span>'; };
+    const rate = sid => { const r = D.att.filter(a => a.student_id === sid); return r.length ? Math.round(r.filter(a => a.status !== 'x').length / r.length * 100) + '%' : '-'; };
+    return `<h2>출결표</h2>${D.students.length ? `<div class="scroll"><table><thead><tr><th>학생</th>${days.map(d => `<th class="c">${+d.slice(5,7)}/${+d.slice(8)}</th>`).join('')}<th class="c">출석률</th></tr></thead><tbody>${D.students.map(s => `<tr><td>${esc(s.name)}</td>${days.map(d => `<td class="c">${cell(s.id, d)}</td>`).join('')}<td class="c">${rate(s.id)}</td></tr>`).join('')}</tbody></table></div>
+      <p class="note">초록은 출석, 노랑은 지각, 주황은 결석이에요. 수업 시작(${esc(String(C.lesson_time).slice(0,5))}) 10분 뒤에 누르면 지각이 돼요.</p>
+      <div class="row"><button class="acc" type="button" data-act="close">오늘 출석 안 한 학생 결석 처리</button></div>` : empty('학생 명단을 먼저 넣어 주세요. "학생·반 설정"에서 할 수 있어요.')}`;
+  },
+  hw: () => { const hw = D.videos.filter(v => v.kind === 'homework');
+    if (!hw.length) return `<h2>과제 제출 현황</h2>${empty('올린 과제가 없어요. "영상·자료 올리기"에서 과제 영상을 올려 보세요.')}`;
+    return `<h2>과제 제출 현황</h2><div class="scroll"><table><thead><tr><th>학생</th>${hw.map(h => `<th>${esc(h.title)}<br><span class="meta">마감 ${kdate(h.due)}</span></th>`).join('')}</tr></thead><tbody>${D.students.map(s => `<tr><td>${esc(s.name)}</td>${hw.map(h => { const b = D.subs.find(x => x.student_id === s.id && x.video_id === h.id); return `<td>${b ? `<span class="tag yes">제출</span>${b.file_path ? ` <button type="button" class="ghost" data-act="view" data-path="${esc(b.file_path)}" style="min-height:36px;padding:0 10px">보기</button>` : ''}` : '<span class="tag no">미제출</span>'}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`; },
+  sc: () => { const last = D.tests[D.tests.length-1];
+    const bars = last ? D.students.map(s => { const r = D.scores.find(x => x.test_id === last.id && x.student_id === s.id); return r ? `<div class="br"><span>${esc(s.name)}</span><div class="track"><i style="width:${+r.score}%"></i></div><b>${esc(r.score)}</b></div>` : ''; }).join('') : '';
+    return `<div class="split"><div><h2>${last ? esc(last.name) + ' 결과' : '성적'}</h2>${bars || empty('아직 넣은 점수가 없어요.')}</div>
+      <form class="panel" id="sf"><h3>점수 한 번에 넣기</h3><p class="meta">엑셀에서 '이름'과 '점수' 두 칸을 복사해 붙여 넣으면 학생별 그래프가 바로 바뀌어요.</p>
+      <label for="tn">시험 이름</label><input id="tn" placeholder="예: 12월 단원평가" value="${last ? esc(last.name) : ''}">
+      <label for="sp">이름과 점수</label><textarea id="sp" rows="7" placeholder="김하늘	88&#10;정민재	74"></textarea><div><button class="pri" type="submit">점수 반영</button></div></form></div>`; },
+  qa: () => `<h2>질문 답하기</h2>${D.questions.length ? `<div class="list">${D.questions.map(x => `<div class="item${x.answer?'':' hot'}"><h3 style="font-family:inherit;font-weight:700;font-size:17px">${esc(x.body)}</h3><p class="meta">${esc(name(x.student_id))} · ${kdate(x.created_at)}</p><label for="a${x.id}">답변</label><textarea id="a${x.id}" rows="3">${esc(x.answer || '')}</textarea><div class="row"><button class="pri" type="button" data-act="ans" data-id="${x.id}">${x.answer ? '답변 고치기' : '답변 올리기'}</button></div></div>`).join('')}</div>` : empty('아직 들어온 질문이 없어요.')}`,
+  up: () => `<div class="split"><form class="panel" id="vf"><h3>수업·과제 영상 올리기</h3><p class="meta">유튜브에 '일부 공개'로 올린 뒤 링크를 붙여 넣으세요.</p>
+      <label for="vk">종류</label><select id="vk"><option value="lesson">수업 영상 (복습)</option><option value="homework">과제 영상</option></select>
+      <label for="vt">제목</label><input id="vt" placeholder="예: 물질의 규칙성과 결합 2강">
+      <label for="vu">유튜브 링크</label><input id="vu" inputmode="url" placeholder="https://youtu.be/...">
+      <label for="vn">단원 (수업 영상)</label><input id="vn" placeholder="예: 물질">
+      <label for="vd">마감일 (과제)</label><input id="vd" type="date">
+      <div><button class="pri" type="submit">${esc(C.name)}에 올리기</button></div></form>
+    <form class="panel" id="mf"><h3>자료실 파일 올리기</h3><label for="mt">제목</label><input id="mt" placeholder="예: 2강 판서 정리">
+      <label for="mk">종류</label><select id="mk"><option>수업 자료</option><option>연습지</option><option>시험 대비</option></select>
+      <label for="mfile">파일</label><input id="mfile" type="file">
+      <label style="font-weight:500"><input id="mall" type="checkbox" style="width:auto;min-height:0"> 모든 반에 보이기</label>
+      <div><button class="pri" type="submit">올리기</button></div></form></div>
+    <h2 style="margin-top:32px">올린 영상</h2>${D.videos.length ? `<div class="list">${D.videos.map(v => `<div class="item"><div class="row" style="justify-content:space-between"><b>${esc(v.title)}</b><span class="tag">${v.kind === 'lesson' ? '수업' : '과제'}</span></div><p class="meta">${kdate(v.created_at)}${ytId(v.youtube) ? '' : ' · 링크를 확인하세요'}</p><div class="row"><button class="ghost" type="button" data-act="delv" data-id="${v.id}">지우기</button></div></div>`).join('')}</div>` : empty('아직 올린 영상이 없어요.')}`,
+  st: () => `<div class="split"><form class="panel" id="nf"><h3>학생 넣기</h3><p class="meta">이름을 한 줄에 한 명씩 붙여 넣으세요. 이미 있는 이름은 건너뛰어요.</p><label for="nl">${esc(C.name)} 학생 이름</label><textarea id="nl" rows="7"></textarea><div><button class="pri" type="submit">명단에 넣기</button></div></form>
+    <div style="display:grid;gap:16px"><form class="panel" id="pf"><h3>${esc(C.name)} 비밀번호 바꾸기</h3><label for="np">새 비밀번호</label><input id="np" inputmode="numeric" autocomplete="off"><div><button class="pri" type="submit">바꾸기</button></div></form>
+    <form class="panel" id="tf"><h3>수업 시작 시간</h3><label for="lt">${esc(C.name)}</label><input id="lt" type="time" value="${esc(String(C.lesson_time).slice(0,5))}"><div><button class="pri" type="submit">저장</button></div></form></div></div>
+    <h2 style="margin-top:32px">명단 (${D.students.length}명)</h2>${D.all.length ? `<div class="list">${D.all.map(s => `<div class="item"><div class="row" style="justify-content:space-between"><b>${esc(s.name)}</b><button class="ghost" type="button" data-act="toggle" data-id="${s.id}">${s.active ? '그만둠으로 바꾸기' : '다시 다님'}</button></div></div>`).join('')}</div>` : empty('아직 학생이 없어요.')}`
+};
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b || $('app').hidden) return;
+  const a = b.dataset.act, id = +b.dataset.id; b.disabled = true;
+  try {
+    if (a === 'close'){ const { data, error } = await sb.rpc('teacher_close_attendance', { p_class: C.name }); if (error) throw error; toast(`${data}명을 결석으로 기록했어요`); }
+    if (a === 'view'){ const { data, error } = await sb.storage.from('submissions').createSignedUrl(b.dataset.path, 600); if (error) throw error; window.open(data.signedUrl, '_blank', 'noopener'); return; }
+    if (a === 'ans'){ const v = $('a' + id).value.trim(); if (!v){ toast('답변을 적어 주세요'); return; } await q(sb.from('questions').update({ answer: v, answered_at: new Date().toISOString() }).eq('id', id)); toast('답변을 올렸어요'); }
+    if (a === 'delv'){ await q(sb.from('videos').delete().eq('id', id)); toast('지웠어요'); }
+    if (a === 'toggle'){ const s = D.all.find(x => x.id === id); await q(sb.from('students').update({ active: !s.active }).eq('id', id)); toast('바꿨어요'); }
+    await load();
+  } catch(err){ toast('저장하지 못했어요. 다시 눌러 주세요.'); console.error(err); }
+  finally { b.disabled = false; }
+});
+
+document.addEventListener('submit', async e => {
+  const f = e.target.id; if (!['sf','vf','mf','nf','pf','tf'].includes(f)) return; e.preventDefault();
+  const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true;
+  try {
+    if (f === 'sf'){
+      const tn = $('tn').value.trim(); if (!tn){ toast('시험 이름을 적어 주세요'); return; }
+      const t = (await q(sb.from('tests').upsert({ class_id: C.id, name: tn }, { onConflict: 'class_id,name' }).select()))[0];
+      const rows = [], miss = [];
+      $('sp').value.split('\n').forEach(l => { const m = l.trim().match(/^(.+?)[\s,\t]+(\d+(?:\.\d+)?)$/); if (!m) return; const s = D.all.find(x => x.name === m[1].trim()); if (s) rows.push({ test_id: t.id, student_id: s.id, score: Math.min(100, +m[2]) }); else miss.push(m[1].trim()); });
+      if (rows.length) await q(sb.from('scores').upsert(rows, { onConflict: 'test_id,student_id' }));
+      toast(`${rows.length}명 반영${miss.length ? ', 명단에 없는 이름: ' + miss.join(', ') : ''}`);
+    }
+    if (f === 'vf'){
+      const kind = $('vk').value, title = $('vt').value.trim(), url = $('vu').value.trim();
+      if (!title || !ytId(url)){ toast('제목과 유튜브 링크를 확인해 주세요'); return; }
+      await q(sb.from('videos').insert({ class_id: C.id, kind, title, youtube: url, unit: $('vn').value.trim() || null, due: kind === 'homework' ? ($('vd').value || null) : null }));
+      toast(`${C.name}에 올렸어요`);
+    }
+    if (f === 'mf'){
+      const file = $('mfile').files[0], title = $('mt').value.trim() || file?.name; if (!file){ toast('올릴 파일을 골라 주세요'); return; }
+      const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g,''); const path = `${C.id}/${crypto.randomUUID()}.${ext}`;
+      const { error } = await sb.storage.from('materials').upload(path, file, { contentType: file.type || undefined }); if (error) throw error;
+      await q(sb.from('materials').insert({ class_id: $('mall').checked ? null : C.id, title, kind: $('mk').value, file_path: path, size_bytes: file.size }));
+      toast('자료실에 올렸어요');
+    }
+    if (f === 'nf'){
+      const names = [...new Set($('nl').value.split('\n').map(s => s.trim()).filter(Boolean))].filter(n => !D.all.some(s => s.name === n));
+      if (names.length) await q(sb.from('students').insert(names.map(n => ({ class_id: C.id, name: n }))));
+      toast(`${names.length}명을 넣었어요`);
+    }
+    if (f === 'pf'){ const p = $('np').value.trim(); if (p.length < 4){ toast('비밀번호는 4자리 이상으로 해 주세요'); return; } const { error } = await sb.rpc('teacher_set_class_pw', { p_class: C.name, p_pw: p }); if (error) throw error; toast('비밀번호를 바꿨어요. 학생들에게 알려 주세요'); }
+    if (f === 'tf'){ await q(sb.from('classes').update({ lesson_time: $('lt').value }).eq('id', C.id)); C.lesson_time = $('lt').value; toast('저장했어요'); }
+    await load();
+  } catch(err){ toast('저장하지 못했어요. 다시 눌러 주세요.'); console.error(err); }
+  finally { btn.disabled = false; }
+});
+
+if (!DEMO) { const { data } = await sb.auth.getSession(); if (data.session) start(); }

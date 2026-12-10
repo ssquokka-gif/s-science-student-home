@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>S과학수학학원 수강생 홈</title>
+<meta name="description" content="S과학수학학원 통합과학 수강생 전용 홈. 수업 영상 복습, 과제 제출, 질문게시판, 자료실, 출석, 성적을 반별로 확인해요.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="img/logo-mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="config.js"></script>
+</head>
+<body>
+<div class="demo" id="demoBar" hidden>시안 모드예요. 예시 데이터로 움직이고 저장되지 않아요. 비밀번호 1234</div>
+
+<div id="gate" class="gate grid-bg">
+ <div class="gwrap">
+  <section class="gl" data-enter>
+   <div class="logo"><img src="img/logo-mark.png" alt="">S과학수학학원</div>
+   <h1>통합과학 수강생 홈</h1>
+   <p class="glead">지난 수업 영상, 이번 주 과제, 선생님께 하는 질문, 수업 자료가 반별로 모여 있어요.</p>
+   <form id="gform" novalidate>
+    <fieldset class="step"><legend>1. 내 반</legend><div class="blocks" id="classes"></div></fieldset>
+    <label for="gpw">2. 반 비밀번호</label>
+    <div class="prow" style="margin-top:8px"><input id="gpw" type="password" inputmode="numeric" autocomplete="off" placeholder="선생님께 받은 번호"><button class="pri" type="submit" id="pwBtn">다음</button></div>
+    <fieldset class="step" id="nameStep" hidden style="margin-top:20px"><legend>3. 내 이름</legend><div class="blocks names" id="names"></div></fieldset>
+    <p class="err" id="gerr" role="alert"></p>
+    <p class="note">선생님은 <a href="teacher.html">선생님 화면</a>으로 들어가세요.</p>
+   </form>
+  </section>
+  <section class="gr" aria-hidden="true" data-enter>
+   <div class="phone">
+    <div class="ph-top"><img src="img/logo-mark.png" alt=""><span>고1반</span></div>
+    <p class="ph-h">이번 주</p>
+    <div class="ph-card hot"><b>D-2</b><span>주기율표 족·주기 문제 20개<small>과제 마감 12월 13일</small></span></div>
+    <div class="ph-card"><b>38분</b><span>물질의 규칙성과 결합 1강<small>수업 영상 복습</small></span></div>
+    <div class="ph-card"><b>답변</b><span>이온 결합과 공유 결합 구분법<small>질문게시판</small></span></div>
+    <div class="ph-card"><b>PDF</b><span>1강 판서 정리<small>자료실</small></span></div>
+    <div class="ph-tabs"><i>출석</i><i class="on">복습</i><i>과제</i><i>질문</i><i>자료</i></div>
+   </div>
+  </section>
+ </div>
+</div>
+
+<div id="app" hidden>
+ <header class="band top grid-bg">
+  <div class="wrap">
+   <div class="bar">
+    <div class="logo"><img src="img/logo-mark.png" alt="">S과학수학학원</div>
+    <div class="who"><span id="whoName"></span><button id="out" type="button">나가기</button></div>
+   </div>
+   <h1 id="hello">통합과학</h1>
+   <p class="lead">빨간 숫자는 아직 안 한 것의 개수예요.</p>
+   <nav class="menu" id="menu" aria-label="메뉴"></nav>
+  </div>
+ </header>
+ <main class="band"><div class="wrap" id="main"></div></main>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

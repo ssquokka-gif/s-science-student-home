@@ -1,0 +1,107 @@
+import { DEMO, student, esc, kdate, ytId, toast, friendly } from './api.js';
+
+const $ = id => document.getElementById(id);
+const KEY = 'ss-student-token';
+let tok = null, H = null, tab = 'rv', pw = '', cls = '';
+
+if (DEMO) $('demoBar').hidden = false;
+
+// ---------- entrance ----------
+async function showGate(){
+  $('app').hidden = true; $('gate').hidden = false;
+  try {
+    const list = await student.classes();
+    $('classes').innerHTML = list.map((c, i) => `<label><input type="radio" name="cls" value="${esc(c)}"${i===0?' checked':''}>${esc(c.replace(/반$/,''))}</label>`).join('');
+  } catch(e){ $('gerr').textContent = '반 목록을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.'; }
+}
+$('classes').addEventListener('change', () => { $('nameStep').hidden = true; $('gerr').textContent = ''; });
+$('gform').addEventListener('submit', async e => {
+  e.preventDefault();
+  cls = document.querySelector('input[name=cls]:checked')?.value; pw = $('gpw').value.trim();
+  if (!cls) { $('gerr').textContent = '반을 먼저 골라 주세요.'; return; }
+  if (!pw) { $('gerr').textContent = '반 비밀번호를 넣어 주세요.'; $('gpw').focus(); return; }
+  $('pwBtn').disabled = true;
+  try {
+    const names = await student.names(cls, pw);
+    if (!names.length) { $('gerr').textContent = '비밀번호가 맞지 않거나 이 반에 등록된 학생이 없어요.'; return; }
+    $('gerr').textContent = '';
+    $('names').innerHTML = names.map(n => `<label><input type="radio" name="who" value="${esc(n)}">${esc(n)}</label>`).join('');
+    $('nameStep').hidden = false;
+    $('names').querySelector('input').focus();
+  } catch(err){ $('gerr').textContent = friendly(err); }
+  finally { $('pwBtn').disabled = false; }
+});
+$('names').addEventListener('change', async e => {
+  const name = e.target.value;
+  try { tok = await student.login(cls, pw, name); try { localStorage.setItem(KEY, tok); } catch {} $('gpw').value = ''; await enter(); }
+  catch(err){ $('gerr').textContent = friendly(err); }
+});
+$('out').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch {} tok = null; $('nameStep').hidden = true; showGate(); });
+
+// ---------- app ----------
+async function enter(){
+  try { H = await student.home(tok); }
+  catch(err){ try { localStorage.removeItem(KEY); } catch {} $('gerr').textContent = friendly(err); return showGate(); }
+  $('gate').hidden = true; $('app').hidden = false; render();
+}
+async function reload(){ try { H = await student.home(tok); render(); } catch(err){ toast(friendly(err)); } }
+
+function tabs(){
+  const notSeen = H.videos.filter(v => !v.seen).length, notDone = H.homework.filter(h => !h.done).length;
+  return [
+    ['ck', '출석하기', H.checked ? '완료' : '오늘', !H.checked],
+    ['rv', '수업 영상 복습', notSeen, notSeen > 0],
+    ['hw', '과제', notDone, notDone > 0],
+    ['qa', '질문게시판', H.questions.length],
+    ['lb', '자료실', H.materials.length],
+    ['gr', '내 성적', H.scores.length ? H.scores.length + '회' : '']];
+}
+function render(){
+  $('whoName').textContent = `${H.me.class} ${H.me.name}`;
+  $('hello').textContent = `통합과학 ${H.me.class}`;
+  const t = tabs(); $('menu').style.setProperty('--n', t.length);
+  $('menu').innerHTML = t.map(([k, nm, n, hot]) => `<button type="button" class="tab" data-k="${k}"${k===tab?' aria-current="page"':''}><span class="n${hot?' hot':''}">${esc(n)}</span><span class="nm">${nm}</span></button>`).join('');
+  $('main').innerHTML = V[tab]();
+}
+$('menu').addEventListener('click', e => { const b = e.target.closest('.tab'); if (!b) return; tab = b.dataset.k; render(); window.scrollTo({ top: 0 }); });
+
+const yt = (url, title) => { const id = ytId(url);
+  return id ? `<div class="yt" data-yt="${id}"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt=""><button type="button" data-act="play" aria-label="${esc(title)} 재생">▶ 재생</button></div>`
+            : `<div class="yt"><button type="button" disabled>영상 준비 중</button></div>`; };
+const empty = msg => `<div class="empty">${msg}</div>`;
+
+const V = {
+  ck: () => `<h2>오늘 출석</h2><div class="panel" style="max-width:560px">${H.checked
+      ? '<p style="margin:0"><span class="tag yes">출석 완료</span> 오늘 출석이 선생님 표에 기록됐어요.</p>'
+      : '<p style="margin:0">수업 시작할 때 한 번 누르세요. 시작 10분이 지나면 지각으로 기록돼요.</p><div><button class="acc" type="button" data-act="check">지금 출석하기</button></div>'}</div>`,
+  rv: () => `<h2>수업 영상 복습</h2>${H.videos.length ? `<div class="list">${H.videos.map(v => `<div class="item video">${yt(v.youtube, v.title)}<div style="display:grid;gap:8px"><h3>${esc(v.title)}</h3><p class="meta">${kdate(v.date)} 수업${v.unit ? ' · ' + esc(v.unit) + ' 단원' : ''}</p><div class="row">${v.seen ? '<span class="tag yes">복습 완료</span>' : `<button type="button" data-act="seen" data-id="${v.id}">다 봤어요</button>`}</div></div></div>`).join('')}</div>` : empty('아직 올라온 수업 영상이 없어요.')}`,
+  hw: () => `<h2>과제</h2>${H.homework.length ? `<div class="list">${H.homework.map(h => `<div class="item${h.done?'':' hot'} video">${yt(h.youtube, h.title)}<div style="display:grid;gap:8px"><div class="row" style="justify-content:space-between"><h3>${esc(h.title)}</h3>${h.done ? '<span class="tag yes">제출함</span>' : '<span class="tag no">미제출</span>'}</div><p class="meta">${h.due ? '마감 ' + kdate(h.due) : '마감일 없음'}</p><label for="f${h.id}" style="font-size:14px">${h.done ? '다시 내기' : '과제 사진이나 파일'}</label><input id="f${h.id}" type="file" accept="image/*,.pdf,.hwp,.hwpx,.docx"><div class="row"><button class="pri" type="button" data-act="submit" data-id="${h.id}">${h.done ? '다시 제출하기' : '제출하기'}</button></div></div></div>`).join('')}</div>` : empty('지금 낼 과제가 없어요.')}`,
+  qa: () => `<div class="split"><div><h2>질문게시판</h2>${H.questions.length ? `<div class="list">${H.questions.map(q => `<div class="item"><h3 style="font-family:inherit;font-weight:700;font-size:17px">${esc(q.body)}</h3><p class="meta">${esc(q.who)} · ${kdate(q.date)}</p>${q.answer ? `<div class="panel" style="border-width:0"><b>선생님 답변</b>${esc(q.answer)}</div>` : '<span class="tag">답변 기다리는 중</span>'}</div>`).join('')}</div>` : empty('첫 질문을 남겨 보세요.')}</div><form class="panel" id="qf"><h3>질문 남기기</h3><label for="qt">궁금한 내용</label><textarea id="qt" rows="5" maxlength="2000" placeholder="몇 강 몇 분인지 같이 적으면 더 빨리 답할 수 있어요"></textarea><div><button class="pri" type="submit">질문 올리기</button></div></form></div>`,
+  lb: () => `<h2>수강생 자료실</h2>${H.materials.length ? `<div class="scroll"><table><thead><tr><th>자료</th><th>종류</th><th>올린 날</th><th></th></tr></thead><tbody>${H.materials.map(m => { const url = student.fileUrl(m.path); return `<tr><td>${esc(m.title)}</td><td>${esc(m.kind)}</td><td>${kdate(m.date)}</td><td>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">받기</a>` : '<span class="meta">시안</span>'}</td></tr>`; }).join('')}</tbody></table></div>` : empty('아직 올라온 자료가 없어요.')}`,
+  gr: () => { const s = H.scores; if (!s.length) return `<h2>내 성적</h2>${empty('아직 기록된 시험이 없어요.')}`;
+    const d = s[s.length-1].score - s[0].score;
+    return `<h2>내 성적</h2><div class="split"><div class="bars">${s.map(x => `<div class="br"><span>${esc(x.test)}</span><div class="track"><i style="width:${Math.max(0,Math.min(100,+x.score))}%"></i></div><b>${esc(x.score)}</b></div>`).join('')}</div><div class="panel"><h3>${s.length > 1 ? (d >= 0 ? `첫 시험보다 ${d}점 올랐어요` : `첫 시험보다 ${-d}점 내려갔어요`) : '첫 시험 기록이에요'}</h3><p class="meta">가장 최근 ${esc(s[s.length-1].test)} 반 평균 ${esc(s[s.length-1].avg ?? '-')}점</p></div></div>`; }
+};
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b || $('app').hidden) return;
+  const a = b.dataset.act, id = +b.dataset.id;
+  if (a === 'play'){ const box = b.closest('.yt'); box.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${box.dataset.yt}?autoplay=1&rel=0" title="수업 영상" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`; return; }
+  b.disabled = true;
+  try {
+    if (a === 'check'){ const st = await student.checkIn(tok); toast(st === 'l' ? '지각으로 기록됐어요' : '출석했어요'); }
+    if (a === 'seen'){ await student.seen(tok, id); toast('복습 완료로 표시했어요'); }
+    if (a === 'submit'){ const f = $('f' + id).files[0]; if (!f){ toast('올릴 사진이나 파일을 먼저 골라 주세요'); return; } if (f.size > 20e6){ toast('20MB보다 작은 파일만 올릴 수 있어요'); return; } await student.submit(tok, id, f, ''); toast('제출했어요. 선생님 표에 바로 보여요'); }
+    await reload();
+  } catch(err){ toast(friendly(err)); }
+  finally { b.disabled = false; }
+});
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'qf') return; e.preventDefault();
+  const v = $('qt').value.trim(); if (v.length < 2){ toast('궁금한 내용을 적어 주세요'); return; }
+  try { await student.ask(tok, v); toast('질문을 올렸어요'); await reload(); } catch(err){ toast(friendly(err)); }
+});
+
+// ---------- start ----------
+try { tok = localStorage.getItem(KEY); } catch {}
+if (tok) enter(); else showGate();
