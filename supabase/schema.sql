@@ -13,7 +13,8 @@ create table if not exists classes (
   id          bigint generated always as identity primary key,
   name        text not null unique,            -- 중1반, 고2반 ...
   pw_hash     text not null,                   -- extensions.crypt() 로 저장한 반 비밀번호
-  lesson_time time not null default '18:00',   -- 출석 지각 판단 기준
+  lesson_time time not null default '18:00',   -- (예전 방식, 지금은 schedule 사용)
+  schedule    jsonb not null default '{}',     -- 요일별 수업 시작 {"1":"18:00"} 1=월..7=일
   sort        int  not null default 0
 );
 
@@ -26,6 +27,7 @@ create table if not exists students (
   class_id  bigint not null references classes(id) on delete cascade,
   name      text not null,
   active    boolean not null default true,
+  schedule  jsonb,                             -- 학생만 따로 다른 요일·시간일 때
   unique (class_id, name)
 );
 
@@ -253,6 +255,8 @@ grant execute on function public_classes(), class_students(text,text), student_l
   student_home(uuid), student_check_in(uuid), student_mark_seen(uuid,bigint),
   student_submit(uuid,bigint,text,text), student_ask(uuid,text) to anon, authenticated;
 grant execute on function teacher_set_class_pw(text,text), teacher_close_attendance(text), is_teacher() to authenticated;
+
+-- 요일별 수업 시간 함수는 02_schedule.sql (이 파일 다음에 실행)
 
 -- ---------- 파일 저장소 ----------
 -- materials: 자료실 파일 (누구나 링크로 받기, 선생님만 올리기)

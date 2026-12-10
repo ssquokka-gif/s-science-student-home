@@ -17,7 +17,7 @@ const demo = {
   classes: ['중1반','중2반','중3반','고1반','고2반','고3반'],
   students: { '고1반': ['김하늘','박서준','이도윤','최유나','정민재'] },
   home: {
-    me: { name: '김하늘', class: '고1반' }, checked: false,
+    me: { name: '김하늘', class: '고1반' }, checked: false, today: '18:00',
     videos: [
       { id: 1, title: '물질의 규칙성과 결합 1강', youtube: '', unit: '물질', date: '2026-12-09', seen: false },
       { id: 2, title: '원소의 주기적 성질 정리', youtube: '', unit: '물질', date: '2026-12-05', seen: true },
@@ -40,7 +40,8 @@ export const student = {
   async classes(){ if (DEMO) return demo.classes; const { data, error } = await sb.rpc('public_classes'); if (error) throw error; return data.map(r => r.name); },
   async names(cls, pw){ if (DEMO){ if (pw !== '1234') return []; return demo.students[cls] || ['김하늘','박서준']; } const { data, error } = await sb.rpc('class_students', { p_class: cls, p_pw: pw }); if (error) throw error; return data.map(r => r.name); },
   async login(cls, pw, name){ if (DEMO){ demo.home.me = { name, class: cls }; return 'demo'; } const { data, error } = await sb.rpc('student_login', { p_class: cls, p_pw: pw, p_name: name }); if (error) throw error; return data; },
-  async home(tok){ if (DEMO) return structuredClone(demo.home); const { data, error } = await sb.rpc('student_home', { p_token: tok }); if (error) throw error; return data; },
+  async home(tok){ if (DEMO) return structuredClone(demo.home); const { data, error } = await sb.rpc('student_home', { p_token: tok }); if (error) throw error;
+    const t = await sb.rpc('student_today', { p_token: tok }); data.today = t.error ? undefined : t.data; return data; },
   async checkIn(tok){ if (DEMO){ demo.home.checked = true; return 'o'; } const { data, error } = await sb.rpc('student_check_in', { p_token: tok }); if (error) throw error; return data; },
   async seen(tok, id){ if (DEMO){ demo.home.videos.find(v=>v.id===id).seen = true; return; } const { error } = await sb.rpc('student_mark_seen', { p_token: tok, p_video: id }); if (error) throw error; },
   async submit(tok, id, file, note){

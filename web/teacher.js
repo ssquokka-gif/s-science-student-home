@@ -16,7 +16,8 @@ $('out').addEventListener('click', async () => { await sb.auth.signOut(); $('app
 async function start(){
   const { data: ok } = await sb.rpc('is_teacher');
   if (!ok) { $('lerr').textContent = '로그인은 됐지만 선생님으로 등록된 계정이 아니에요. 안내서의 "선생님 계정 등록"을 해 주세요.'; await sb.auth.signOut(); return; }
-  const { data } = await sb.from('classes').select('id,name,lesson_time').order('sort');
+  await sb.rpc('teacher_roll_schedule');
+  const { data } = await sb.from('classes').select('id,name,schedule,next_schedule,next_from').order('sort');
   classes = data || []; C = classes.find(c => c.name === '고1반') || classes[0];
   if (!C) { $('lerr').textContent = '반 목록을 읽지 못했어요. 안내서의 권한 설정 SQL을 실행해 주세요.'; await sb.auth.signOut(); return; }
   $('cls').innerHTML = classes.map(c => `<option value="${c.id}"${c.id===C?.id?' selected':''}>${esc(c.name)}</option>`).join('');
@@ -29,7 +30,7 @@ async function load(){
   try {
     const cid = C.id;
     const [students, videos, questions, tests, materials] = await Promise.all([
-      q(sb.from('students').select('id,name,active').eq('class_id', cid).order('name')),
+      q(sb.from('students').select('id,name,active,schedule').eq('class_id', cid).order('name')),
       q(sb.from('videos').select('*').eq('class_id', cid).order('created_at', { ascending: false })),
       q(sb.from('questions').select('*').eq('class_id', cid).order('created_at', { ascending: false })),
       q(sb.from('tests').select('*').eq('class_id', cid).order('day')),
@@ -40,7 +41,8 @@ async function load(){
       ids.length ? q(sb.from('attendance').select('*').in('student_id', ids).gte('day', since)) : [],
       hwIds.length ? q(sb.from('submissions').select('*').in('video_id', hwIds)) : [],
       tIds.length ? q(sb.from('scores').select('*').in('test_id', tIds)) : []]);
-    D = { students: students.filter(s => s.active), all: students, videos, questions, tests, materials, att, subs, scores };
+    const changes = await q(sb.from('day_changes').select('*').eq('class_id', cid).gte('day', todayKST()).order('day'));
+    D = { changes, students: students.filter(s => s.active), all: students, videos, questions, tests, materials, att, subs, scores };
     render();
   } catch(e){ toast('불러오지 못했어요. 새로고침해 주세요.'); console.error(e); }
 }
@@ -57,6 +59,11 @@ $('menu').addEventListener('click', e => { const b = e.target.closest('.tab'); i
 const empty = m => `<div class="empty">${m}</div>`;
 const name = id => D.all.find(s => s.id === id)?.name || '';
 const mark = { o: '출석', l: '지각', x: '결석' };
+const DOW = ['월','화','수','목','금','토','일'];
+const sched = o => { const k = Object.keys(o || {}).sort(); return k.length ? k.map(d => `${DOW[d-1]} ${o[d]}`).join(', ') : '수업 요일 없음'; };
+const weekForm = (id, o, title) => `<div class="week">${DOW.map((d, i) => { const v = (o || {})[i+1]; return `<label class="wd"><input type="checkbox" data-w="${id}" data-d="${i+1}"${v ? ' checked' : ''}><b>${d}</b><input type="time" data-wt="${id}" data-d="${i+1}" value="${esc(v || '18:00')}" aria-label="${title} ${d}요일 시작 시간"></label>`; }).join('')}</div>`;
+const readWeek = id => { const o = {}; document.querySelectorAll(`[data-w="${id}"]`).forEach(c => { if (c.checked){ const t = document.querySelector(`[data-wt="${id}"][data-d="${c.dataset.d}"]`).value; if (t) o[c.dataset.d] = t; } }); return o; };
+const todayStart = () => { const t = todayKST(), ch = D.changes.find(x => x.day === t); if (ch) return ch.start ? String(ch.start).slice(0,5) : null; const w = C.next_from && t >= C.next_from ? C.next_schedule : C.schedule; return (w || {})[((new Date(t + 'T00:00:00').getDay() + 6) % 7) + 1] || null; };
 
 const V = {
   at: () => {
@@ -64,7 +71,7 @@ const V = {
     const cell = (sid, d) => { const a = D.att.find(x => x.student_id === sid && x.day === d); return a ? `<span class="att ${a.status}" title="${mark[a.status]}" aria-label="${mark[a.status]}"></span>` : '<span class="meta">-</span>'; };
     const rate = sid => { const r = D.att.filter(a => a.student_id === sid); return r.length ? Math.round(r.filter(a => a.status !== 'x').length / r.length * 100) + '%' : '-'; };
     return `<h2>출결표</h2>${D.students.length ? `<div class="scroll"><table><thead><tr><th>학생</th>${days.map(d => `<th class="c">${+d.slice(5,7)}/${+d.slice(8)}</th>`).join('')}<th class="c">출석률</th></tr></thead><tbody>${D.students.map(s => `<tr><td>${esc(s.name)}</td>${days.map(d => `<td class="c">${cell(s.id, d)}</td>`).join('')}<td class="c">${rate(s.id)}</td></tr>`).join('')}</tbody></table></div>
-      <p class="note">초록은 출석, 노랑은 지각, 주황은 결석이에요. 수업 시작(${esc(String(C.lesson_time).slice(0,5))}) 10분 뒤에 누르면 지각이 돼요.</p>
+      <p class="note">초록은 출석, 노랑은 지각, 주황은 결석이에요. ${todayStart() ? `오늘 ${esc(C.name)} 수업은 ${esc(todayStart())} 시작이라 10분 뒤부터 누르면 지각이 돼요.` : `오늘은 ${esc(C.name)} 수업이 없는 날이에요.`} 학생별로 시간을 따로 정한 경우엔 그 시간을 따라요.</p>
       <div class="row"><button class="acc" type="button" data-act="close">오늘 출석 안 한 학생 결석 처리</button></div>` : empty('학생 명단을 먼저 넣어 주세요. "학생·반 설정"에서 할 수 있어요.')}`;
   },
   hw: () => { const hw = D.videos.filter(v => v.kind === 'homework');
@@ -92,8 +99,16 @@ const V = {
     <h2 style="margin-top:32px">올린 영상</h2>${D.videos.length ? `<div class="list">${D.videos.map(v => `<div class="item"><div class="row" style="justify-content:space-between"><b>${esc(v.title)}</b><span class="tag">${v.kind === 'lesson' ? '수업' : '과제'}</span></div><p class="meta">${kdate(v.created_at)}${ytId(v.youtube) ? '' : ' · 링크를 확인하세요'}</p><div class="row"><button class="ghost" type="button" data-act="delv" data-id="${v.id}">지우기</button></div></div>`).join('')}</div>` : empty('아직 올린 영상이 없어요.')}`,
   st: () => `<div class="split"><form class="panel" id="nf"><h3>학생 넣기</h3><p class="meta">이름을 한 줄에 한 명씩 붙여 넣으세요. 이미 있는 이름은 건너뛰어요.</p><label for="nl">${esc(C.name)} 학생 이름</label><textarea id="nl" rows="7"></textarea><div><button class="pri" type="submit">명단에 넣기</button></div></form>
     <div style="display:grid;gap:16px"><form class="panel" id="pf"><h3>${esc(C.name)} 비밀번호 바꾸기</h3><label for="np">새 비밀번호</label><input id="np" inputmode="numeric" autocomplete="off"><div><button class="pri" type="submit">바꾸기</button></div></form>
-    <form class="panel" id="tf"><h3>수업 시작 시간</h3><label for="lt">${esc(C.name)}</label><input id="lt" type="time" value="${esc(String(C.lesson_time).slice(0,5))}"><div><button class="pri" type="submit">저장</button></div></form></div></div>
-    <h2 style="margin-top:32px">명단 (${D.students.length}명)</h2>${D.all.length ? `<div class="list">${D.all.map(s => `<div class="item"><div class="row" style="justify-content:space-between"><b>${esc(s.name)}</b><button class="ghost" type="button" data-act="toggle" data-id="${s.id}">${s.active ? '그만둠으로 바꾸기' : '다시 다님'}</button></div></div>`).join('')}</div>` : empty('아직 학생이 없어요.')}`
+</div></div>
+    <h2 style="margin-top:32px">수업 시간표</h2><div class="sched3"><form class="panel" id="tf"><h3>${esc(C.name)} 요일별 수업 시간</h3><p class="meta">수업하는 요일에 체크하고 시작 시간을 넣으세요. 시간표가 바뀌면 여기서 고치면 되고, 지난 출석 기록은 그대로 남아요.</p>${weekForm('c', C.schedule, C.name)}<div><button class="pri" type="submit">시간표 저장</button></div></form>
+    <form class="panel" id="yf"><h3>다음 시간표 미리 넣기</h3><p class="meta">방학이나 새 학기처럼 시간표가 통째로 바뀔 때 써요. 시작 날짜가 되면 저절로 바뀌어요.${C.next_from ? ` 지금 ${kdate(C.next_from)}부터 바뀔 시간표가 들어 있어요: ${esc(sched(C.next_schedule))}` : ''}</p>
+      <label for="yd">바뀌는 날짜</label><input id="yd" type="date" value="${esc(C.next_from || '')}">${weekForm('n', C.next_schedule || C.schedule, '다음')}
+      <div class="row"><button class="pri" type="submit">다음 시간표 저장</button>${C.next_from ? '<button class="ghost" type="button" data-act="delnext">미리 넣은 것 지우기</button>' : ''}</div></form>
+    <form class="panel" id="xf"><h3>그날만 바꾸기</h3><p class="meta">보강, 시간 변경, 휴강처럼 하루만 다를 때 써요.</p><label for="xd">날짜</label><input id="xd" type="date" value="${todayKST()}" min="${todayKST()}">
+      <label for="xt">시작 시간 (휴강이면 비워 두기)</label><input id="xt" type="time"><div><button class="pri" type="submit">그날만 바꾸기</button></div>
+      ${D.changes.length ? `<div class="list" style="margin-top:12px">${D.changes.map(x => `<div class="row" style="justify-content:space-between"><span>${kdate(x.day)} · ${x.start ? String(x.start).slice(0,5) + ' 시작' : '휴강'}</span><button class="ghost" type="button" data-act="delx" data-day="${x.day}">취소</button></div>`).join('')}</div>` : ''}</form></div>
+    <h2 style="margin-top:32px">명단 (${D.students.length}명)</h2>${D.all.length ? `<div class="list">${D.all.map(s => `<div class="item"><div class="row" style="justify-content:space-between"><b>${esc(s.name)}</b><button class="ghost" type="button" data-act="toggle" data-id="${s.id}">${s.active ? '그만둠으로 바꾸기' : '다시 다님'}</button></div>
+      <details><summary class="meta">${s.schedule ? '따로: ' + esc(sched(s.schedule)) : '반 시간표대로'} · 바꾸기</summary>${weekForm('s' + s.id, s.schedule || C.schedule, s.name)}<div class="row"><button class="pri" type="button" data-act="ssave" data-id="${s.id}">이 학생만 저장</button>${s.schedule ? `<button class="ghost" type="button" data-act="sreset" data-id="${s.id}">반 시간표 따르기</button>` : ''}</div></details></div>`).join('')}</div>` : empty('아직 학생이 없어요.')}`
 };
 
 document.addEventListener('click', async e => {
@@ -104,6 +119,10 @@ document.addEventListener('click', async e => {
     if (a === 'view'){ const { data, error } = await sb.storage.from('submissions').createSignedUrl(b.dataset.path, 600); if (error) throw error; window.open(data.signedUrl, '_blank', 'noopener'); return; }
     if (a === 'ans'){ const v = $('a' + id).value.trim(); if (!v){ toast('답변을 적어 주세요'); return; } await q(sb.from('questions').update({ answer: v, answered_at: new Date().toISOString() }).eq('id', id)); toast('답변을 올렸어요'); }
     if (a === 'delv'){ await q(sb.from('videos').delete().eq('id', id)); toast('지웠어요'); }
+    if (a === 'ssave'){ await q(sb.from('students').update({ schedule: readWeek('s' + id) }).eq('id', id)); toast('이 학생 시간표를 저장했어요'); }
+    if (a === 'sreset'){ await q(sb.from('students').update({ schedule: null }).eq('id', id)); toast('반 시간표를 따르게 했어요'); }
+    if (a === 'delnext'){ await q(sb.from('classes').update({ next_schedule: null, next_from: null }).eq('id', C.id)); C.next_schedule = C.next_from = null; toast('지웠어요'); }
+    if (a === 'delx'){ await q(sb.from('day_changes').delete().eq('class_id', C.id).eq('day', b.dataset.day)); toast('취소했어요'); }
     if (a === 'toggle'){ const s = D.all.find(x => x.id === id); await q(sb.from('students').update({ active: !s.active }).eq('id', id)); toast('바꿨어요'); }
     await load();
   } catch(err){ toast('저장하지 못했어요. 다시 눌러 주세요.'); console.error(err); }
@@ -111,7 +130,7 @@ document.addEventListener('click', async e => {
 });
 
 document.addEventListener('submit', async e => {
-  const f = e.target.id; if (!['sf','vf','mf','nf','pf','tf'].includes(f)) return; e.preventDefault();
+  const f = e.target.id; if (!['sf','vf','mf','nf','pf','tf','xf','yf'].includes(f)) return; e.preventDefault();
   const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true;
   try {
     if (f === 'sf'){
@@ -141,7 +160,9 @@ document.addEventListener('submit', async e => {
       toast(`${names.length}명을 넣었어요`);
     }
     if (f === 'pf'){ const p = $('np').value.trim(); if (p.length < 4){ toast('비밀번호는 4자리 이상으로 해 주세요'); return; } const { error } = await sb.rpc('teacher_set_class_pw', { p_class: C.name, p_pw: p }); if (error) throw error; toast('비밀번호를 바꿨어요. 학생들에게 알려 주세요'); }
-    if (f === 'tf'){ await q(sb.from('classes').update({ lesson_time: $('lt').value }).eq('id', C.id)); C.lesson_time = $('lt').value; toast('저장했어요'); }
+    if (f === 'tf'){ const w = readWeek('c'); await q(sb.from('classes').update({ schedule: w }).eq('id', C.id)); C.schedule = w; toast('시간표를 저장했어요'); }
+    if (f === 'yf'){ const d = $('yd').value; if (!d){ toast('바뀌는 날짜를 골라 주세요'); return; } const w = readWeek('n'); await q(sb.from('classes').update({ next_schedule: w, next_from: d }).eq('id', C.id)); C.next_schedule = w; C.next_from = d; toast(`${kdate(d)}부터 바뀌게 저장했어요`); }
+    if (f === 'xf'){ const d = $('xd').value; if (!d){ toast('날짜를 골라 주세요'); return; } await q(sb.from('day_changes').upsert({ class_id: C.id, day: d, start: $('xt').value || null }, { onConflict: 'class_id,day' })); toast($('xt').value ? '그날 시간을 바꿨어요' : '그날을 휴강으로 했어요'); }
     await load();
   } catch(err){ toast('저장하지 못했어요. 다시 눌러 주세요.'); console.error(err); }
   finally { btn.disabled = false; }

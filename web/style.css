@@ -128,3 +128,13 @@ th{font-weight:700}
  table{font-size:13px}th,td{padding:7px 5px}
  .br{grid-template-columns:5.5em minmax(0,1fr) 3em}
 }
+
+/* 요일별 시간표 */
+.week{display:grid;gap:6px;margin:8px 0 12px}
+.wd{display:grid;grid-template-columns:auto 2.2em 1fr;align-items:center;gap:10px;font-weight:500;margin:0}
+.wd input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0}
+.wd input[type=time]{min-height:44px}
+.wd:has(input[type=checkbox]:not(:checked)) input[type=time]{opacity:.35}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+.sched3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+@media (max-width:1000px){.sched3{grid-template-columns:1fr}}
