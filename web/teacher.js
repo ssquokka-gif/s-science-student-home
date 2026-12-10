@@ -31,7 +31,7 @@ async function load(){
   try {
     const cid = C.id;
     const [students, videos, questions, tests, materials] = await Promise.all([
-      sb.from('students').select('id,name,active,schedule').then(r => r.error ? q(sb.from('students').select('id,name,active')) : r.data).eq('class_id', cid).order('name')),
+      sb.from('students').select('id,name,active,schedule').eq('class_id', cid).order('name').then(r => r.error ? q(sb.from('students').select('id,name,active').eq('class_id', cid).order('name')) : r.data),
       q(sb.from('videos').select('*').eq('class_id', cid).order('created_at', { ascending: false })),
       q(sb.from('questions').select('*').eq('class_id', cid).order('created_at', { ascending: false })),
       q(sb.from('tests').select('*').eq('class_id', cid).order('day')),
