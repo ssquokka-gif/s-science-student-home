@@ -18,6 +18,7 @@ async function start(){
   if (!ok) { $('lerr').textContent = '로그인은 됐지만 선생님으로 등록된 계정이 아니에요. 안내서의 "선생님 계정 등록"을 해 주세요.'; await sb.auth.signOut(); return; }
   const { data } = await sb.from('classes').select('id,name,lesson_time').order('sort');
   classes = data || []; C = classes.find(c => c.name === '고1반') || classes[0];
+  if (!C) { $('lerr').textContent = '반 목록을 읽지 못했어요. 안내서의 권한 설정 SQL을 실행해 주세요.'; await sb.auth.signOut(); return; }
   $('cls').innerHTML = classes.map(c => `<option value="${c.id}"${c.id===C?.id?' selected':''}>${esc(c.name)}</option>`).join('');
   $('gate').hidden = true; $('app').hidden = false; await load();
 }

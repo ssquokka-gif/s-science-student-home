@@ -123,6 +123,12 @@ begin
   end loop;
 end $$;
 
+
+-- 선생님(로그인한 계정)이 표를 다룰 수 있게 권한 주기. 실제로 누가 쓰는지는 위의 teacher_all 규칙이 막아요.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+
 -- ---------- 학생용 함수 ----------
 -- 반 목록 (첫 화면 블록 버튼)
 create or replace function public_classes() returns table(name text)
