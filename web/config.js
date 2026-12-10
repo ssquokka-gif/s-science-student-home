@@ -3,5 +3,5 @@
 // 둘 다 비어 있으면 사이트가 예시 데이터로 돌아가는 '시안 모드'가 됩니다.
 window.SS_CONFIG = {
   SUPABASE_URL: 'https://vfwougpajwnuiahbfoml.supabase.co',
-  SUPABASE_ANON_KEY: ''
+  SUPABASE_ANON_KEY: 'sb_publishable_cNGh9frmNX7N1r-76pxlBw_fQ_aHoV-'
 };

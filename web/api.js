@@ -1,5 +1,5 @@
 // 데이터 연결. config.js 에 Supabase 정보가 있으면 실제 데이터베이스, 없으면 예시 데이터(시안 모드).
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.1/+esm';
 
 const C = window.SS_CONFIG || {};
 export const DEMO = !(C.SUPABASE_URL && C.SUPABASE_ANON_KEY);
