@@ -7,6 +7,7 @@ const WK = ['일','월','화','수','목','금','토'];
 const md = d => { const x = new Date(d + 'T00:00:00'); return `${x.getMonth()+1}월 ${x.getDate()}일`; };
 const mdw = d => { const x = new Date(d + 'T00:00:00'); return `${x.getMonth()+1}월 ${x.getDate()}일 ${WK[x.getDay()]}요일`; };
 const ampm = t => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}시 ${m}분`; };
+const hm = t => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${String(m).padStart(2, '0')}`; };
 const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const IC = {
   door: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3h5v18h-5"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>',
@@ -18,7 +19,7 @@ const SAMPLE = { me: { name: '김민준', class: '통합과학1' }, today: '2026
   report: { day: '2026-12-11', arrive: { status: 'o', at: '16:52' },
     summary: '원소의 주기성: 같은 족 원소는 원자가 전자 수가 같아 성질이 비슷해요.\n화학 결합: 금속과 비금속은 이온 결합, 비금속끼리는 공유 결합을 해요.\n전자 배치를 그려 보고 옥텟 규칙으로 결합을 설명하는 연습을 했어요.',
     hw: { what: '오투 통합과학 30~35쪽', unit: '화학 결합', score: { n: 20, w: 2, rate: 90, wrong: [7, 15] }, avg: 74, prev: 85, status: 'done',
-      detail: [{ num: '7', section: '원소의 주기성' }, { num: '15', section: '화학 결합' }] },
+      book: '오투 통합과학', detail: [{ num: '7', section: '원소의 주기성', page: 31, book: '오투 통합과학' }, { num: '15', section: '화학 결합', page: 34, book: '오투 통합과학' }] },
     next: { what: '오투 통합과학 42~47쪽', due: '2026-12-15', unit: '화학 결합' } },
   trend: [['2026-11-20',65],['2026-11-24',72],['2026-11-27',70],['2026-12-01',80],['2026-12-04',85],['2026-12-11',90]].map(([day, rate]) => ({ day, rate })),
   units: [['물질의 규칙성',92],['지각·생명체 물질',85],['전기적 성질',78],['원소의 주기성',68],['화학 결합',61]].map(([unit, rate]) => ({ unit, rate, n: 20 })),
@@ -40,7 +41,7 @@ function header(){
 
 function arrival(){
   const a = R.arrive;
-  if (a) return `<div class="arr"><span class="ic">${IC.door}</span><div><b>${ampm(a.at)}에 학원에 도착했어요</b><span>${a.status === 'l' ? '수업 시작보다 조금 늦었어요' : R.start ? `수업은 ${ampm(R.start)}에 시작해요` : '오늘 출석했어요'}</span></div></div>`;
+  if (a) return `<div class="arr"><div><b>학원 도착</b><span>${a.status === 'l' ? '수업 시작보다 조금 늦었어요' : R.start ? `수업은 ${ampm(R.start)}에 시작해요` : '오늘 출석했어요'}</span></div><span class="tm">${hm(a.at)}</span></div>`;
   if (R.start) return `<div class="arr wait"><span class="ic">${IC.clock}</span><div><b>오늘 수업은 ${ampm(R.start)}에 시작해요</b><span>도착하면 바로 알려 드려요</span></div></div>`;
   return '';
 }
@@ -53,23 +54,26 @@ function today(){
   const tag = r.day !== R.today ? `<span class="day-tag">${mdw(r.day)} 리포트</span><br>` : '';
   if (sc && n){
     const up = r.hw.prev != null ? sc.rate - r.hw.prev : null;
-    h += `<div class="gauge" role="img" aria-label="숙제 정답률 ${sc.rate}%${r.hw.avg != null ? `, 반 평균 ${r.hw.avg}%` : ''}">
-      <div class="ruler" id="ruler"></div><div class="tank"><div class="water" id="water"></div>
-      ${r.hw.avg != null ? `<div class="lvl" style="bottom:${r.hw.avg}%"><span class="pill avg">반 평균 <b>${r.hw.avg}%</b></span></div>` : ''}
-      <div class="lvl" style="bottom:${sc.rate}%;border:0"><span class="pill me">${esc(R.me.name.slice(-2))} <b>${sc.rate}%</b></span></div>
-      <div class="big"><span id="bign">0</span><small>%</small></div></div></div>
-      <section class="blk rv" style="border-top:0">${tag}<h1 class="h">숙제 ${n}문제 중<br>${ok}문제 맞았어요</h1>
-      <p class="sub">${esc(r.hw.what)}${up != null ? ` · 지난번보다 ${up >= 0 ? up + '%p 올랐어요' : -up + '%p 내려갔어요'}` : ''}</p>
+    const C2 = 2 * Math.PI * 92;
+    h += `<div class="ring" role="img" aria-label="숙제 정답률 ${sc.rate}%${r.hw.avg != null ? `, 반 평균 ${r.hw.avg}%` : ''}">
+      <svg viewBox="0 0 220 220" aria-hidden="true"><circle cx="110" cy="110" r="92" fill="none" stroke="#e7dcc3" stroke-width="14"/>
+      ${r.hw.avg != null ? `<circle cx="110" cy="110" r="92" fill="none" stroke="var(--gold)" stroke-width="3" transform="rotate(${-90 + 3.6 * r.hw.avg} 110 110)" stroke-dasharray="2 ${C2}" stroke-linecap="round"/>` : ''}
+      <circle class="arc" id="arc" cx="110" cy="110" r="92" fill="none" stroke="var(--ink)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${C2}" stroke-dashoffset="${C2}" transform="rotate(-90 110 110)" data-c="${C2}" data-v="${sc.rate}"/></svg>
+      <div class="n"><b id="bign">0</b><small>숙제 정답률 %</small></div></div>
+      <p class="lead">${n}문제 중 <em>${ok}문제</em>를 맞혔어요.</p>
+      <div class="cmp">${r.hw.avg != null ? `<span>반 평균 <b>${r.hw.avg}%</b></span>` : ''}${r.hw.prev != null ? `<span>지난번보다 <b>${sc.rate - r.hw.prev >= 0 ? '+' : ''}${sc.rate - r.hw.prev}%p</b></span>` : ''}</div>
+      <section class="blk rv" style="border-top:0">${tag}<span class="lbl-s">채점한 숙제</span><h2 class="h2" style="margin-top:6px">${esc(r.hw.what)}</h2>
       ${n <= 60 ? `<div class="dots" role="img" aria-label="${n}문제 중 ${sc.wrong.join(', ')}번 틀림">${Array.from({ length: n }, (_, k) => { const x = sc.wrong.includes(k + 1); return `<div class="dot${x ? ' x' : ''}" style="transition-delay:${k * 30}ms" title="${k + 1}번 ${x ? '틀림' : '맞음'}">${x ? k + 1 : ''}</div>`; }).join('')}</div>
       <div class="key"><span><i></i>맞음</span><span><i class="x"></i>틀림 (문제 번호)</span></div>` : ''}</section>`;
-    const items = r.hw.detail?.length ? r.hw.detail.map(d => [d.num, d.section || r.hw.unit]) : sc.wrong.map(q => [q, r.hw.unit]);
-    if (items.length) h += `<section class="blk rv"><h2 class="h2">틀린 문제</h2><p class="sub">어느 단원에서 틀렸는지 모아 봤어요.</p>
-      <ul class="wr">${items.slice(0, 12).map(([q, u]) => `<li><span class="q">${esc(String(q).replace(/^0+/, ''))}번</span><span class="u">${esc(u || '단원 정보 없음')}</span></li>`).join('')}</ul></section>`;
+    const bk = r.hw.book || r.hw.what;   // 사진 채점이 없으면 숙제 범위(교재·쪽)를 대신 보여 줘요
+    const items = r.hw.detail?.length ? r.hw.detail.map(d => [d.num, d.section || r.hw.unit, [d.book || r.hw.book, d.page ? d.page + '쪽' : ''].filter(Boolean).join(' ')]) : sc.wrong.map(q => [q, r.hw.unit, bk]);
+    if (items.length) h += `<section class="blk rv"><span class="lbl-s">틀린 문제</span><h2 class="h2" style="margin-top:6px">${items.length}문제를 다시 풀어 보면 좋아요</h2>
+      <ul class="wr">${items.slice(0, 12).map(([q, u, w]) => `<li><span class="q">${esc(String(q).replace(/^0+/, ''))}번</span><span class="u">${esc(w || '교재 정보 없음')}<span>${esc(u || '단원 정보 없음')}</span></span></li>`).join('')}</ul></section>`;
   } else if (r.hw){
     h += `<section class="blk rv" style="border-top:0">${tag}<h1 class="h">${r.hw.status === 'none' ? '지난 숙제를 못 해 왔어요' : r.hw.status === 'part' ? '지난 숙제를 조금 해 왔어요' : '지난 숙제를 해 왔어요'}</h1><p class="sub">${esc(r.hw.what)}</p></section>`;
   } else h += `<section class="blk rv" style="border-top:0">${tag}<h1 class="h">오늘 수업 리포트</h1></section>`;
   if (r.summary){ const lines = r.summary.split(/\n+/).map(s => s.replace(/^[-•·\d.)\s]+/, '').trim()).filter(Boolean);
-    h += `<section class="blk band quote rv"><span class="lbl">오늘 배운 내용</span><ul>${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul></section>`; }
+    h += `<section class="blk quote rv"><span class="lbl">오늘 배운 내용</span><ul>${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul></section>`; }
   if (r.next){ const d = r.next.due ? new Date(r.next.due + 'T00:00:00') : null;
     h += `<section class="blk rv"${r.summary ? ' style="border-top:0"' : ''}><h2 class="h2">다음 숙제</h2><div class="next">${d ? `<div class="cal"><small>${d.getMonth()+1}월</small><b>${d.getDate()}</b><span>${WK[d.getDay()]}요일</span></div>` : '<div class="cal"><b>-</b></div>'}<p>${esc(r.next.what)}<span>${r.next.unit ? esc(r.next.unit) + ' · ' : ''}${d ? '다음 수업 전까지' : '마감은 선생님이 따로 알려 드려요'}</span></p></div></section>`; }
   return h;
@@ -98,12 +102,8 @@ function month(){
 
 // ---------- 그래프 ----------
 function gauge(){
-  const ruler = $('#ruler'); if (!ruler) return; let r = '';
-  [25, 50, 75, 100].forEach(v => r += `<span style="bottom:${v}%">${v}</span>`);
-  for (let v = 0; v <= 100; v += 5) r += `<i style="bottom:${v}%;width:${v % 25 ? 5 : 12}px"></i>`;
-  ruler.innerHTML = r;
-  const me = R.report.hw.score.rate;
-  requestAnimationFrame(() => requestAnimationFrame(() => { $('#water').style.height = me + '%';
+  const arc = $('#arc'); if (!arc) return; const c = +arc.dataset.c, me = +arc.dataset.v;
+  requestAnimationFrame(() => requestAnimationFrame(() => { arc.style.strokeDashoffset = c * (1 - me / 100);
     const t0 = performance.now(), d = reduce ? 0 : 1400;
     (function tick(t){ const p = d ? Math.min((t - t0) / d, 1) : 1; $('#bign').textContent = Math.round(me * (1 - Math.pow(1 - p, 4))); if (p < 1) requestAnimationFrame(tick); })(t0); }));
 }

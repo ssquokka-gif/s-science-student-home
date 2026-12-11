@@ -5,6 +5,7 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
 h1,h2,h3{font-family:var(--disp);font-weight:400;letter-spacing:0;line-height:1.1;margin:0}
 h2{font-size:28px;margin-bottom:16px}
@@ -145,6 +146,7 @@ th{font-weight:700}
  .toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
  .top h1{font-size:30px}
  table{font-size:13px}th,td{padding:7px 5px}
+ th{white-space:nowrap}td{overflow-wrap:normal}
  .br{grid-template-columns:5.5em minmax(0,1fr) 3em}
 }
 
