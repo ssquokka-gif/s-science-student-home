@@ -1,4 +1,5 @@
 import { DEMO, sb, esc, kdate, todayKST, ytId, toast } from './api.js';
+import { tabHTML } from './ui.js';
 
 const $ = id => document.getElementById(id);
 let classes = [], C = null, tab = 'at', D = {};
@@ -60,11 +61,11 @@ async function load(){
 
 function tabs(){ const open = D.questions.filter(x => !x.answer).length;
   const unchecked = D.hw?.length ? D.students.filter(st => !D.hwc.some(k => k.homework_id === D.hw[0].id && k.student_id === st.id && !k.self)).length : '';
-  return [['at','출결'],['hk','숙제장', unchecked, false],['bk','정답지'],['hw','과제 영상'],['sc','성적'],['qa','질문 답하기', open, open>0],['up','영상·자료 올리기'],['st','학생·반 설정']]; }
+  return [['at','출결','',false,'출결','calendar'],['hk','숙제장', unchecked, false,'숙제장','note'],['bk','정답지','',false,'정답지','book'],['hw','과제 영상','',false,'과제','play'],['sc','성적','',false,'성적','chart'],['qa','질문 답하기', open || '', open>0,'질문','ask'],['up','영상·자료 올리기','',false,'올리기','upload'],['st','학생·반 설정','',false,'설정','users']]; }
 function render(){
   $('hello').textContent = `${C.name} 관리`;
   const t = tabs(); $('menu').style.setProperty('--n', t.length);
-  $('menu').innerHTML = t.map(([k, nm, n, hot]) => `<button type="button" class="tab" data-k="${k}"${k===tab?' aria-current="page"':''}><span class="n${hot?' hot':''}">${esc(n ?? '')}</span><span class="nm">${nm}</span></button>`).join('');
+  $('menu').innerHTML = tabHTML(t, tab);
   $('main').innerHTML = V[tab]();
 }
 $('menu').addEventListener('click', e => { const b = e.target.closest('.tab'); if (!b) return; tab = b.dataset.k; render(); });
@@ -356,7 +357,7 @@ document.addEventListener('click', async e => {
       await q(sb.from('homeworks').update({ answer_text: t || null, answer_key: key, items: key ? (h.items || key.filter(Boolean).length) : h.items }).eq('id', curHw)); toast(key ? `정답 ${key.filter(Boolean).length}문항을 저장했어요` : '정답 글을 지웠어요'); }
     if (a === 'hkok'){ await q(sb.from('homeworks').update({ by_student: null }).eq('id', curHw)); toast('선생님 숙제로 바꿨어요'); }
     if (a === 'hkdel'){ if (!confirm('이 숙제와 검사 기록을 지울까요?')) return; await q(sb.from('homeworks').delete().eq('id', curHw)); curHw = null; toast('지웠어요'); }
-    if (a === 'close'){ const { data, error } = await sb.rpc('teacher_close_attendance', { p_class: C.name }); if (error) throw error; toast(`${data}명을 결석으로 기록했어요`); }
+    if (a === 'close'){ const { data, error } = await sb.rpc('teacher_close_attendance', { p_class: C.name }); if (error) throw error; toast(data ? `${data}명을 결석으로 기록했어요` : '결석으로 기록할 학생이 없어요'); }
     if (a === 'view'){ const { data, error } = await sb.storage.from('submissions').createSignedUrl(b.dataset.path, 600); if (error) throw error; window.open(data.signedUrl, '_blank', 'noopener'); return; }
     if (a === 'ans'){ const v = $('a' + id).value.trim(); if (!v){ toast('답변을 적어 주세요'); return; } await q(sb.from('questions').update({ answer: v, answered_at: new Date().toISOString() }).eq('id', id)); toast('답변을 올렸어요'); }
     if (a === 'delv'){ await q(sb.from('videos').delete().eq('id', id)); toast('지웠어요'); }
