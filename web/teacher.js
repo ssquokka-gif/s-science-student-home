@@ -156,8 +156,8 @@ function hkView(){
 let bkMsg = '', bkBusy = false, peek = null;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const prog = m => { bkMsg = m; const el = $('bkprog'); if (el) el.textContent = m; };
-async function ingest(b){
-  if (bkBusy) return; bkBusy = true;
+async function ingest(b, many){
+  if (bkBusy && !many) return; bkBusy = true;
   let from = (b.done_to || 0) + 1, ctx = b.ctx || null, total = b.pages || null, added = 0, tries = 0; const skipped = [];
   try {
     while (!total || from <= total){
@@ -165,7 +165,7 @@ async function ingest(b){
       const { data } = await sb.auth.getSession();
       const r = await fetch('/api/ingest-key', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jwt: data.session?.access_token, path: b.pdf_path, from, ctx }) });
       const d = await r.json().catch(() => ({ error: 'server' }));
-      if (r.status === 429){ if (++tries > 4){ prog(`무료 AI 횟수가 다 찬 것 같아요. ${from - 1}쪽까지 읽었어요. 내일 '이어 읽기'를 눌러 주세요.`); return; } prog('무료 AI가 잠깐 쉬어야 해요. 1분 뒤 이어서 읽어요…'); await sleep(60e3); continue; }
+      if (r.status === 429){ if (++tries > 4){ prog(`무료 AI 횟수가 다 찬 것 같아요. ${b.title}은 ${from - 1}쪽까지 읽었어요. 내일 '안 끝난 정답지 모두 이어 읽기'를 눌러 주세요.`); return 'quota'; } prog('무료 AI가 잠깐 쉬어야 해요. 1분 뒤 이어서 읽어요…'); await sleep(60e3); continue; }
       if (!r.ok){ if (['pdf_unreadable','pdf_missing','no_ai_key','not_teacher'].includes(d.error) || ++tries > 1){ if (['pdf_unreadable','pdf_missing','no_ai_key','not_teacher'].includes(d.error)) throw new Error(d.error); skipped.push(from); from += 8; tries = 0; } continue; }
       tries = 0; total = d.total;
       if (d.answers.length) await q(sb.from('answer_bank').insert(d.answers.map(a => ({ book_id: b.id, ...a }))));
@@ -173,10 +173,38 @@ async function ingest(b){
       await q(sb.from('books').update({ done_to: d.to, pages: total, ctx }).eq('id', b.id));
       b.done_to = d.to; b.pages = total; b.ctx = ctx;
     }
+    if (many) return 'done';
     prog(`${b.title}: 다 읽었어요. 정답 ${b.n + added}개가 들어갔어요.${skipped.length ? ` 읽지 못한 부분: ${skipped.map(x => x + '쪽~').join(', ')}` : ''} 아래 '정답 확인'으로 몇 쪽만 맞는지 봐 주세요.`);
-  } catch(e){ prog({ pdf_unreadable: 'PDF를 열지 못했어요. 암호가 걸린 PDF면 풀어서 다시 올려 주세요.', pdf_missing: 'PDF 파일을 찾지 못했어요. 지우고 다시 올려 주세요.', no_ai_key: 'AI 키가 아직 없어요. Vercel 에 GEMINI_API_KEY 를 넣어 주세요.' }[e.message] || `${from}쪽에서 멈췄어요. '이어 읽기'를 눌러 주세요.`); console.error(e); }
+  } catch(e){ prog({ pdf_unreadable: 'PDF를 열지 못했어요. 암호가 걸린 PDF면 풀어서 다시 올려 주세요.', pdf_missing: 'PDF 파일을 찾지 못했어요. 지우고 다시 올려 주세요.', no_ai_key: 'AI 키가 아직 없어요. Vercel 에 GEMINI_API_KEY 를 넣어 주세요.' }[e.message] || `${b.title} ${from}쪽에서 멈췄어요. '이어 읽기'를 눌러 주세요.`); console.error(e); return 'error'; }
+  finally { if (!many){ bkBusy = false; await load(); } }
+}
+// 여러 권 차례로 읽기. 무료 한도가 차면 멈추고, 다음 날 이어서 읽어요.
+async function ingestMany(list){
+  if (bkBusy) return; bkBusy = true; let done = 0;
+  try { for (const b of list){ const r = await ingest(b, true); if (r === 'quota') return; if (r === 'done') done++; }
+    prog(`${done}권 다 읽었어요. 아래 '정답 확인'으로 몇 쪽만 맞는지 봐 주세요.`); }
   finally { bkBusy = false; await load(); }
 }
+// 폴더 통째로: 폴더/파일 이름이 문제집 이름이 돼요 (예: 고1/오투 해설.pdf → '고1 오투 해설')
+async function uploadFolder(files){
+  const pdfs = [...files].filter(f => /\.pdf$/i.test(f.name));
+  if (!pdfs.length){ toast('그 폴더에 PDF가 없어요'); return; }
+  const have = new Set(D.books.map(b => b.title)), made = [], big = [];
+  for (const [i, f] of pdfs.entries()){
+    const seg = (f.webkitRelativePath || f.name).split('/'), parts = seg.length > 2 ? seg.slice(1) : seg;
+    const title = parts.join(' ').replace(/\.pdf$/i, '').replace(/\s+/g, ' ').trim().slice(0, 100);
+    if (have.has(title)) continue; if (f.size > 50e6){ big.push(f.name); continue; }
+    prog(`PDF 올리는 중 ${i + 1}/${pdfs.length}: ${title}`);
+    const bk = (await q(sb.from('books').insert({ title }).select()))[0], path = `${bk.id}/${crypto.randomUUID()}.pdf`;
+    const { error } = await sb.storage.from('books').upload(path, f, { contentType: 'application/pdf' });
+    if (error){ await sb.from('books').delete().eq('id', bk.id); big.push(f.name); continue; }
+    await q(sb.from('books').update({ pdf_path: path }).eq('id', bk.id)); made.push({ ...bk, pdf_path: path, n: 0 }); have.add(title);
+  }
+  if (big.length) toast(`못 올린 파일 ${big.length}개 (50MB 넘음 등): ${big.slice(0, 3).join(', ')}`);
+  if (!made.length){ prog('새로 올릴 PDF가 없어요. 이미 있는 이름은 건너뛰어요.'); return; }
+  await ingestMany(made);
+}
+
 function bkView(){
   if (D.books === null) return `<h2>정답지</h2>${empty('정답지를 쓰려면 Supabase SQL Editor 에서 supabase/04_answer_bank.sql 을 한 번 실행해 주세요.')}`;
   const list = D.books.length ? `<div class="list">${D.books.map(b => `<div class="item"><div class="row" style="justify-content:space-between"><h3>${esc(b.title)}</h3><span class="tag ${b.pages && b.done_to >= b.pages ? 'yes' : ''}">${b.pages ? `${b.done_to}/${b.pages}쪽 읽음` : '아직 안 읽음'}</span></div>
@@ -186,8 +214,10 @@ function bkView(){
     <label for="bkt">문제집 이름</label><input id="bkt" maxlength="100" placeholder="예: 오투 통합과학">
     <label for="bkfile">정답·해설 PDF (50MB까지)</label><input id="bkfile" type="file" accept="application/pdf,.pdf">
     <div><button class="pri" type="submit"${bkBusy ? ' disabled' : ''}>올리고 정답 뽑기</button></div>
+    <label for="bkdir">또는 폴더 통째로 (학년별 폴더를 고르면 안의 PDF를 모두 올려요)</label><input id="bkdir" type="file" webkitdirectory multiple${bkBusy ? ' disabled' : ''}>
+    ${D.books.some(b => b.pdf_path && (!b.pages || b.done_to < b.pages)) ? `<div><button type="button" class="acc" data-act="bkrest"${bkBusy ? ' disabled' : ''}>안 끝난 정답지 모두 이어 읽기</button></div>` : ''}
     <p class="meta" id="bkprog" role="status">${esc(bkMsg)}</p>
-    <p class="note">300쪽 해설이면 10~20분쯤 걸려요. 중간에 멈춰도 '이어 읽기'로 이어서 읽어요.</p></form>`;
+    <p class="note">300쪽 해설 한 권이 10~20분쯤 걸려요. 여러 권이면 무료 AI 하루 한도에 걸려 멈출 수 있는데, 다음 날 '이어 읽기'를 누르면 이어서 읽어요.</p></form>`;
   const P = D.pgr || [], bt = id => D.books.find(b => b.id === id)?.title || '';
   const rec = P.length ? `<h2 style="margin-top:32px">사진 채점 기록 (최근)</h2><div class="scroll"><table><thead><tr><th>때</th><th>학생</th><th>문제집</th><th class="c">쪽</th><th class="c">번호</th><th class="c">결과</th><th>읽은 답</th></tr></thead><tbody>${P.slice(0, 40).map(g => `<tr><td>${kdate(g.at)}</td><td>${esc(name(g.student_id))}</td><td>${esc(bt(g.book_id))}</td><td class="c">${g.page ?? '-'}</td><td class="c">${esc(g.num)}</td><td class="c">${g.ok === null ? '?' : g.ok ? 'O' : '<b style="color:var(--acc)">X</b>'}${g.src === 'ai' ? ' <span class="tag">AI</span>' : ''}</td><td>${esc(g.mine || '')}</td></tr>`).join('')}</tbody></table></div>` : '';
   const m = {}; P.filter(g => g.ok !== null).forEach(g => { const k = `${g.book_id}|${g.page ?? ''}|${g.num}`; const x = m[k] ||= { g, of: 0, w: 0 }; x.of++; if (!g.ok) x.w++; });
@@ -249,6 +279,7 @@ document.addEventListener('click', async e => {
   const a = b.dataset.act, id = +b.dataset.id; b.disabled = true;
   try {
     if (a === 'hkpick'){ curHw = id; render(); return; }
+    if (a === 'bkrest'){ ingestMany(D.books.filter(x => x.pdf_path && (!x.pages || x.done_to < x.pages)).reverse()); return; }
     if (a === 'bkgo'){ ingest(D.books.find(x => x.id === id)); return; }
     if (a === 'bkpeek'){ const p = parseInt($('bkp' + id).value, 10); let qy = sb.from('answer_bank').select('*').eq('book_id', id).order('page_from', { nullsFirst: false }).order('id').limit(80);
       if (p >= 1) qy = qy.lte('page_from', p).or(`page_to.gte.${p},and(page_to.is.null,page_from.gte.${p - 3})`);
@@ -289,6 +320,10 @@ document.addEventListener('click', async e => {
   finally { b.disabled = false; }
 });
 
+document.addEventListener('change', async e => {
+  if (e.target.id !== 'bkdir' || !e.target.files.length || bkBusy) return;
+  try { await uploadFolder(e.target.files); } catch(err){ prog('올리다 멈췄어요. 폴더를 다시 고르면 이미 올린 건 건너뛰고 이어서 올려요.'); console.error(err); }
+});
 document.addEventListener('change', async e => {
   const el = e.target.closest('.bkans'); if (!el || $('app').hidden) return;
   const v = el.value.trim(), id = +el.dataset.id;
