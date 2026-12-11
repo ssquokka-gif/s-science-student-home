@@ -137,6 +137,7 @@ function hkView(){
       <p class="meta">안 한 학생만 골라 누르면 돼요. 틀린 번호는 학생이 직접 적게 해도 되고, 칸에 적고 나가면 저장돼요.</p>
       ${(() => { const w = wrongStats([h]).slice(0, 8); return w.length ? `<p class="meta"><b>많이 틀린 번호:</b> ${w.map(x => `${x.n}번(${x.m}/${x.of}명)`).join(', ')}</p>` : ''; })()}
       <div class="row"><label for="hkt2" class="meta" style="font-weight:700">정답 글${h.answer_key ? ` (${h.answer_key.filter(Boolean).length}문항 들어 있음)` : ''}</label><input id="hkt2" value="${esc(h.answer_text || '')}" placeholder="1-③ 2-① 또는 3 1 4 2" style="flex:1;min-width:12em"><button type="button" data-act="hkkey">정답 글 저장</button></div>
+      <div class="row"><label for="hkx" class="meta" style="font-weight:700">학생 사진으로 채점해 보기 (기록 안 함)</label><input id="hkx" type="file" accept="image/*" multiple style="max-width:16em"><button type="button" data-act="hktry">읽어 보기</button></div><div id="hkxr"></div>
       <div class="hklist">${rows || empty('학생 명단을 먼저 넣어 주세요.')}</div></div>` : empty('아직 낸 숙제가 없어요. 오른쪽에 한 줄 적어 보세요.');
   const recent = D.hw.slice(0, 8).reverse(), sym = { done: '○', part: '△', none: '✕' };
   const table = recent.length ? `<h2 style="margin-top:32px">학생별 기록</h2><div class="scroll"><table><thead><tr><th>학생</th>${recent.map(x => `<th class="c" title="${esc(x.what)}">${+x.given_on.slice(5,7)}/${+x.given_on.slice(8)}</th>`).join('')}<th class="c">해 온 비율</th><th>약한 단원</th></tr></thead><tbody>${D.students.map(st => {
@@ -208,6 +209,12 @@ document.addEventListener('click', async e => {
       await q(sb.from('homeworks').update(up).eq('id', curHw)); toast(up.answer_key ? `정답 ${up.answer_key.filter(Boolean).length}문항을 읽어 넣었어요. 맞는지 한 번 봐 주세요` : '정답 사진을 올렸어요'); }
     if (a === 'cname'){ const v = document.querySelector(`[data-cn="${id}"]`).value.trim(); if (!v){ toast('반 이름을 적어 주세요'); return; } await q(sb.from('classes').update({ name: v }).eq('id', id)); await loadClasses(); C = classes.find(c => c.id === C.id); fillClassSelect(); toast('반 이름을 바꿨어요'); }
     if (a === 'cact'){ const c = classes.find(x => x.id === id); await q(sb.from('classes').update({ active: !c.active }).eq('id', id)); await loadClasses(); C = classes.find(x => x.id === C.id); fillClassSelect(); toast(c.active ? '반을 닫았어요. 학생 첫 화면에서 사라져요' : '반을 다시 열었어요'); }
+    if (a === 'hktry'){ const fs = [...$('hkx').files].slice(0, 4); if (!fs.length){ toast('푼 페이지 사진을 골라 주세요'); return; } const h = D.hw.find(x => x.id === curHw), key = h.answer_key || [];
+      $('hkxr').innerHTML = '<p class="meta">읽는 중이에요…</p>'; const { data } = await sb.auth.getSession();
+      const r = await fetch('/api/read-answers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jwt: data.session?.access_token, n: key.length || h.items || 30, images: await Promise.all(fs.map(shrinkImg)) }) });
+      const d = await r.json().catch(() => ({})); if (!r.ok){ $('hkxr').innerHTML = `<p class="err">읽지 못했어요 (${esc(d.error || r.status)})</p>`; return; }
+      const nz = v => String(v ?? '').replace(/[①②③④⑤]/g, c => '①②③④⑤'.indexOf(c) + 1).replace(/\s|번/g, '').toLowerCase();
+      $('hkxr').innerHTML = `<div class="ox">${d.answers.map((v, i) => { if (!v && !key[i]) return ''; const has = !!nz(key[i]), ok = has && nz(v) === nz(key[i]); return `<span class="${has ? (ok ? 'o' : 'x') : ''}">${i+1}<b>${has ? (ok ? 'O' : 'X') : '?'}</b><small>읽음 ${esc(v || '-')}${has ? ' / 정답 ' + esc(key[i]) : ''}</small></span>`; }).join('')}</div><p class="meta">AI가 읽은 답이에요. 기록은 남지 않아요.</p>`; return; }
     if (a === 'hkregrade'){ const sid = +b.dataset.sid; await q(sb.from('hw_checks').update({ answers: null, wrong: null, wrong_self: true }).eq('homework_id', curHw).eq('student_id', sid)); toast(`${name(sid)} 학생이 다시 채점할 수 있어요`); }
     if (a === 'hkkey'){ const t = $('hkt2').value.trim(), key = parseKey(t), h = D.hw.find(x => x.id === curHw);
       if (t && !key){ toast('정답을 두 개 이상, 띄어서 적어 주세요'); return; }
