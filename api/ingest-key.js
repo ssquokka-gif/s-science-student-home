@@ -1,7 +1,7 @@
 // 선생님이 올린 정답·해설 PDF를 몇 쪽씩 잘라 AI에게 읽혀 [쪽, 단원, 번호, 정답] 목록으로 돌려줘요.
 // 선생님 화면이 처음부터 끝까지 이 함수를 여러 번 불러 정답표(answer_bank)에 넣어요.
 const { PDFDocument } = require('pdf-lib');
-const { SB_URL, SB_KEY, isTeacher, gemini, circ } = require('./_gemini');
+const { SB_URL, SB_KEY, INGEST_MODEL, isTeacher, gemini, circ } = require('./_gemini');
 
 let cache = { path: null, bytes: null };
 async function loadPdf(path, jwt){
@@ -60,7 +60,7 @@ module.exports = async (req, res) => {
 };
 
 async function extract(data, start, to, ctx){
-    const j = await gemini([{ text: PROMPT(start, to, ctx) }, { inline_data: { mime_type: 'application/pdf', data } }], 32000);
+    const j = await gemini([{ text: PROMPT(start, to, ctx) }, { inline_data: { mime_type: 'application/pdf', data } }], 32000, INGEST_MODEL);
     const int = v => { const n = parseInt(String(v ?? '').replace(/[^0-9]/g, ''), 10); return n >= 1 && n <= 3000 ? n : null; };
     const answers = (j.answers || []).map(a => ({ page_from: int(a.page_from), page_to: int(a.page_to), section: a.section ? String(a.section).slice(0, 100) : null, num: String(a.num ?? '').trim().slice(0, 20), answer: circ(a.answer) }))
       .filter(a => a.num && a.answer).map(a => ({ ...a, page_to: a.page_to && a.page_from && a.page_to >= a.page_from && a.page_to - a.page_from < 20 ? a.page_to : null }));
