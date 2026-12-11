@@ -13,14 +13,18 @@ $('lform').addEventListener('submit', async e => {
   if (error) { $('lerr').textContent = '이메일이나 비밀번호가 맞지 않아요.'; return; }
   start();
 });
-$('out').addEventListener('click', async () => { await sb.auth.signOut(); $('app').hidden = true; $('gate').hidden = false; });
+let outArm = 0;   // 실수로 눌러 로그아웃되지 않게 두 번 눌러야 나감
+$('out').addEventListener('click', async () => {
+  if (Date.now() - outArm > 4000){ outArm = Date.now(); toast('이 휴대폰에서 로그아웃하려면 한 번 더 누르세요'); return; }
+  await sb.auth.signOut(); $('app').hidden = true; $('gate').hidden = false; });
 
 async function start(){
-  const { data: ok } = await sb.rpc('is_teacher');
-  if (!ok) { $('lerr').textContent = '로그인은 됐지만 선생님으로 등록된 계정이 아니에요. 안내서의 "선생님 계정 등록"을 해 주세요.'; await sb.auth.signOut(); return; }
+  const { data: ok, error: te } = await sb.rpc('is_teacher');
+  if (te) { $('gate').hidden = false; $('lerr').innerHTML = '인터넷 연결을 확인해 주세요. 로그인은 그대로예요. <button type="button" id="retry">다시 시도</button>'; $('retry').onclick = start; return; }   // 잠깐 끊겨도 로그아웃하지 않음
+  if (ok === false) { $('lerr').textContent = '로그인은 됐지만 선생님으로 등록된 계정이 아니에요. 안내서의 "선생님 계정 등록"을 해 주세요.'; await sb.auth.signOut(); return; }
   await sb.rpc('teacher_roll_schedule');
   await loadClasses(); C = classes.find(c => c.name === '통합과학1' && c.active !== false) || classes.find(c => c.active !== false) || classes[0];
-  if (!C) { $('lerr').textContent = '반 목록을 읽지 못했어요. 안내서의 권한 설정 SQL을 실행해 주세요.'; await sb.auth.signOut(); return; }
+  if (!C) { $('lerr').innerHTML = '반 목록을 읽지 못했어요. 인터넷 연결을 확인해 주세요. <button type="button" id="retry">다시 시도</button>'; $('retry').onclick = start; return; }
   fillClassSelect();
   $('gate').hidden = true; $('app').hidden = false; await load();
 }
@@ -452,4 +456,8 @@ document.addEventListener('submit', async e => {
 });
 
 bind({ get C(){ return C; }, get D(){ return D; }, load, render, nextLesson, books: () => (D.books || []).map(b => b.title), units: () => [...new Set([...(D.hw || []).map(x => x.unit).filter(Boolean), ...UNITS])] });
-if (!DEMO) { const { data } = await sb.auth.getSession(); if (data.session) start(); }
+if (!DEMO) {
+  const { data } = await sb.auth.getSession(); if (data.session) start();
+  // 홈 화면 앱이 오래 쉬었다 열려도 로그인이 이어지게
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { sb.auth.startAutoRefresh(); sb.auth.getSession(); } else sb.auth.stopAutoRefresh(); });
+}

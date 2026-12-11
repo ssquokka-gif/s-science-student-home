@@ -1,5 +1,5 @@
 // 학부모 화면: 주소의 ?k= 열쇠로 한 학생의 도착·숙제 결과·다음 숙제·수업 요약을 보여 줘요.
-import { DEMO, sb, esc, ytId } from './api.js';
+import { DEMO, sb, esc } from './api.js';
 
 const $ = s => document.querySelector(s);
 const K = new URLSearchParams(location.search).get('k') || '';
@@ -23,7 +23,7 @@ const SAMPLE = { me: { name: '김민준', class: '통합과학1' }, today: '2026
   trend: [['2026-11-20',65],['2026-11-24',72],['2026-11-27',70],['2026-12-01',80],['2026-12-04',85],['2026-12-11',90]].map(([day, rate]) => ({ day, rate })),
   units: [['물질의 규칙성',92],['지각·생명체 물질',85],['전기적 성질',78],['원소의 주기성',68],['화학 결합',61]].map(([unit, rate]) => ({ unit, rate, n: 20 })),
   att: [['2026-11-17','o','16:55'],['2026-11-20','o','16:50'],['2026-11-24','l','17:15'],['2026-11-27','o','16:58'],['2026-12-01','o','16:49'],['2026-12-04','o','16:57'],['2026-12-08','o','16:51'],['2026-12-11','o','16:52']].map(([day, status, at]) => ({ day, status, at })),
-  month: { att: 8, lessons: 8, hwdone: 8, hwall: 8 }, videos: [{ title: '화학 결합 1강', youtube: 'https://youtu.be/xxxxxxxxxxx', unit: '화학 결합' }] };
+  month: { att: 8, lessons: 8, hwdone: 8, hwall: 8 } };
 
 async function load(){
   if (DEMO || K === 'demo') return { ...SAMPLE, sample: true };
@@ -45,9 +45,6 @@ function arrival(){
   return '';
 }
 
-function videoFor(text){ const v = R.videos || []; if (!text) return null; const t = String(text).replace(/^[\d\s.()-]+/, '').trim();
-  return v.find(x => x.unit && (x.unit.includes(t) || t.includes(x.unit))) || v.find(x => x.title.includes(t)) || null; }
-
 function today(){
   const r = R.report;
   let h = arrival();
@@ -66,8 +63,8 @@ function today(){
       ${n <= 60 ? `<div class="dots" role="img" aria-label="${n}문제 중 ${sc.wrong.join(', ')}번 틀림">${Array.from({ length: n }, (_, k) => { const x = sc.wrong.includes(k + 1); return `<div class="dot${x ? ' x' : ''}" style="transition-delay:${k * 30}ms" title="${k + 1}번 ${x ? '틀림' : '맞음'}">${x ? k + 1 : ''}</div>`; }).join('')}</div>
       <div class="key"><span><i></i>맞음</span><span><i class="x"></i>틀림 (문제 번호)</span></div>` : ''}</section>`;
     const items = r.hw.detail?.length ? r.hw.detail.map(d => [d.num, d.section || r.hw.unit]) : sc.wrong.map(q => [q, r.hw.unit]);
-    if (items.length) h += `<section class="blk rv"><h2 class="h2">틀린 문제는 영상으로 다시 봐요</h2><p class="sub">틀린 단원에 맞는 수업 영상이 있으면 바로 열려요.</p>
-      <ul class="wr">${items.slice(0, 12).map(([q, u]) => { const v = videoFor(u); return `<li><span class="q">${esc(String(q).replace(/^0+/, ''))}번</span><span class="u">${esc(u || '단원 정보 없음')}</span>${v && ytId(v.youtube) ? `<a class="btn" href="${esc(v.youtube)}" target="_blank" rel="noopener">${IC.play}영상</a>` : '<span></span>'}</li>`; }).join('')}</ul></section>`;
+    if (items.length) h += `<section class="blk rv"><h2 class="h2">틀린 문제</h2><p class="sub">어느 단원에서 틀렸는지 모아 봤어요.</p>
+      <ul class="wr">${items.slice(0, 12).map(([q, u]) => `<li><span class="q">${esc(String(q).replace(/^0+/, ''))}번</span><span class="u">${esc(u || '단원 정보 없음')}</span></li>`).join('')}</ul></section>`;
   } else if (r.hw){
     h += `<section class="blk rv" style="border-top:0">${tag}<h1 class="h">${r.hw.status === 'none' ? '지난 숙제를 못 해 왔어요' : r.hw.status === 'part' ? '지난 숙제를 조금 해 왔어요' : '지난 숙제를 해 왔어요'}</h1><p class="sub">${esc(r.hw.what)}</p></section>`;
   } else h += `<section class="blk rv" style="border-top:0">${tag}<h1 class="h">오늘 수업 리포트</h1></section>`;
