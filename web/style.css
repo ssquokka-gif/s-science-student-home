@@ -38,7 +38,7 @@ label{font-weight:700}
 .glead{font-size:clamp(17px,1.5vw,20px);max-width:34ch;color:var(--muted);margin:16px 0 26px}
 .step{border:0;padding:0;margin:0 0 18px}
 .step legend{font-weight:700;margin-bottom:10px;padding:0}
-.blocks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.blocks{display:grid;grid-template-columns:repeat(auto-fill,minmax(10em,1fr));gap:8px}
 .blocks.names{grid-template-columns:repeat(auto-fill,minmax(7.5em,1fr))}
 .blocks label{position:relative;display:grid;place-items:center;min-height:60px;border:2px solid var(--ink);border-radius:12px;background:#fff;font-weight:800;font-size:18px;cursor:pointer;box-shadow:0 3px 0 var(--ink);transition:transform .12s,box-shadow .12s,background .12s;text-align:center;padding:4px}
 .blocks label:hover{transform:translateY(-2px);box-shadow:0 5px 0 var(--ink)}
@@ -115,7 +115,8 @@ th{font-weight:700}
 @media(max-width:900px){.gwrap{grid-template-columns:minmax(0,1fr);min-height:0}.gr{display:none}.split{grid-template-columns:minmax(0,1fr)}.video{grid-template-columns:minmax(0,1fr)}}
 /* phone: bottom tab bar like an app */
 @media(max-width:600px){
- .blocks{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .blocks{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .blocks.names{grid-template-columns:repeat(3,minmax(0,1fr))}
  .gl h1{font-size:40px}.gl .logo{margin-bottom:24px}
  .menu{position:fixed;left:0;right:0;bottom:0;z-index:20;margin:0;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));background:#fff;border-top:2px solid var(--ink)}
  .tab{min-height:56px;border:0;border-radius:10px;margin:0;padding:4px 2px;align-items:center;justify-content:center;background:transparent}

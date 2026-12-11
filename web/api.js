@@ -14,10 +14,10 @@ export function friendly(e){ const m = String(e?.message || e); if (m.includes('
 
 // ---------- 예시 데이터 (시안 모드) ----------
 const demo = {
-  classes: ['중1반','중2반','중3반','고1반','고2반','고3반'],
-  students: { '고1반': ['김하늘','박서준','이도윤','최유나','정민재'] },
+  classes: ['중등 과학','통합과학1','화학','생명과학','물질과 에너지','화학 반응의 세계','세포와 물질대사'],
+  students: { '통합과학1': ['김하늘','박서준','이도윤','최유나','정민재'] },
   home: {
-    me: { name: '김하늘', class: '고1반' }, checked: false, today: '18:00',
+    me: { name: '김하늘', class: '통합과학1' }, checked: false, today: '18:00',
     videos: [
       { id: 1, title: '물질의 규칙성과 결합 1강', youtube: '', unit: '물질', date: '2026-12-09', seen: false },
       { id: 2, title: '원소의 주기적 성질 정리', youtube: '', unit: '물질', date: '2026-12-05', seen: true },
