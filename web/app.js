@@ -1,4 +1,5 @@
 import { DEMO, student, esc, kdate, ytId, toast, friendly } from './api.js';
+import { tabHTML, icon } from './ui.js';
 
 const $ = id => document.getElementById(id);
 const KEY = 'ss-student-token';
@@ -12,8 +13,8 @@ async function showGate(){
   $('app').hidden = true; $('gate').hidden = false;
   try {
     const list = await student.classes();
-    $('classes').innerHTML = list.map((c, i) => `<label><input type="radio" name="cls" value="${esc(c)}"${i===0?' checked':''}>${esc(c.replace(/반$/,''))}</label>`).join('');
-  } catch(e){ $('gerr').textContent = '반 목록을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.'; }
+    $('classes').innerHTML = list.map((c, i) => `<label><input type="radio" name="cls" value="${esc(c)}"${list.length===1?' checked':''}>${esc(c.replace(/반$/,''))}</label>`).join('') || '<p class="note" style="margin:0">아직 열린 반이 없어요. 선생님께 말해 주세요.</p>';
+  } catch(e){ $('classes').innerHTML = ''; $('gerr').textContent = '반 목록을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.'; }
 }
 $('classes').addEventListener('change', () => { $('nameStep').hidden = true; $('gerr').textContent = ''; });
 $('gform').addEventListener('submit', async e => {
@@ -50,24 +51,24 @@ async function reload(){ try { H = await student.home(tok); render(); } catch(er
 function tabs(){
   const notSeen = H.videos.filter(v => !v.seen).length, notDone = H.homework.filter(h => !h.done).length + hwTodo().length;
   return [
-    ['ck', '출석하기', H.checked ? '완료' : '오늘', !H.checked],
-    ['rv', '수업 영상 복습', notSeen, notSeen > 0],
-    ['hw', '숙제', notDone, notDone > 0],
-    ['qa', '질문게시판', H.questions.length],
-    ['lb', '자료실', H.materials.length],
-    ['gr', '내 성적', H.scores.length ? H.scores.length + '회' : '']];
+    ['ck', '출석하기', H.checked ? '완료' : '오늘', !H.checked, '출석', 'check'],
+    ['rv', '수업 영상 복습', notSeen || '', notSeen > 0, '복습', 'play'],
+    ['hw', '숙제', notDone || '', notDone > 0, '숙제', 'note'],
+    ['qa', '질문게시판', H.questions.length || '', false, '질문', 'ask'],
+    ['lb', '자료실', H.materials.length || '', false, '자료', 'folder'],
+    ['gr', '내 성적', H.scores.length ? H.scores.length + '회' : '', false, '성적', 'chart']];
 }
 function render(){
   $('whoName').textContent = `${H.me.class} ${H.me.name}`;
-  $('hello').textContent = `통합과학 ${H.me.class}`;
+  $('hello').textContent = H.me.class;
   const t = tabs(); $('menu').style.setProperty('--n', t.length);
-  $('menu').innerHTML = t.map(([k, nm, n, hot]) => `<button type="button" class="tab" data-k="${k}"${k===tab?' aria-current="page"':''}><span class="n${hot?' hot':''}">${esc(n)}</span><span class="nm">${nm}</span></button>`).join('');
+  $('menu').innerHTML = tabHTML(t, tab);
   $('main').innerHTML = V[tab]();
 }
 $('menu').addEventListener('click', e => { const b = e.target.closest('.tab'); if (!b) return; tab = b.dataset.k; render(); window.scrollTo({ top: 0 }); });
 
 const yt = (url, title) => { const id = ytId(url);
-  return id ? `<div class="yt" data-yt="${id}"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt=""><button type="button" data-act="play" aria-label="${esc(title)} 재생">▶ 재생</button></div>`
+  return id ? `<div class="yt" data-yt="${id}"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt=""><button type="button" data-act="play" aria-label="${esc(title)} 재생">${icon('playtri', 26)}재생</button></div>`
             : `<div class="yt"><button type="button" disabled>영상 준비 중</button></div>`; };
 const empty = msg => `<div class="empty">${msg}</div>`;
 
