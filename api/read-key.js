@@ -14,7 +14,7 @@ module.exports = async (req, res) => {
     if (!t.ok || (await t.json()) !== true) return res.status(403).json({ error: 'not_teacher' });
     const prompt = `과학 문제집 해설(정답) 페이지 사진이에요. 번호별 정답만 읽어 주세요.${range ? ` 숙제 범위: ${String(range).slice(0, 100)}.` : ''}
 - 객관식은 정답 보기 번호를 1~5 숫자로(①=1), 단답은 정답 글자 그대로.
-- 사진에 있는 문항 번호를 그대로 써요. 해설 문장은 빼요.
+- 사진에 있는 문항 번호를 그대로 써요(01은 1). 해설 문장은 빼요.
 JSON 하나로만 답해요: {"answers": {"번호": "정답"}}`;
     const parts = [{ text: prompt }, ...images.map(d => ({ inline_data: { mime_type: 'image/jpeg', data: String(d).replace(/^data:image\/\w+;base64,/, '') } }))];
     const g = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
@@ -25,8 +25,8 @@ JSON 하나로만 답해요: {"answers": {"번호": "정답"}}`;
     const txt = ((await g.json()).candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
     let a; try { a = JSON.parse(txt.replace(/^```json|```$/g, '').trim()).answers || {}; } catch { return res.status(502).json({ error: 'ai_unreadable' }); }
     const C = ['', '①', '②', '③', '④', '⑤'];
-    const text = Object.keys(a).filter(n => /^\d+$/.test(n) && a[n] != null && +n >= 1 && +n <= 200).sort((x, y) => x - y)
-      .map(n => { const v = String(a[n]).trim().slice(0, 40); return `${n}-${/^[1-5]$/.test(v) ? C[+v] : v.replace(/\s+/g, '')}`; }).join(' ');
+    const text = Object.keys(a).map(k => [parseInt(String(k).replace(/[^0-9]/g, ''), 10), a[k]]).filter(([n, v]) => n >= 1 && n <= 200 && v != null).sort((x, y) => x[0] - y[0])
+      .map(([n, raw]) => { const v = String(raw).trim().replace(/[①②③④⑤]/g, c => '①②③④⑤'.indexOf(c) + 1).slice(0, 40); return `${n}-${/^[1-5]$/.test(v) ? C[+v] : v.replace(/\s+/g, '')}`; }).join(' ');
     if (!text) return res.status(422).json({ error: 'nothing_read' });
     return res.status(200).json({ text });
   } catch (e) { console.error(e); return res.status(500).json({ error: 'server' }); }
