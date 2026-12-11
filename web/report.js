@@ -13,11 +13,12 @@ export function bind(x){ ctx = x; }
 // ---------- 데이터 (07_parents.sql 실행 전이면 조용히 비어 있음) ----------
 export async function loadExtra(cid, ids){
   const since = new Date(Date.now() - 21 * 864e5).toISOString().slice(0, 10);
-  const [code, reps, subs] = await Promise.all([
+  const [code, reps, subs, exams] = await Promise.all([
     sb.from('class_codes').select('code').eq('class_id', cid).eq('day', todayKST()).maybeSingle(),
     sb.from('daily_reports').select('*').eq('class_id', cid).gte('day', since),
-    ids.length ? sb.from('push_subs').select('student_id').in('student_id', ids) : { data: [] }]);
-  return { ready: !reps.error, code: code.data?.code || null, reps: reps.data || [], subs: subs.data || [] };
+    ids.length ? sb.from('push_subs').select('student_id').in('student_id', ids) : { data: [] },
+    sb.from('exams').select('*').eq('class_id', cid).gte('day', todayKST()).order('day')]);
+  return { ready: !reps.error, code: code.data?.code || null, reps: reps.data || [], subs: subs.data || [], exams: exams.error ? null : exams.data || [] };
 }
 
 // ---------- 칠판 출석 번호 (출결 탭 위) ----------
@@ -103,7 +104,7 @@ export function rpView(){
   const rep = X.reps.find(r => r.day === day), nx = (D.hw || []).filter(h => !h.by_student && h.given_on === day).sort((a, b) => b.id - a.id)[0];
   const subN = sid => X.subs.filter(s => s.student_id === sid).length;
   const rows = D.students.map(s => { const a = D.att.find(x => x.student_id === s.id && x.day === day), r = lastHw(s.id, day);
-    return `<tr><td>${esc(s.name)}</td><td class="c">${a ? (a.status === 'x' ? '<span class="tag no">결석</span>' : `${new Date(a.at).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Seoul' })}${a.status === 'l' ? ' <span class="tag mid">지각</span>' : ''}`) : '<span class="meta">-</span>'}</td>
+    return `<tr><td>${s.school ? `<small class="meta" style="display:block;line-height:1.1">${esc(s.school)}</small>` : ''}${esc(s.name)}</td><td class="c">${a ? (a.status === 'x' ? '<span class="tag no">결석</span>' : `${new Date(a.at).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Seoul' })}${a.status === 'l' ? ' <span class="tag mid">지각</span>' : ''}`) : '<span class="meta">-</span>'}</td>
       <td>${r ? (r.n ? `<b>${r.n - r.w}/${r.n}</b> <span class="meta">${esc(r.h.what.slice(0, 16))}</span>` : `<span class="meta">${r.k.status === 'none' ? '안 함' : '했음'}</span>`) : '<span class="meta">채점 없음</span>'}</td>
       <td class="c">${subN(s.id) ? `<span class="tag yes">켬 ${subN(s.id)}</span>` : '<span class="meta">안 켬</span>'}</td>
       <td><button type="button" class="ghost" data-x="share" data-sid="${s.id}" style="min-height:36px;padding:0 10px">${subN(s.id) ? '링크' : '카톡으로 보내기'}</button></td></tr>`; }).join('');
@@ -120,7 +121,20 @@ export function rpView(){
       <div class="row"><button type="button" class="pri" data-x="rec">요약 만들기</button></div><p class="meta" id="rpst" role="status"></p></div></div>
     <div class="row" style="margin-top:16px;align-items:center"><button type="button" class="acc" data-x="send" style="min-height:52px;font-size:17px">확인했어요, 학부모님께 보내기</button>
      <span class="meta">${rep?.sent_at ? `${new Date(rep.sent_at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Seoul' })}에 보냈어요. 고친 뒤 다시 보내도 돼요.` : '아직 안 보냈어요.'}</span></div>
+    ${examPanel()}
     ${stats()}`;
+}
+
+// 시험 일정: 학부모 화면에 D-day와 범위로 나가요 (09_parent_more.sql)
+function examPanel(){
+  const E = ctx.D.X.exams;
+  if (!E) return `<div class="panel" style="margin-top:20px"><h3>시험 일정</h3><p class="meta">시험 날짜를 넣으려면 supabase/09_parent_more.sql 을 한 번 실행해 주세요.</p></div>`;
+  const dd = d => { const n = Math.round((new Date(d + 'T00:00:00') - new Date(todayKST() + 'T00:00:00')) / 864e5); return n ? 'D-' + n : 'D-day'; };
+  return `<div class="panel" style="margin-top:20px"><h3>시험 일정 <span class="meta" style="font-weight:400">학부모님 화면에 D-day와 범위가 나가요</span></h3>
+    ${E.length ? `<div class="list" style="margin:10px 0">${E.map(e => `<div class="row" style="justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:8px 0"><div><b>${esc(e.name)}</b> <span class="tag mid">${dd(e.day)}</span><p class="meta" style="margin:2px 0 0">${kdate(e.day)}${e.range ? ' · ' + esc(e.range) : ''}</p></div><button type="button" class="ghost" data-x="exdel" data-id="${e.id}" style="min-height:36px">지우기</button></div>`).join('')}</div>` : '<p class="meta">아직 넣은 시험이 없어요.</p>'}
+    <div class="split" style="gap:8px;margin-top:8px"><div><label for="exn">시험 이름</label><input id="exn" placeholder="예: 2학기 기말고사"></div><div><label for="exd">날짜</label><input id="exd" type="date" min="${todayKST()}"></div></div>
+    <label for="exr">시험 범위</label><input id="exr" placeholder="예: 오투 120~180쪽, 학교 프린트 3~5">
+    <div class="row"><button type="button" class="pri" data-x="exadd">시험 넣기</button></div></div>`;
 }
 
 // 녹음 파일 → 구글에 바로 올리기 → 요약
@@ -176,6 +190,12 @@ document.addEventListener('click', async e => {
     if (x === 'sumsave') return saveSummary(false);
     if (x === 'send') return send(b);
     if (x === 'share') return share(+b.dataset.sid);
+    if (x === 'exadd'){ const name = $('exn').value.trim(), d = $('exd').value, range = $('exr').value.trim() || null;
+      if (!name || !d){ toast('시험 이름과 날짜를 넣어 주세요'); return; }
+      b.disabled = true; const { error } = await sb.from('exams').insert({ class_id: ctx.C.id, name, day: d, range }); if (error) throw error;
+      ctx.D.X = await loadExtra(ctx.C.id, ctx.D.students.map(s => s.id)); ctx.render(); toast('시험을 넣었어요'); }
+    if (x === 'exdel'){ b.disabled = true; const { error } = await sb.from('exams').delete().eq('id', +b.dataset.id); if (error) throw error;
+      ctx.D.X.exams = ctx.D.X.exams.filter(e => e.id !== +b.dataset.id); ctx.render(); toast('지웠어요'); }
   } catch (err) { console.error(err); toast('저장하지 못했어요. 다시 눌러 주세요.'); b.disabled = false; }
 });
 document.addEventListener('change', e => { if (e.target.id === 'rpd' && ctx){ day = e.target.value || todayKST(); ctx.render(); } });
