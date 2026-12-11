@@ -213,3 +213,4 @@ nav div{background:var(--sky)}
 .nl{margin-top:16px;padding-top:12px;border-top:1px dashed #b9b09b;font-weight:700}
 .nl span{display:block;font-size:12px;letter-spacing:.12em;color:#7d6a3c;margin-bottom:2px}
 .nl.big{font-family:var(--serif);font-size:22px;border-top:0;padding-top:0;margin-top:8px}
+.quote .pg{font-family:var(--sans);font-size:13px;font-weight:600;color:#d8cfb8;margin:-6px 0 14px;padding-bottom:12px;border-bottom:1px solid rgba(251,244,230,.18)}

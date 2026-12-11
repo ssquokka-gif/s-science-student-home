@@ -114,6 +114,7 @@ export function rpView(){
     <div class="split" style="margin-top:20px">
      <div class="panel"><h3>다음 숙제</h3>${nx ? `<p style="margin:0;font-weight:700">${esc(nx.what)}</p><p class="meta">${nx.due ? '마감 ' + kdate(nx.due) : ''}${nx.unit ? ' · ' + esc(nx.unit) : ''}</p>` : `<p class="meta">이날 낸 숙제가 없어요. 숙제장 탭에서 '말로 숙제 내기'로 넣으면 여기 같이 가요.</p>`}
       <h3 style="margin-top:16px">오늘 배운 내용 <span class="meta" style="font-weight:400">(비워 두면 빼고 보내요)</span></h3>
+      <label for="rpp">나간 진도 (교재·쪽)</label><input id="rpp" value="${esc(rep?.pages || '')}" placeholder="예: 오투 통합과학 42~47쪽">
       <textarea id="rps" rows="6" placeholder="수업 녹음을 올리면 AI가 잡담은 빼고 채워 줘요. 직접 써도 돼요.">${esc(rep?.summary || '')}</textarea>
       <div class="row"><button type="button" class="ghost" data-x="sumsave">배운 내용만 저장</button></div></div>
      <div class="panel"><h3>수업 녹음 올리기</h3><p class="meta">휴대폰 녹음(음성)이나 영상 파일을 고르면 무료 AI가 수업 내용만 3~6줄로 정리해요. 반마다 따로, 2시간 안쪽 파일이 잘 돼요. 파일은 구글에 잠깐 올라갔다가 이틀 뒤 지워져요.</p>
@@ -150,15 +151,22 @@ async function summarize(b){
       x.onload = () => { try { const j = JSON.parse(x.responseText); if (x.status < 300 && j.file?.name) ok(j.file); else no(new Error('upload')); } catch { no(new Error('upload')); } };
       x.onerror = () => no(new Error('upload')); x.send(f); });
     st.textContent = 'AI가 듣고 정리하는 중이에요. 길면 몇 분 걸려요…';
-    const r = await post('/api/lesson', { a: 'sum', jwt: t, file: file.name, mime });
+    const r = await post('/api/lesson', { a: 'sum', jwt: t, file: file.name, mime, books: ctx.books?.() || [] });
     if (r.empty || !r.lines?.length){ st.textContent = '수업 내용을 거의 찾지 못했어요. 다른 파일인지 확인해 주세요.'; return; }
-    $('rps').value = r.lines.join('\n'); await saveSummary(true);
+    $('rps').value = r.lines.join('\n'); if (r.pages && $('rpp') && !$('rpp').value) $('rpp').value = r.pages; await saveSummary(true);
     st.textContent = `정리했어요. 아래 '보내기' 전에 한 번 읽어 봐 주세요.${r.homework ? ` 녹음에서 들은 숙제: ${r.homework}` : ''}`;
   } catch (e) { st.textContent = e.message === 'upload' ? '파일을 올리지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.' : aiErr(e); }
   finally { b.disabled = false; }
 }
+// 나간 진도는 리포트 줄에 따로 저장 (10_lesson_pages.sql 전이면 조용히 건너뜀)
+async function savePages(){
+  const v = $('rpp')?.value.trim() || null;
+  const { error } = await sb.from('daily_reports').update({ pages: v }).eq('class_id', ctx.C.id).eq('day', day);
+  if (error) console.warn(error); else { const r = ctx.D.X.reps.find(x => x.day === day); if (r) r.pages = v; }
+}
 async function saveSummary(quiet){
   const { error } = await sb.rpc('teacher_save_summary', { p_class: ctx.C.id, p_day: day, p_summary: $('rps').value }); if (error) throw error;
+  await savePages();
   if (!quiet) toast('배운 내용을 저장했어요');
   const X = ctx.D.X, r = X.reps.find(x => x.day === day); if (r) r.summary = $('rps').value; else X.reps.push({ class_id: ctx.C.id, day, summary: $('rps').value, sent_at: null });
   if (r?.sent_at) fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jwt: await jwt() }) }).catch(() => {});
@@ -167,6 +175,7 @@ async function send(b){
   b.disabled = true;
   try {
     const { data, error } = await sb.rpc('teacher_send_report', { p_class: ctx.C.id, p_day: day, p_summary: $('rps').value }); if (error) throw error;
+    await savePages();
     const p = await post('/api/push', { jwt: await jwt() }).catch(() => ({ sent: 0 }));
     toast(`${data}명에게 보냈어요${p.sent ? ` (휴대폰 알림 ${p.sent}개)` : ''}. 알림 안 켠 집은 '카톡으로 보내기'를 눌러 주세요`);
     await ctx.load();

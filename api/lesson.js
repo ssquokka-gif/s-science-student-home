@@ -30,10 +30,11 @@ module.exports = async (req, res) => {
       const prompt = `통합과학 학원 수업 녹음이에요. 학부모님께 보낼 '오늘 배운 내용'을 만들어 주세요.
 - 과학 수업 내용만 남겨요. 수업과 상관없는 잡담, 농담, 사적인 이야기, 학생 이름, 칭찬이나 꾸중, 출석·떠드는 학생 지적은 모두 빼요.
 - lines: 오늘 배운 개념을 3~6줄로. 한 줄에 한 가지, 학부모님이 읽기 쉬운 짧은 문장(~했어요 말투). 과학 용어는 바른 표기로.
+- pages: 수업에서 나간 교재 이름과 쪽 범위 한 줄(예: "오투 통합과학 42~47쪽"). 녹음에서 쪽을 말하지 않았으면 null.${Array.isArray(b.books) && b.books.length ? ` 교재 이름은 되도록 이 목록에 있는 이름으로 적어요: ${b.books.slice(0, 40).map(String).join(', ')}` : ''}
 - units: 다룬 단원 이름 1~3개.
 - homework: 선생님이 숙제를 말했으면 "책 쪽 범위" 한 줄, 아니면 null.
 - empty: 수업 내용이 거의 없는 녹음이면 true.
-JSON 하나로만 답해요: {"lines":[],"units":[],"homework":null,"empty":false}`;
+JSON 하나로만 답해요: {"lines":[],"pages":null,"units":[],"homework":null,"empty":false}`;
       const out = await gemini([{ text: prompt }, { file_data: { mime_type: f.mimeType || b.mime, file_uri: f.uri } }]);
       return res.status(200).json(out || {});
     }

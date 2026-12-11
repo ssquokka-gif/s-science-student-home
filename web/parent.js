@@ -25,7 +25,7 @@ const SAMPLE = { me: { name: '김민준', class: '통합과학1' }, today: '2026
   units: [['물질의 규칙성',92],['지각·생명체 물질',85],['전기적 성질',78],['원소의 주기성',68],['화학 결합',61]].map(([unit, rate]) => ({ unit, rate, n: 20 })),
   att: [['2026-11-17','o','16:55'],['2026-11-20','o','16:50'],['2026-11-24','l','17:15'],['2026-11-27','o','16:58'],['2026-12-01','o','16:49'],['2026-12-04','o','16:57'],['2026-12-08','o','16:51'],['2026-12-11','o','16:52']].map(([day, status, at]) => ({ day, status, at })),
   month: { att: 8, lessons: 8, hwdone: 7, hwall: 8 },
-  extra: { next_lesson: { day: '2026-12-15', start: '17:00' }, redo: { all: 4, done: 3, last: { done: true } },
+  extra: { pages: '오투 통합과학 36~41쪽', next_lesson: { day: '2026-12-15', start: '17:00' }, redo: { all: 4, done: 3, last: { done: true } },
     exams: [{ name: '2학기 기말고사', day: '2026-12-22', range: '오투 통합과학 120~180쪽, 학교 프린트 3~5' }] } };
 
 async function load(){
@@ -101,7 +101,7 @@ function today(){
     h += `<section class="blk rv" style="border-top:0">${tag}<h1 class="h">${r.hw.status === 'none' ? '지난 숙제를 못 해 왔어요' : r.hw.status === 'part' ? '지난 숙제를 조금 해 왔어요' : '지난 숙제를 해 왔어요'}</h1><p class="sub">${esc(r.hw.what)}</p></section>`;
   } else h += `<section class="blk rv" style="border-top:0">${tag}<h1 class="h">오늘 수업 리포트</h1></section>`;
   if (r.summary){ const lines = r.summary.split(/\n+/).map(s => s.replace(/^[-•·\d.)\s]+/, '').trim()).filter(Boolean);
-    h += `<section class="blk quote rv"><span class="lbl">오늘 배운 내용</span><ul>${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul></section>`; }
+    h += `<section class="blk quote rv"><span class="lbl">오늘 배운 내용</span>${R.extra?.pages ? `<p class="pg">${esc(R.extra.pages)}</p>` : ''}<ul>${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul></section>`; }
   h += examBlock() + glance();
   if (r.next){ const d = r.next.due ? new Date(r.next.due + 'T00:00:00') : null;
     h += `<section class="blk rv"${r.summary ? ' style="border-top:0"' : ''}><h2 class="h2">다음 숙제</h2><div class="next">${d ? `<div class="cal"><small>${d.getMonth()+1}월</small><b>${d.getDate()}</b><span>${WK[d.getDay()]}요일</span></div>` : '<div class="cal"><b>-</b></div>'}<p>${esc(r.next.what)}<span>${r.next.unit ? esc(r.next.unit) + ' · ' : ''}${d ? '다음 수업 전까지' : '마감은 선생님이 따로 알려 드려요'}</span></p></div>${nextLesson()}</section>`; }
