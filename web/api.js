@@ -3,7 +3,7 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 
 const C = window.SS_CONFIG || {};
 export const DEMO = !(C.SUPABASE_URL && C.SUPABASE_ANON_KEY);
-export const sb = DEMO ? null : createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY);
+export const sb = DEMO ? null : createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
 
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const kdate = d => { if (!d) return ''; const x = new Date(d); return `${x.getMonth()+1}월 ${x.getDate()}일`; };
