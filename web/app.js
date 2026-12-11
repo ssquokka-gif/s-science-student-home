@@ -98,9 +98,10 @@ function hwItem(h){
 function pgGrid(list){
   if (!list?.length) return '';
   const pages = []; list.forEach(r => { const k = r.page ?? '?'; let g = pages.find(p => p.k === k); if (!g) pages.push(g = { k, rs: [] }); g.rs.push(r); });
-  const ok = list.filter(r => r.ok === true).length, all = list.filter(r => r.ok !== null).length, ai = list.some(r => r.src === 'ai'), q = list.some(r => r.ok === null);
-  return pages.map(g => `<p class="meta" style="margin:8px 0 0">${g.k === '?' ? '쪽 번호 안 보임' : esc(g.k) + '쪽'}</p><div class="ox">${g.rs.map(r => `<span class="${r.ok === null ? 'q' : r.ok ? 'o' : 'x'}">${esc(r.num)}<b>${r.ok === null ? '?' : r.ok ? 'O' : 'X'}</b>${r.mine ? `<small>${esc(r.mine)}</small>` : ''}${r.src === 'ai' ? '<i>AI</i>' : ''}</span>`).join('')}</div>`).join('')
-    + `<p class="meta">${ok} / ${all} 맞음. 책에 O/X를 옮겨 표시하고 틀린 문제를 다시 풀어 보세요. 작은 글씨는 읽은 내 답이에요.${ai ? ' AI 표시는 정답지에 없어서 AI가 직접 푼 답으로 매긴 거라 틀릴 수 있어요. 이상하면 선생님께 물어보세요.' : ''}${q ? ' ?는 내 답을 못 읽은 문제예요.' : ''}</p>`;
+  const ok = list.filter(r => r.ok === true).length, all = list.filter(r => r.ok !== null).length, ai = list.some(r => r.src === 'ai' || r.judge === 'ai'), chk = list.some(r => r.judge === 'check'), q = list.some(r => r.ok === null && r.judge !== 'check');
+  const short = t => { t = String(t); return t.length > 7 ? t.slice(0, 6) + '…' : t; };
+  return pages.map(g => `<p class="meta" style="margin:8px 0 0">${g.k === '?' ? '쪽 번호 안 보임' : esc(g.k) + '쪽'}</p><div class="ox">${g.rs.map(r => `<span class="${r.judge === 'check' ? 'p' : r.ok === null ? 'q' : r.ok ? 'o' : 'x'}" title="${esc(r.mine || '')}">${esc(r.num)}<b>${r.judge === 'check' ? '△' : r.ok === null ? '?' : r.ok ? 'O' : 'X'}</b>${r.mine ? `<small>${esc(short(r.mine))}</small>` : ''}${r.src === 'ai' || r.judge === 'ai' || r.judge === 'check' ? '<i>AI</i>' : ''}</span>`).join('')}</div>`).join('')
+    + `<p class="meta">${ok} / ${all} 맞음. 책에 O/X를 옮겨 표시하고 틀린 문제를 다시 풀어 보세요. 작은 글씨는 읽은 내 답이에요.${ai ? ' AI 표시는 AI가 직접 풀었거나, 글자가 정답과 달라 뜻으로 판단한 거라 틀릴 수 있어요. 이상하면 선생님께 물어보세요.' : ''}${chk ? ' △는 서술형이라 선생님이 한 번 더 봐요.' : ''}${q ? ' ?는 내 답을 못 읽은 문제예요.' : ''}</p>`;
 }
 const bookId = () => { const b = H.books || []; let v = 0; try { v = +localStorage.getItem(BK); } catch {} return b.some(x => x.id === v) ? v : b[0]?.id; };
 const bookCard = () => !H.books?.length ? '' : `<div class="panel" style="max-width:560px;margin-bottom:16px"><h3>문제집 사진 채점</h3>
