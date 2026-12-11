@@ -47,11 +47,11 @@ async function enter(){
 async function reload(){ try { H = await student.home(tok); render(); } catch(err){ toast(friendly(err)); } }
 
 function tabs(){
-  const notSeen = H.videos.filter(v => !v.seen).length, notDone = H.homework.filter(h => !h.done).length;
+  const notSeen = H.videos.filter(v => !v.seen).length, notDone = H.homework.filter(h => !h.done).length + hwTodo().length;
   return [
     ['ck', '출석하기', H.checked ? '완료' : '오늘', !H.checked],
     ['rv', '수업 영상 복습', notSeen, notSeen > 0],
-    ['hw', '과제', notDone, notDone > 0],
+    ['hw', '숙제', notDone, notDone > 0],
     ['qa', '질문게시판', H.questions.length],
     ['lb', '자료실', H.materials.length],
     ['gr', '내 성적', H.scores.length ? H.scores.length + '회' : '']];
@@ -70,25 +70,50 @@ const yt = (url, title) => { const id = ytId(url);
             : `<div class="yt"><button type="button" disabled>영상 준비 중</button></div>`; };
 const empty = msg => `<div class="empty">${msg}</div>`;
 
+// 숙제장: 선생님이 낸 숙제(또는 학생이 적어 둔 숙제)에 했다고 표시하고, 돌려받은 뒤 틀린 번호를 적어요
+const hwList = () => H.hw?.list || [];
+const hwTodo = () => { const t = new Date(Date.now() - 14*864e5).toISOString().slice(0,10); return hwList().filter(h => !h.status && h.given >= t); };
+const ST = { done: '다 했어요', part: '조금 했어요' };
+const TST = { done: '다 함', part: '일부', none: '안 함' };
+function hwItem(h){
+  const state = h.status ? `<span class="tag ${h.status === 'none' ? 'no' : h.status === 'done' ? 'yes' : ''}">${h.self ? '내가 표시: ' : '선생님 확인: '}${TST[h.status]}</span>` : '<span class="tag no">아직</span>';
+  const mark = h.self ? `<div class="row">${Object.entries(ST).map(([v, nm]) => `<button type="button" data-act="hwst" data-id="${h.id}" data-v="${v}"${h.status === v ? ' aria-pressed="true" class="chip"' : ' class="chip"'}>${nm}</button>`).join('')}</div>` : '';
+  const w = h.wrong || [];
+  const wrong = !h.wself ? `<p class="meta">선생님이 적은 틀린 번호: ${w.length ? w.join(', ') : '없음'}</p>`
+    : h.items ? `<details${w.length ? ' open' : ''}><summary class="meta">채점한 숙제를 돌려받았으면 틀린 번호를 눌러 주세요${w.length ? ` (지금 ${w.length}개)` : ''}</summary><div class="nums" data-hw="${h.id}">${Array.from({ length: h.items }, (_, i) => `<button type="button" class="num" data-n="${i+1}" aria-pressed="${w.includes(i+1)}">${i+1}</button>`).join('')}</div><div class="row"><button class="pri" type="button" data-act="hwwr" data-id="${h.id}">틀린 번호 저장</button><button type="button" class="ghost" data-act="hwnone" data-id="${h.id}">다 맞았어요</button></div></details>`
+    : `<details${w.length ? ' open' : ''}><summary class="meta">채점한 숙제를 돌려받았으면 틀린 번호를 적어 주세요</summary><div class="row"><input id="hwt${h.id}" value="${esc(w.join(' '))}" placeholder="예: 3 7 12" inputmode="numeric" style="max-width:14em" aria-label="틀린 번호"><button class="pri" type="button" data-act="hwwr" data-id="${h.id}">저장</button></div></details>`;
+  return `<div class="item${h.status ? '' : ' hot'}"><div class="row" style="justify-content:space-between"><h3>${esc(h.what)}</h3>${state}</div><p class="meta">${kdate(h.given)}에 나옴${h.due ? ' · 마감 ' + kdate(h.due) : ''}${h.unit ? ' · ' + esc(h.unit) : ''}${h.byme ? ' · 내가 적어 둠' : ''}</p>${mark}${wrong}</div>`;
+}
+const hwBlock = () => H.hw === null || H.hw === undefined ? '' : `<h2>숙제</h2>${hwList().length ? `<div class="list">${hwList().slice(0, 12).map(hwItem).join('')}</div>` : empty('아직 적힌 숙제가 없어요.')}
+  <form class="panel" id="hwaf" style="margin-top:16px;max-width:560px"><h3>선생님이 낸 숙제가 여기 없나요?</h3><p class="meta">들은 대로 적어 두면 반 친구들과 선생님 화면에도 보여요.</p><label for="hwa">숙제 내용</label><input id="hwa" maxlength="300" placeholder="예: 워크북 10~12쪽"><div><button class="pri" type="submit">적어 두기</button></div></form>`;
+
 const V = {
   ck: () => `<h2>오늘 출석</h2><div class="panel" style="max-width:560px">${H.checked
       ? '<p style="margin:0"><span class="tag yes">출석 완료</span> 오늘 출석이 선생님 표에 기록됐어요.</p>'
       : `<p style="margin:0">${H.today ? `오늘 수업은 ${esc(H.today)} 시작이에요. 시작 10분이 지나면 지각으로 기록돼요.` : H.today === null ? '오늘은 정해진 수업이 없는 날이에요. 보강이 있으면 와서 누르세요.' : '수업 시작할 때 한 번 누르세요. 시작 10분이 지나면 지각으로 기록돼요.'}</p>`+'<div><button class="acc" type="button" data-act="check">지금 출석하기</button></div>'}</div>`,
   rv: () => `<h2>수업 영상 복습</h2>${H.videos.length ? `<div class="list">${H.videos.map(v => `<div class="item video">${yt(v.youtube, v.title)}<div style="display:grid;gap:8px"><h3>${esc(v.title)}</h3><p class="meta">${kdate(v.date)} 수업${v.unit ? ' · ' + esc(v.unit) + ' 단원' : ''}</p><div class="row">${v.seen ? '<span class="tag yes">복습 완료</span>' : `<button type="button" data-act="seen" data-id="${v.id}">다 봤어요</button>`}</div></div></div>`).join('')}</div>` : empty('아직 올라온 수업 영상이 없어요.')}`,
-  hw: () => `<h2>과제</h2>${H.homework.length ? `<div class="list">${H.homework.map(h => `<div class="item${h.done?'':' hot'} video">${yt(h.youtube, h.title)}<div style="display:grid;gap:8px"><div class="row" style="justify-content:space-between"><h3>${esc(h.title)}</h3>${h.done ? '<span class="tag yes">제출함</span>' : '<span class="tag no">미제출</span>'}</div><p class="meta">${h.due ? '마감 ' + kdate(h.due) : '마감일 없음'}</p><label for="f${h.id}" style="font-size:14px">${h.done ? '다시 내기' : '과제 사진이나 파일'}</label><input id="f${h.id}" type="file" accept="image/*,.pdf,.hwp,.hwpx,.docx"><div class="row"><button class="pri" type="button" data-act="submit" data-id="${h.id}">${h.done ? '다시 제출하기' : '제출하기'}</button></div></div></div>`).join('')}</div>` : empty('지금 낼 과제가 없어요.')}`,
+  hw: () => hwBlock() + (H.hw && !H.homework.length ? '' : `<h2${H.hw ? ' style="margin-top:32px"' : ''}>과제 영상</h2>` + (H.homework.length ? `<div class="list">${H.homework.map(h => `<div class="item${h.done?'':' hot'} video">${yt(h.youtube, h.title)}<div style="display:grid;gap:8px"><div class="row" style="justify-content:space-between"><h3>${esc(h.title)}</h3>${h.done ? '<span class="tag yes">제출함</span>' : '<span class="tag no">미제출</span>'}</div><p class="meta">${h.due ? '마감 ' + kdate(h.due) : '마감일 없음'}</p><label for="f${h.id}" style="font-size:14px">${h.done ? '다시 내기' : '과제 사진이나 파일'}</label><input id="f${h.id}" type="file" accept="image/*,.pdf,.hwp,.hwpx,.docx"><div class="row"><button class="pri" type="button" data-act="submit" data-id="${h.id}">${h.done ? '다시 제출하기' : '제출하기'}</button></div></div></div>`).join('')}</div>` : empty('지금 낼 과제가 없어요.'))),
   qa: () => `<div class="split"><div><h2>질문게시판</h2>${H.questions.length ? `<div class="list">${H.questions.map(q => `<div class="item"><h3 style="font-family:inherit;font-weight:700;font-size:17px">${esc(q.body)}</h3><p class="meta">${esc(q.who)} · ${kdate(q.date)}</p>${q.answer ? `<div class="panel" style="border-width:0"><b>선생님 답변</b>${esc(q.answer)}</div>` : '<span class="tag">답변 기다리는 중</span>'}</div>`).join('')}</div>` : empty('첫 질문을 남겨 보세요.')}</div><form class="panel" id="qf"><h3>질문 남기기</h3><label for="qt">궁금한 내용</label><textarea id="qt" rows="5" maxlength="2000" placeholder="몇 강 몇 분인지 같이 적으면 더 빨리 답할 수 있어요"></textarea><div><button class="pri" type="submit">질문 올리기</button></div></form></div>`,
   lb: () => `<h2>수강생 자료실</h2>${H.materials.length ? `<div class="scroll"><table><thead><tr><th>자료</th><th>종류</th><th>올린 날</th><th></th></tr></thead><tbody>${H.materials.map(m => { const url = student.fileUrl(m.path); return `<tr><td>${esc(m.title)}</td><td>${esc(m.kind)}</td><td>${kdate(m.date)}</td><td>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">받기</a>` : '<span class="meta">시안</span>'}</td></tr>`; }).join('')}</tbody></table></div>` : empty('아직 올라온 자료가 없어요.')}`,
-  gr: () => { const s = H.scores; if (!s.length) return `<h2>내 성적</h2>${empty('아직 기록된 시험이 없어요.')}`;
+  gr: () => { const s = H.scores, u = H.hw?.units || [];
+    const units = u.length ? `<h2 style="margin-top:32px">단원별 숙제 정답률</h2><div class="bars">${u.map(x => `<div class="br"><span>${esc(x.unit)}</span><div class="track"><i style="width:${Math.max(0,Math.min(100,+x.rate))}%"></i></div><b>${esc(x.rate)}%</b></div>`).join('')}</div><p class="note">틀린 번호를 적은 숙제로 계산해요. 맨 위가 가장 약한 단원이에요.</p>` : '';
+    if (!s.length) return `<h2>내 성적</h2>${empty('아직 기록된 시험이 없어요.')}${units}`;
     const d = s[s.length-1].score - s[0].score;
-    return `<h2>내 성적</h2><div class="split"><div class="bars">${s.map(x => `<div class="br"><span>${esc(x.test)}</span><div class="track"><i style="width:${Math.max(0,Math.min(100,+x.score))}%"></i></div><b>${esc(x.score)}</b></div>`).join('')}</div><div class="panel"><h3>${s.length > 1 ? (d >= 0 ? `첫 시험보다 ${d}점 올랐어요` : `첫 시험보다 ${-d}점 내려갔어요`) : '첫 시험 기록이에요'}</h3><p class="meta">가장 최근 ${esc(s[s.length-1].test)} 반 평균 ${esc(s[s.length-1].avg ?? '-')}점</p></div></div>`; }
+    return `<h2>내 성적</h2><div class="split"><div class="bars">${s.map(x => `<div class="br"><span>${esc(x.test)}</span><div class="track"><i style="width:${Math.max(0,Math.min(100,+x.score))}%"></i></div><b>${esc(x.score)}</b></div>`).join('')}</div><div class="panel"><h3>${s.length > 1 ? (d >= 0 ? `첫 시험보다 ${d}점 올랐어요` : `첫 시험보다 ${-d}점 내려갔어요`) : '첫 시험 기록이에요'}</h3><p class="meta">가장 최근 ${esc(s[s.length-1].test)} 반 평균 ${esc(s[s.length-1].avg ?? '-')}점</p></div></div>${units}`; }
 };
 
 document.addEventListener('click', async e => {
-  const b = e.target.closest('[data-act]'); if (!b || $('app').hidden) return;
+  const b = e.target.closest('[data-act],.num'); if (!b || $('app').hidden) return;
   const a = b.dataset.act, id = +b.dataset.id;
+  if (b.classList.contains('num')){ b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); return; }
   if (a === 'play'){ const box = b.closest('.yt'); box.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${box.dataset.yt}?autoplay=1&rel=0" title="수업 영상" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`; return; }
   b.disabled = true;
   try {
+    if (a === 'hwst'){ await student.hwReport(tok, id, b.dataset.v, null); toast('표시했어요. 선생님 화면에 바로 보여요'); }
+    if (a === 'hwnone'){ await student.hwReport(tok, id, null, []); toast('다 맞았다고 저장했어요'); }
+    if (a === 'hwwr'){ const box = document.querySelector(`.nums[data-hw="${id}"]`);
+      const nums = box ? [...box.querySelectorAll('.num[aria-pressed="true"]')].map(x => +x.dataset.n) : [...new Set(($('hwt' + id).value.match(/\d+/g) || []).map(Number))];
+      await student.hwReport(tok, id, null, nums); toast(nums.length ? `틀린 번호 ${nums.length}개를 저장했어요` : '다 맞았다고 저장했어요'); }
     if (a === 'check'){ const st = await student.checkIn(tok); toast(st === 'l' ? '지각으로 기록됐어요' : '출석했어요'); }
     if (a === 'seen'){ await student.seen(tok, id); toast('복습 완료로 표시했어요'); }
     if (a === 'submit'){ const f = $('f' + id).files[0]; if (!f){ toast('올릴 사진이나 파일을 먼저 골라 주세요'); return; } if (f.size > 20e6){ toast('20MB보다 작은 파일만 올릴 수 있어요'); return; } await student.submit(tok, id, f, ''); toast('제출했어요. 선생님 표에 바로 보여요'); }
@@ -97,6 +122,8 @@ document.addEventListener('click', async e => {
   finally { b.disabled = false; }
 });
 document.addEventListener('submit', async e => {
+  if (e.target.id === 'hwaf'){ e.preventDefault(); const v = $('hwa').value.trim(); if (v.length < 2){ toast('숙제 내용을 적어 주세요'); return; }
+    try { await student.hwAdd(tok, v); toast('적어 뒀어요'); await reload(); } catch(err){ toast(friendly(err)); } return; }
   if (e.target.id !== 'qf') return; e.preventDefault();
   const v = $('qt').value.trim(); if (v.length < 2){ toast('궁금한 내용을 적어 주세요'); return; }
   try { await student.ask(tok, v); toast('질문을 올렸어요'); await reload(); } catch(err){ toast(friendly(err)); }

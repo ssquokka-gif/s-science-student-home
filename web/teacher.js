@@ -42,14 +42,18 @@ async function load(){
       ids.length ? q(sb.from('attendance').select('*').in('student_id', ids).gte('day', since)) : [],
       hwIds.length ? q(sb.from('submissions').select('*').in('video_id', hwIds)) : [],
       tIds.length ? q(sb.from('scores').select('*').in('test_id', tIds)) : []]);
+    let hw = null, hwc = [];
+    { const r = await sb.from('homeworks').select('*').eq('class_id', cid).gte('given_on', new Date(Date.now() - 120*864e5).toISOString().slice(0,10)).order('given_on', { ascending: false }).order('id', { ascending: false });
+      if (!r.error){ hw = r.data; if (hw.length) hwc = await q(sb.from('hw_checks').select('*').in('homework_id', hw.map(h => h.id))); } }
     const changes = (await sb.from('day_changes').select('*').eq('class_id', cid).gte('day', todayKST()).order('day')).data || [];
-    D = { changes, students: students.filter(s => s.active), all: students, videos, questions, tests, materials, att, subs, scores };
+    D = { hw, hwc, changes, students: students.filter(s => s.active), all: students, videos, questions, tests, materials, att, subs, scores };
     render();
   } catch(e){ toast('불러오지 못했어요. 새로고침해 주세요.'); console.error(e); }
 }
 
 function tabs(){ const open = D.questions.filter(x => !x.answer).length;
-  return [['at','출결'],['hw','과제 현황'],['sc','성적'],['qa','질문 답하기', open, open>0],['up','영상·자료 올리기'],['st','학생·반 설정']]; }
+  const unchecked = D.hw?.length ? D.students.filter(st => !D.hwc.some(k => k.homework_id === D.hw[0].id && k.student_id === st.id && !k.self)).length : '';
+  return [['at','출결'],['hk','숙제장', unchecked, false],['hw','과제 영상'],['sc','성적'],['qa','질문 답하기', open, open>0],['up','영상·자료 올리기'],['st','학생·반 설정']]; }
 function render(){
   $('hello').textContent = `${C.name} 관리`;
   const t = tabs(); $('menu').style.setProperty('--n', t.length);
@@ -66,7 +70,46 @@ const weekForm = (id, o, title) => `<div class="week">${DOW.map((d, i) => { cons
 const readWeek = id => { const o = {}; document.querySelectorAll(`[data-w="${id}"]`).forEach(c => { if (c.checked){ const t = document.querySelector(`[data-wt="${id}"][data-d="${c.dataset.d}"]`).value; if (t) o[c.dataset.d] = t; } }); return o; };
 const todayStart = () => { const t = todayKST(), ch = D.changes.find(x => x.day === t); if (ch) return ch.start ? String(ch.start).slice(0,5) : null; const w = C.next_from && t >= C.next_from ? C.next_schedule : C.schedule; return (w || {})[((new Date(t + 'T00:00:00').getDay() + 6) % 7) + 1] || null; };
 
+
+// ---------- 숙제장 ----------
+let curHw = null;
+const UNITS = ['과학의 기초','물질과 규칙성','화학 결합','시스템과 상호작용','지구시스템','역학 시스템','생명 시스템','변화와 다양성','산화와 환원','산과 염기','환경과 에너지','생태계','에너지 전환','과학과 미래 사회'];
+const ST = { done: ['다 함', 'yes'], part: ['일부', 'mid'], none: ['안 함', 'no'] };
+const parseNums = t => [...new Set(String(t).split(/[^0-9]+/).filter(Boolean).map(Number).filter(n => n >= 1 && n <= 200))].sort((a, b) => a - b);
+function startAt(day){ const ch = D.changes.find(x => x.day === day); if (ch) return ch.start; const w = C.next_from && day >= C.next_from ? C.next_schedule : C.schedule; return (w || {})[((new Date(day + 'T00:00:00').getDay() + 6) % 7) + 1] || null; }
+function nextLesson(){ const t = new Date(todayKST() + 'T00:00:00'); for (let i = 1; i <= 14; i++){ const d = new Date(t.getTime() + i*864e5); const k = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; if (startAt(k)) return k; } return ''; }
+const chk = (hid, sid) => D.hwc.find(k => k.homework_id === hid && k.student_id === sid);
+function unitRates(sid){ const m = {}; D.hwc.filter(k => k.student_id === sid && k.wrong).forEach(k => { const h = D.hw.find(x => x.id === k.homework_id); if (!h?.unit || !h.items) return; const u = m[h.unit] ||= { ok: 0, all: 0 }; u.ok += h.items - k.wrong.length; u.all += h.items; }); return Object.entries(m).map(([unit, v]) => ({ unit, rate: Math.round(v.ok / v.all * 100) })).sort((a, b) => a.rate - b.rate); }
+function hkView(){
+  if (D.hw === null) return `<h2>숙제장</h2>${empty('숙제장을 쓰려면 Supabase SQL Editor 에서 supabase/03_homework.sql 을 한 번 실행해 주세요.')}`;
+  if (!D.hw.some(h => h.id === curHw)) curHw = D.hw[0]?.id ?? null;
+  const h = D.hw.find(x => x.id === curHw), used = [...new Set([...D.hw.map(x => x.unit).filter(Boolean), ...UNITS])];
+  const form = `<form class="panel" id="hkf"><h3>숙제 내기</h3><p class="meta">수업 끝날 때 한 줄만 적어 두세요. 마감은 다음 수업 날로 들어가 있어요.</p>
+    <label for="hkw">무슨 숙제</label><input id="hkw" placeholder="예: 개념서 32~35쪽 1~20번" maxlength="300">
+    <label for="hku">단원 (고르거나 적기)</label><input id="hku" list="hkul" placeholder="예: 화학 결합"><datalist id="hkul">${used.map(u => `<option value="${esc(u)}">`).join('')}</datalist>
+    <label for="hkn">문항 수 (틀린 번호로 정답률을 내려면)</label><input id="hkn" type="number" min="1" max="200" inputmode="numeric" placeholder="예: 20">
+    <label for="hkd">마감</label><input id="hkd" type="date" value="${nextLesson()}">
+    <div><button class="pri" type="submit">${esc(C.name)}에 숙제 내기</button></div></form>`;
+  const chips = D.hw.slice(0, 8).map(x => `<button type="button" class="chip" data-act="hkpick" data-id="${x.id}"${x.id === curHw ? ' aria-pressed="true"' : ''}>${kdate(x.given_on)} ${esc(x.what.slice(0, 14))}${x.what.length > 14 ? '…' : ''}${x.by_student ? ' · 학생이 적음' : ''}</button>`).join('');
+  const rows = h ? D.students.map(st => { const k = chk(h.id, st.id); const cur = k?.status;
+    return `<div class="hkrow"><b>${esc(st.name)}</b><div class="seg" role="group" aria-label="${esc(st.name)} 숙제">${Object.entries(ST).map(([v, [nm, c]]) => `<button type="button" class="${c}" data-act="hkset" data-sid="${st.id}" data-v="${v}" aria-pressed="${cur === v}">${nm}</button>`).join('')}</div>
+      <span class="meta">${k?.self && cur ? '학생이 표시함' : ''}</span>
+      <input class="hkwr" data-sid="${st.id}" value="${esc((k?.wrong || []).join(' '))}" placeholder="틀린 번호 3 7 12" inputmode="numeric" aria-label="${esc(st.name)} 틀린 번호"></div>`; }).join('') : '';
+  const check = h ? `<div class="item hot"><div class="row" style="justify-content:space-between"><h3>${esc(h.what)}</h3>${h.by_student ? `<span class="tag">${esc(name(h.by_student))} 학생이 적음</span>` : ''}</div>
+      <p class="meta">${kdate(h.given_on)}에 냄${h.due ? ' · 마감 ' + kdate(h.due) : ''}${h.unit ? ' · ' + esc(h.unit) : ''}${h.items ? ' · ' + h.items + '문항' : ''}</p>
+      <div class="row"><button type="button" class="acc" data-act="hkall">아직 안 누른 학생 모두 다 함</button>${h.by_student ? '<button type="button" data-act="hkok">맞는 숙제예요</button>' : ''}<button type="button" class="ghost" data-act="hkdel">이 숙제 지우기</button></div>
+      <p class="meta">안 한 학생만 골라 누르면 돼요. 틀린 번호는 학생이 직접 적게 해도 되고, 칸에 적고 나가면 저장돼요.</p>
+      <div class="hklist">${rows || empty('학생 명단을 먼저 넣어 주세요.')}</div></div>` : empty('아직 낸 숙제가 없어요. 오른쪽에 한 줄 적어 보세요.');
+  const recent = D.hw.slice(0, 8).reverse(), sym = { done: '○', part: '△', none: '✕' };
+  const table = recent.length ? `<h2 style="margin-top:32px">학생별 기록</h2><div class="scroll"><table><thead><tr><th>학생</th>${recent.map(x => `<th class="c" title="${esc(x.what)}">${+x.given_on.slice(5,7)}/${+x.given_on.slice(8)}</th>`).join('')}<th class="c">해 온 비율</th><th>약한 단원</th></tr></thead><tbody>${D.students.map(st => {
+      const ks = D.hw.map(x => chk(x.id, st.id)).filter(k => k?.status), r = ks.length ? Math.round(ks.filter(k => k.status !== 'none').length / ks.length * 100) + '%' : '-', w = unitRates(st.id)[0];
+      return `<tr><td>${esc(st.name)}</td>${recent.map(x => { const k = chk(x.id, st.id); return `<td class="c">${k?.status ? sym[k.status] : '<span class="meta">-</span>'}${k?.wrong?.length ? `<span class="meta"> ${k.wrong.length}틀</span>` : ''}</td>`; }).join('')}<td class="c">${r}</td><td>${w ? `${esc(w.unit)} ${w.rate}%` : '<span class="meta">-</span>'}</td></tr>`; }).join('')}</tbody></table></div>
+    <p class="note">○ 다 함, △ 일부, ✕ 안 함. 약한 단원은 단원과 문항 수를 적은 숙제의 틀린 번호로 계산해요.</p>` : '';
+  return `<div class="split"><div><h2>숙제 검사</h2><div class="row" style="margin-bottom:12px">${chips}</div>${check}</div>${form}</div>${table}`;
+}
+
 const V = {
+  hk: hkView,
   at: () => {
     const days = [...new Set(D.att.map(a => a.day))].sort().slice(-8); const today = todayKST(); if (!days.includes(today)) days.push(today);
     const cell = (sid, d) => { const a = D.att.find(x => x.student_id === sid && x.day === d); return a ? `<span class="att ${a.status}" title="${mark[a.status]}" aria-label="${mark[a.status]}"></span>` : '<span class="meta">-</span>'; };
@@ -116,6 +159,13 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b || $('app').hidden) return;
   const a = b.dataset.act, id = +b.dataset.id; b.disabled = true;
   try {
+    if (a === 'hkpick'){ curHw = id; render(); return; }
+    if (a === 'hkset'){ const sid = +b.dataset.sid; await q(sb.from('hw_checks').upsert({ homework_id: curHw, student_id: sid, status: b.dataset.v, self: false, at: new Date().toISOString() }, { onConflict: 'homework_id,student_id' }));
+      const k = chk(curHw, sid); if (k){ k.status = b.dataset.v; k.self = false; } else D.hwc.push({ homework_id: curHw, student_id: sid, status: b.dataset.v, self: false, wrong: null, wrong_self: true }); render(); return; }
+    if (a === 'hkall'){ const rows = D.students.filter(st => { const k = chk(curHw, st.id); return !k || k.self || !k.status; }).map(st => ({ homework_id: curHw, student_id: st.id, status: chk(curHw, st.id)?.status || 'done', self: false }));
+      if (rows.length) await q(sb.from('hw_checks').upsert(rows, { onConflict: 'homework_id,student_id' })); toast(`${rows.length}명을 기록했어요`); }
+    if (a === 'hkok'){ await q(sb.from('homeworks').update({ by_student: null }).eq('id', curHw)); toast('선생님 숙제로 바꿨어요'); }
+    if (a === 'hkdel'){ if (!confirm('이 숙제와 검사 기록을 지울까요?')) return; await q(sb.from('homeworks').delete().eq('id', curHw)); curHw = null; toast('지웠어요'); }
     if (a === 'close'){ const { data, error } = await sb.rpc('teacher_close_attendance', { p_class: C.name }); if (error) throw error; toast(`${data}명을 결석으로 기록했어요`); }
     if (a === 'view'){ const { data, error } = await sb.storage.from('submissions').createSignedUrl(b.dataset.path, 600); if (error) throw error; window.open(data.signedUrl, '_blank', 'noopener'); return; }
     if (a === 'ans'){ const v = $('a' + id).value.trim(); if (!v){ toast('답변을 적어 주세요'); return; } await q(sb.from('questions').update({ answer: v, answered_at: new Date().toISOString() }).eq('id', id)); toast('답변을 올렸어요'); }
@@ -130,10 +180,26 @@ document.addEventListener('click', async e => {
   finally { b.disabled = false; }
 });
 
+document.addEventListener('change', async e => {
+  const el = e.target.closest('.hkwr'); if (!el || $('app').hidden) return;
+  const sid = +el.dataset.sid, h = D.hw.find(x => x.id === curHw), nums = parseNums(el.value).filter(n => !h?.items || n <= h.items), k = chk(curHw, sid);
+  try {
+    await q(sb.from('hw_checks').upsert({ homework_id: curHw, student_id: sid, status: k?.status || 'done', self: k ? k.self : false, wrong: nums, wrong_self: false }, { onConflict: 'homework_id,student_id' }));
+    if (k){ k.wrong = nums; k.wrong_self = false; k.status ||= 'done'; } else D.hwc.push({ homework_id: curHw, student_id: sid, status: 'done', self: false, wrong: nums, wrong_self: false });
+    el.value = nums.join(' '); toast(`${name(sid)} 틀린 번호 ${nums.length}개 저장`);
+  } catch(err){ toast('저장하지 못했어요. 다시 적어 주세요.'); console.error(err); }
+});
+
 document.addEventListener('submit', async e => {
-  const f = e.target.id; if (!['sf','vf','mf','nf','pf','tf','xf','yf'].includes(f)) return; e.preventDefault();
+  const f = e.target.id; if (!['hkf','sf','vf','mf','nf','pf','tf','xf','yf'].includes(f)) return; e.preventDefault();
   const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true;
   try {
+    if (f === 'hkf'){
+      const what = $('hkw').value.trim(); if (!what){ toast('무슨 숙제인지 한 줄 적어 주세요'); return; }
+      const n = parseInt($('hkn').value, 10);
+      const r = await q(sb.from('homeworks').insert({ class_id: C.id, what, unit: $('hku').value.trim() || null, items: n >= 1 && n <= 200 ? n : null, due: $('hkd').value || null }).select());
+      curHw = r[0].id; toast('숙제를 냈어요. 학생 화면에 바로 보여요');
+    }
     if (f === 'sf'){
       const tn = $('tn').value.trim(); if (!tn){ toast('시험 이름을 적어 주세요'); return; }
       const t = (await q(sb.from('tests').upsert({ class_id: C.id, name: tn }, { onConflict: 'class_id,name' }).select()))[0];

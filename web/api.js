@@ -10,7 +10,7 @@ export const kdate = d => { if (!d) return ''; const x = new Date(d); return `${
 export const todayKST = () => new Date(Date.now() + 9*3600e3).toISOString().slice(0,10);
 export function ytId(url){ const m = String(url).match(/(?:youtu\.be\/|v=|embed\/|shorts\/|live\/)([\w-]{11})/); return m ? m[1] : ''; }
 export function toast(msg){ let t = document.getElementById('toast'); if(!t){ t = document.createElement('div'); t.id='toast'; t.className='toast'; t.setAttribute('role','status'); document.body.append(t); } t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(()=>t.classList.remove('on'), 2200); }
-export function friendly(e){ const m = String(e?.message || e); if (m.includes('login_failed')) return '반, 비밀번호, 이름 중 하나가 맞지 않아요. 다시 확인하세요.'; if (m.includes('session_expired')) return '로그인이 끝났어요. 다시 들어와 주세요.'; if (m.includes('Invalid login')) return '이메일이나 비밀번호가 맞지 않아요.'; return '저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'; }
+export function friendly(e){ const m = String(e?.message || e); if (m.includes('login_failed')) return '반, 비밀번호, 이름 중 하나가 맞지 않아요. 다시 확인하세요.'; if (m.includes('session_expired')) return '로그인이 끝났어요. 다시 들어와 주세요.'; if (m.includes('too_many')) return '오늘은 숙제를 이미 여러 개 적었어요.'; if (m.includes('too_short')) return '숙제 내용을 조금 더 적어 주세요.'; if (m.includes('Invalid login')) return '이메일이나 비밀번호가 맞지 않아요.'; return '저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'; }
 
 // ---------- 예시 데이터 (시안 모드) ----------
 const demo = {
@@ -31,6 +31,10 @@ const demo = {
     materials: [
       { id: 1, title: '1강 판서 정리.pdf', kind: '수업 자료', path: '', size: 2100000, date: '2026-12-09' },
       { id: 2, title: '주기율표 빈칸 연습지.pdf', kind: '연습지', path: '', size: 640000, date: '2026-12-05' }],
+    hw: { list: [
+      { id: 21, what: '개념서 32~35쪽 1~20번', unit: '화학 결합', items: 20, due: '2026-12-13', given: '2026-12-11', status: null, wrong: null, self: true, wself: true, byme: false },
+      { id: 22, what: '주기율표 빈칸 연습지', unit: '물질과 규칙성', items: 12, due: '2026-12-09', given: '2026-12-06', status: 'done', wrong: [4, 9], self: false, wself: true, byme: false }],
+      units: [ { unit: '물질과 규칙성', rate: 83, n: 1 } ] },
     scores: [ { test: '10월 평가', score: 72, avg: 72.2 }, { test: '11월 평가', score: 78, avg: 75.8 }, { test: '12월 평가', score: 85, avg: 81.2 } ]
   }
 };
@@ -41,7 +45,12 @@ export const student = {
   async names(cls, pw){ if (DEMO){ if (pw !== '1234') return []; return demo.students[cls] || ['김하늘','박서준']; } const { data, error } = await sb.rpc('class_students', { p_class: cls, p_pw: pw }); if (error) throw error; return data.map(r => r.name); },
   async login(cls, pw, name){ if (DEMO){ demo.home.me = { name, class: cls }; return 'demo'; } const { data, error } = await sb.rpc('student_login', { p_class: cls, p_pw: pw, p_name: name }); if (error) throw error; return data; },
   async home(tok){ if (DEMO) return structuredClone(demo.home); const { data, error } = await sb.rpc('student_home', { p_token: tok }); if (error) throw error;
-    const t = await sb.rpc('student_today', { p_token: tok }); data.today = t.error ? undefined : t.data; return data; },
+    const [t, w] = await Promise.all([sb.rpc('student_today', { p_token: tok }), sb.rpc('student_hw', { p_token: tok })]);
+    data.today = t.error ? undefined : t.data; data.hw = w.error ? null : w.data; return data; },
+  async hwReport(tok, id, status, wrong){ if (DEMO){ const h = demo.home.hw.list.find(x => x.id === id); if (status && h.self) h.status = status; if (wrong) h.wrong = wrong; return; }
+    const { error } = await sb.rpc('student_hw_report', { p_token: tok, p_hw: id, p_status: status, p_wrong: wrong }); if (error) throw error; },
+  async hwAdd(tok, what){ if (DEMO){ demo.home.hw.list.unshift({ id: Date.now(), what, unit: null, items: null, due: null, given: new Date().toISOString().slice(0,10), status: null, wrong: null, self: true, wself: true, byme: true }); return; }
+    const { error } = await sb.rpc('student_hw_add', { p_token: tok, p_what: what }); if (error) throw error; },
   async checkIn(tok){ if (DEMO){ demo.home.checked = true; return 'o'; } const { data, error } = await sb.rpc('student_check_in', { p_token: tok }); if (error) throw error; return data; },
   async seen(tok, id){ if (DEMO){ demo.home.videos.find(v=>v.id===id).seen = true; return; } const { error } = await sb.rpc('student_mark_seen', { p_token: tok, p_video: id }); if (error) throw error; },
   async submit(tok, id, file, note){
