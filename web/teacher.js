@@ -91,6 +91,14 @@ const ST = { done: ['다 함', 'yes'], part: ['일부', 'mid'], none: ['안 함'
 const parseNums = t => [...new Set(String(t).split(/[^0-9]+/).filter(Boolean).map(Number).filter(n => n >= 1 && n <= 200))].sort((a, b) => a - b);
 function startAt(day){ const ch = D.changes.find(x => x.day === day); if (ch) return ch.start; const w = C.next_from && day >= C.next_from ? C.next_schedule : C.schedule; return (w || {})[((new Date(day + 'T00:00:00').getDay() + 6) % 7) + 1] || null; }
 function nextLesson(){ const t = new Date(todayKST() + 'T00:00:00'); for (let i = 1; i <= 14; i++){ const d = new Date(t.getTime() + i*864e5); const k = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; if (startAt(k)) return k; } return ''; }
+// 정답 사진을 AI로 읽어 정답 글 만들기 (GEMINI_API_KEY 가 없으면 조용히 건너뜀)
+async function shrinkImg(file){ const img = await createImageBitmap(file); const k = Math.min(1, 1800 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.85).split(',')[1]; }
+async function readKey(file, range){
+  if (!file || !file.type.startsWith('image/')) return null;
+  try { const { data } = await sb.auth.getSession(); const r = await fetch('/api/read-key', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jwt: data.session?.access_token, images: [await shrinkImg(file)], range }) });
+    const d = await r.json().catch(() => ({})); if (!r.ok){ if (d.error === 'ai_quota') toast('오늘 무료 AI 횟수가 다 찼어요. 정답 글은 직접 넣어 주세요'); return null; } return d.text || null; }
+  catch { return null; } }
 async function upAnswer(file){ if (!file) return null; if (file.size > 20e6) throw new Error('too_big');
   const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g,''); const path = `${C.id}/${crypto.randomUUID()}.${ext}`;
   const { error } = await sb.storage.from('answers').upload(path, file, { contentType: file.type || undefined }); if (error) throw error; return path; }
@@ -113,14 +121,14 @@ function hkView(){
     <label for="hku">단원 (고르거나 적기)</label><input id="hku" list="hkul" placeholder="예: 화학 결합"><datalist id="hkul">${used.map(u => `<option value="${esc(u)}">`).join('')}</datalist>
     <label for="hkn">문항 수 (틀린 번호로 정답률을 내려면)</label><input id="hkn" type="number" min="1" max="200" inputmode="numeric" placeholder="예: 20">
     <label for="hkd">마감</label><input id="hkd" type="date" value="${nextLesson()}">
-    <label for="hka">정답 사진 (교재 해설을 찍어 올리기, 선택)</label><input id="hka" type="file" accept="image/*,.pdf">
+    <label for="hka">정답 사진 (교재 해설을 찍으면 정답 글을 AI가 채워요)</label><input id="hka" type="file" accept="image/*,.pdf">
     <label for="hkt">정답 글 (선택)</label><textarea id="hkt" rows="2" placeholder="예: 1-③ 2-① 3-④ 또는 3 1 4 2"></textarea>
     <p class="meta">정답 글을 넣으면 학생이 자기 답을 넣는 순간 번호별 O/X가 나오고 틀린 번호가 저절로 쌓여요. 정답은 학생이 채점하거나 푼 사진을 낸 뒤에만 보여요.</p>
     <div><button class="pri" type="submit">${esc(C.name)}에 숙제 내기</button></div></form>`;
   const chips = D.hw.slice(0, 8).map(x => `<button type="button" class="chip" data-act="hkpick" data-id="${x.id}"${x.id === curHw ? ' aria-pressed="true"' : ''}>${kdate(x.given_on)} ${esc(x.what.slice(0, 14))}${x.what.length > 14 ? '…' : ''}${x.by_student ? ' · 학생이 적음' : ''}</button>`).join('');
   const rows = h ? D.students.map(st => { const k = chk(h.id, st.id); const cur = k?.status;
     return `<div class="hkrow"><b>${esc(st.name)}</b><div class="seg" role="group" aria-label="${esc(st.name)} 숙제">${Object.entries(ST).map(([v, [nm, c]]) => `<button type="button" class="${c}" data-act="hkset" data-sid="${st.id}" data-v="${v}" aria-pressed="${cur === v}">${nm}</button>`).join('')}</div>
-      <span class="meta">${k?.photo ? `<button type="button" class="ghost" data-act="view" data-path="${esc(k.photo)}" style="min-height:36px;padding:0 10px">사진</button> ` : ''}${k?.self && cur ? '학생 표시' : ''}</span>
+      <span class="meta">${k?.photo ? `<button type="button" class="ghost" data-act="view" data-path="${esc(k.photo)}" style="min-height:36px;padding:0 10px">사진</button> ` : ''}${k?.answers ? `<button type="button" class="ghost" data-act="hkregrade" data-sid="${st.id}" style="min-height:36px;padding:0 10px" title="잘못 읽었을 때">다시 채점 허용</button> ` : ''}${k?.self && cur && !k?.answers ? '학생 표시' : ''}</span>
       <input class="hkwr" data-sid="${st.id}" value="${esc((k?.wrong || []).join(' '))}" placeholder="틀린 번호 3 7 12" inputmode="numeric" aria-label="${esc(st.name)} 틀린 번호"></div>`; }).join('') : '';
   const check = h ? `<div class="item hot"><div class="row" style="justify-content:space-between"><h3>${esc(h.what)}</h3>${h.by_student ? `<span class="tag">${esc(name(h.by_student))} 학생이 적음</span>` : ''}</div>
       <p class="meta">${kdate(h.given_on)}에 냄${h.due ? ' · 마감 ' + kdate(h.due) : ''}${h.unit ? ' · ' + esc(h.unit) : ''}${h.items ? ' · ' + h.items + '문항' : ''}</p>
@@ -128,7 +136,7 @@ function hkView(){
       <div class="row"><span class="meta">${h.answer_path || h.answer_text ? '정답 올라가 있음' : '정답 아직 없음'}</span>${h.answer_path ? `<a href="${esc(sb.storage.from('answers').getPublicUrl(h.answer_path).data.publicUrl)}" target="_blank" rel="noopener">정답 사진 보기</a>` : ''}<label for="hka2" class="meta" style="font-weight:700">정답 사진 ${h.answer_path ? '바꾸기' : '올리기'}</label><input id="hka2" type="file" accept="image/*,.pdf" style="max-width:16em"><button type="button" data-act="hkans">올리기</button></div>
       <p class="meta">안 한 학생만 골라 누르면 돼요. 틀린 번호는 학생이 직접 적게 해도 되고, 칸에 적고 나가면 저장돼요.</p>
       ${(() => { const w = wrongStats([h]).slice(0, 8); return w.length ? `<p class="meta"><b>많이 틀린 번호:</b> ${w.map(x => `${x.n}번(${x.m}/${x.of}명)`).join(', ')}</p>` : ''; })()}
-      <div class="row"><label for="hkt2" class="meta" style="font-weight:700">정답 글${h.answer_key ? ` (${h.answer_key.length}문항 들어 있음)` : ''}</label><input id="hkt2" value="${esc(h.answer_text || '')}" placeholder="1-③ 2-① 또는 3 1 4 2" style="flex:1;min-width:12em"><button type="button" data-act="hkkey">정답 글 저장</button></div>
+      <div class="row"><label for="hkt2" class="meta" style="font-weight:700">정답 글${h.answer_key ? ` (${h.answer_key.filter(Boolean).length}문항 들어 있음)` : ''}</label><input id="hkt2" value="${esc(h.answer_text || '')}" placeholder="1-③ 2-① 또는 3 1 4 2" style="flex:1;min-width:12em"><button type="button" data-act="hkkey">정답 글 저장</button></div>
       <div class="hklist">${rows || empty('학생 명단을 먼저 넣어 주세요.')}</div></div>` : empty('아직 낸 숙제가 없어요. 오른쪽에 한 줄 적어 보세요.');
   const recent = D.hw.slice(0, 8).reverse(), sym = { done: '○', part: '△', none: '✕' };
   const table = recent.length ? `<h2 style="margin-top:32px">학생별 기록</h2><div class="scroll"><table><thead><tr><th>학생</th>${recent.map(x => `<th class="c" title="${esc(x.what)}">${+x.given_on.slice(5,7)}/${+x.given_on.slice(8)}</th>`).join('')}<th class="c">해 온 비율</th><th>약한 단원</th></tr></thead><tbody>${D.students.map(st => {
@@ -195,12 +203,15 @@ document.addEventListener('click', async e => {
       const k = chk(curHw, sid); if (k){ k.status = b.dataset.v; k.self = false; } else D.hwc.push({ homework_id: curHw, student_id: sid, status: b.dataset.v, self: false, wrong: null, wrong_self: true }); render(); return; }
     if (a === 'hkall'){ const rows = D.students.filter(st => { const k = chk(curHw, st.id); return !k || k.self || !k.status; }).map(st => ({ homework_id: curHw, student_id: st.id, status: chk(curHw, st.id)?.status || 'done', self: false }));
       if (rows.length) await q(sb.from('hw_checks').upsert(rows, { onConflict: 'homework_id,student_id' })); toast(`${rows.length}명을 기록했어요`); }
-    if (a === 'hkans'){ const p = await upAnswer($('hka2').files[0]); if (!p){ toast('정답 사진을 먼저 골라 주세요'); return; } await q(sb.from('homeworks').update({ answer_path: p }).eq('id', curHw)); toast('정답을 올렸어요'); }
+    if (a === 'hkans'){ const f = $('hka2').files[0], p = await upAnswer(f); if (!p){ toast('정답 사진을 먼저 골라 주세요'); return; } const h = D.hw.find(x => x.id === curHw), up = { answer_path: p };
+      if (!h.answer_key){ toast('정답 사진을 읽는 중이에요…'); const t = await readKey(f, h.what), key = parseKey(t); if (key){ up.answer_text = t; up.answer_key = key; up.items = h.items || key.filter(Boolean).length; } }
+      await q(sb.from('homeworks').update(up).eq('id', curHw)); toast(up.answer_key ? `정답 ${up.answer_key.filter(Boolean).length}문항을 읽어 넣었어요. 맞는지 한 번 봐 주세요` : '정답 사진을 올렸어요'); }
     if (a === 'cname'){ const v = document.querySelector(`[data-cn="${id}"]`).value.trim(); if (!v){ toast('반 이름을 적어 주세요'); return; } await q(sb.from('classes').update({ name: v }).eq('id', id)); await loadClasses(); C = classes.find(c => c.id === C.id); fillClassSelect(); toast('반 이름을 바꿨어요'); }
     if (a === 'cact'){ const c = classes.find(x => x.id === id); await q(sb.from('classes').update({ active: !c.active }).eq('id', id)); await loadClasses(); C = classes.find(x => x.id === C.id); fillClassSelect(); toast(c.active ? '반을 닫았어요. 학생 첫 화면에서 사라져요' : '반을 다시 열었어요'); }
+    if (a === 'hkregrade'){ const sid = +b.dataset.sid; await q(sb.from('hw_checks').update({ answers: null, wrong: null, wrong_self: true }).eq('homework_id', curHw).eq('student_id', sid)); toast(`${name(sid)} 학생이 다시 채점할 수 있어요`); }
     if (a === 'hkkey'){ const t = $('hkt2').value.trim(), key = parseKey(t), h = D.hw.find(x => x.id === curHw);
       if (t && !key){ toast('정답을 두 개 이상, 띄어서 적어 주세요'); return; }
-      await q(sb.from('homeworks').update({ answer_text: t || null, answer_key: key, items: key ? (h.items || key.length) : h.items }).eq('id', curHw)); toast(key ? `정답 ${key.length}문항을 저장했어요` : '정답 글을 지웠어요'); }
+      await q(sb.from('homeworks').update({ answer_text: t || null, answer_key: key, items: key ? (h.items || key.filter(Boolean).length) : h.items }).eq('id', curHw)); toast(key ? `정답 ${key.filter(Boolean).length}문항을 저장했어요` : '정답 글을 지웠어요'); }
     if (a === 'hkok'){ await q(sb.from('homeworks').update({ by_student: null }).eq('id', curHw)); toast('선생님 숙제로 바꿨어요'); }
     if (a === 'hkdel'){ if (!confirm('이 숙제와 검사 기록을 지울까요?')) return; await q(sb.from('homeworks').delete().eq('id', curHw)); curHw = null; toast('지웠어요'); }
     if (a === 'close'){ const { data, error } = await sb.rpc('teacher_close_attendance', { p_class: C.name }); if (error) throw error; toast(`${data}명을 결석으로 기록했어요`); }
@@ -219,7 +230,7 @@ document.addEventListener('click', async e => {
 
 document.addEventListener('change', async e => {
   const el = e.target.closest('.hkwr'); if (!el || $('app').hidden) return;
-  const sid = +el.dataset.sid, h = D.hw.find(x => x.id === curHw), nums = parseNums(el.value).filter(n => !h?.items || n <= h.items), k = chk(curHw, sid);
+  const sid = +el.dataset.sid, h = D.hw.find(x => x.id === curHw), nums = parseNums(el.value), k = chk(curHw, sid);
   try {
     await q(sb.from('hw_checks').upsert({ homework_id: curHw, student_id: sid, status: k?.status || 'done', self: k ? k.self : false, wrong: nums, wrong_self: false }, { onConflict: 'homework_id,student_id' }));
     if (k){ k.wrong = nums; k.wrong_self = false; k.status ||= 'done'; } else D.hwc.push({ homework_id: curHw, student_id: sid, status: 'done', self: false, wrong: nums, wrong_self: false });
@@ -236,11 +247,12 @@ document.addEventListener('submit', async e => {
     if (f === 'hkf'){
       const what = $('hkw').value.trim(); if (!what){ toast('무슨 숙제인지 한 줄 적어 주세요'); return; }
       const n = parseInt($('hkn').value, 10);
-      const answer_path = await upAnswer($('hka').files[0]), answer_text = $('hkt').value.trim() || null;
+      const af = $('hka').files[0], answer_path = await upAnswer(af);
+      let answer_text = $('hkt').value.trim() || null; if (!answer_text && af){ toast('정답 사진을 읽는 중이에요…'); answer_text = await readKey(af, what); }
       const row = { class_id: C.id, what, unit: $('hku').value.trim() || null, items: n >= 1 && n <= 200 ? n : null, due: $('hkd').value || null };
-      if (answer_path) row.answer_path = answer_path; if (answer_text){ row.answer_text = answer_text; const key = parseKey(answer_text); if (key){ row.answer_key = key; row.items ||= key.length; } }
+      if (answer_path) row.answer_path = answer_path; if (answer_text){ row.answer_text = answer_text; const key = parseKey(answer_text); if (key){ row.answer_key = key; row.items ||= key.filter(Boolean).length; } }
       const r = await q(sb.from('homeworks').insert(row).select());
-      curHw = r[0].id; toast('숙제를 냈어요. 학생 화면에 바로 보여요');
+      curHw = r[0].id; toast(row.answer_key ? `숙제를 냈어요. 정답 ${row.answer_key.filter(Boolean).length}문항이 들어갔어요. 맞는지 한 번 봐 주세요` : '숙제를 냈어요. 학생 화면에 바로 보여요');
     }
     if (f === 'sf'){
       const tn = $('tn').value.trim(); if (!tn){ toast('시험 이름을 적어 주세요'); return; }

@@ -35,6 +35,16 @@ SQL Editor 에서 `supabase/03_homework.sql` 을 한 번 Run 하면 선생님 �
 - 여러 학생이 틀린 문항은 '자주 틀리는 문항' 표에 모여요.
 - 개설 강좌(반)는 '학생·반 설정'에서 추가, 이름 바꾸기, 닫기를 할 수 있어요.
 
+## 사진 채점 (무료 Gemini 키)
+
+학생이 푼 페이지를 찍으면 답을 읽어 바로 O/X를 보여 주고, 선생님이 교재 해설을 찍으면 정답 글을 채워 줘요. 읽는 일은 Google Gemini 무료 API가 하고, 채점(정답과 비교)은 데이터베이스가 해요. 정답은 학생 화면으로 넘어가지 않아요.
+
+1. aistudio.google.com 에 구글 계정으로 들어가 **Get API key → Create API key** 로 키를 만들어요.
+2. vercel.com → s-science-student-home → Settings → Environment Variables 에 이름 `GEMINI_API_KEY`, 값에 키를 넣고 저장해요.
+3. Deployments 에서 맨 위 배포를 Redeploy 해요.
+
+키가 없으면 사진 칸을 눌러도 '직접 쳐 주세요' 안내가 나오고, 한 줄 입력 채점은 그대로 돼요. 무료 한도는 AI Studio 의 Rate limit 화면에서 볼 수 있어요. 무료로 쓰면 구글이 보낸 사진을 서비스 개선에 쓸 수 있으니 학생 이름이 나오지 않게 찍게 해 주세요. 모델은 `GEMINI_MODEL` 로 바꿀 수 있어요(기본 gemini-flash-latest).
+
 ## 영상 올리는 법
 
 유튜브에 영상을 **일부 공개**로 올리고, 선생님 화면 → 영상·자료 올리기에 링크를 붙여 넣어요. 학생 화면에서 바로 재생돼요.

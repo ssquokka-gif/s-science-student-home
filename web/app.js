@@ -83,8 +83,10 @@ function hwItem(h){
     : h.items ? `<details${w.length ? ' open' : ''}><summary class="meta">채점한 숙제를 돌려받았으면 틀린 번호를 눌러 주세요${w.length ? ` (지금 ${w.length}개)` : ''}</summary><div class="nums" data-hw="${h.id}">${Array.from({ length: h.items }, (_, i) => `<button type="button" class="num" data-n="${i+1}" aria-pressed="${w.includes(i+1)}">${i+1}</button>`).join('')}</div><div class="row"><button class="pri" type="button" data-act="hwwr" data-id="${h.id}">틀린 번호 저장</button><button type="button" class="ghost" data-act="hwnone" data-id="${h.id}">다 맞았어요</button></div></details>`
     : `<details${w.length ? ' open' : ''}><summary class="meta">채점한 숙제를 돌려받았으면 틀린 번호를 적어 주세요</summary><div class="row"><input id="hwt${h.id}" value="${esc(w.join(' '))}" placeholder="예: 3 7 12" inputmode="numeric" style="max-width:14em" aria-label="틀린 번호"><button class="pri" type="button" data-act="hwwr" data-id="${h.id}">저장</button></div></details>`;
   const C5 = ['①','②','③','④','⑤'];
-  const grade = h.ox ? `<div class="ox">${h.ox.map((o, i) => `<span class="${o ? 'o' : 'x'}">${i+1}<b>${o ? 'O' : 'X'}</b></span>`).join('')}</div><p class="meta">${h.ox.filter(Boolean).length} / ${h.ox.length} 맞음. 책에 O/X를 옮겨 표시하고 틀린 문제를 다시 풀어 보세요.</p>`
-    : h.keytype ? `<details class="panel" style="padding:12px"><summary><b style="font-size:15px">내 답 넣고 바로 채점하기</b></summary><p class="meta">한 번 내면 다시 못 내요. 모르는 문제는 0을 치거나 비워 두면 X로 들어가요.</p>${h.keytype.some(t => t === 'c') ? `<label for="hq${h.id}">객관식 답을 번호 순서대로 이어서 치기</label><input id="hq${h.id}" class="quick" data-hw="${h.id}" inputmode="numeric" autocomplete="off" placeholder="예: 3142524135" maxlength="${h.keytype.filter(t => t === 'c').length}"><p class="meta" id="hqn${h.id}">${h.keytype.filter(t => t === 'c').length}문항 중 0개 입력</p>` : ''}<details${h.keytype.some(t => t === 't') ? ' open' : ''}><summary class="meta">${h.keytype.some(t => t === 't') ? '주관식 답 넣기 / 하나씩 고치기' : '하나씩 보면서 고치기'}</summary><div class="ansin" data-hw="${h.id}">${h.keytype.map((t, i) => `<div class="arow"><b>${i+1}</b>${t === 'c' ? `<div class="seg" role="group" aria-label="${i+1}번">${C5.map((c, j) => `<button type="button" class="pick" data-q="${i}" data-v="${j+1}" aria-pressed="false">${c}</button>`).join('')}</div>` : `<input data-q="${i}" aria-label="${i+1}번 답" placeholder="답">`}</div>`).join('')}</div></details><div><button class="pri" type="button" data-act="hwgrade" data-id="${h.id}">채점하기</button></div></details>` : '';
+  const okN = (h.ox || []).filter(o => o === true).length, allN = (h.ox || []).filter(o => o !== null).length;
+  const grade = h.ox ? `<div class="ox">${h.ox.map((o, i) => o === null ? '' : `<span class="${o ? 'o' : 'x'}">${i+1}<b>${o ? 'O' : 'X'}</b>${h.mine?.[i] ? `<small>${esc(h.mine[i])}</small>` : ''}</span>`).join('')}</div><p class="meta">${okN} / ${allN} 맞음. 책에 O/X를 옮겨 표시하고 틀린 문제를 다시 풀어 보세요. 작은 글씨는 읽은 내 답이에요. 잘못 읽었으면 선생님께 말해 주세요.</p>`
+    : h.keytype ? `<details class="panel" style="padding:12px"><summary><b style="font-size:15px">바로 채점하기</b></summary><label class="camera" for="hc${h.id}"><b>푼 페이지 찍어서 바로 채점</b><span class="meta">문제 번호와 내 답이 다 나오게 찍어요. 여러 쪽이면 4장까지 같이 골라요.</span></label><input id="hc${h.id}" class="cam" data-hw="${h.id}" type="file" accept="image/*" capture="environment" multiple hidden>
+      <p class="meta" style="margin-top:12px">사진이 안 되면 직접 쳐도 돼요. 한 번 채점하면 다시 못 내요. 모르는 문제는 0을 치거나 비워 두면 X로 들어가요.</p>${h.keytype.some(t => t === 'c') ? `<label for="hq${h.id}">객관식 답을 번호 순서대로 이어서 치기</label><input id="hq${h.id}" class="quick" data-hw="${h.id}" inputmode="numeric" autocomplete="off" placeholder="예: 3142524135" maxlength="${h.keytype.filter(t => t === 'c').length}"><p class="meta" id="hqn${h.id}">${h.keytype.filter(t => t === 'c').length}문항 중 0개 입력</p>` : ''}<details${h.keytype.some(t => t === 't') ? ' open' : ''}><summary class="meta">${h.keytype.some(t => t === 't') ? '주관식 답 넣기 / 하나씩 고치기' : '하나씩 보면서 고치기'}</summary><div class="ansin" data-hw="${h.id}">${h.keytype.map((t, i) => t === 'n' ? '' : `<div class="arow"><b>${i+1}</b>${t === 'c' ? `<div class="seg" role="group" aria-label="${i+1}번">${C5.map((c, j) => `<button type="button" class="pick" data-q="${i}" data-v="${j+1}" aria-pressed="false">${c}</button>`).join('')}</div>` : `<input data-q="${i}" aria-label="${i+1}번 답" placeholder="답">`}</div>`).join('')}</div></details><div><button class="pri" type="button" data-act="hwgrade" data-id="${h.id}">채점하기</button></div></details>` : '';
   const url = student.answerUrl(h.anspath);
   const ans = h.photo ? ((url || h.anstext) ? `<details open><summary class="meta">정답 보기</summary>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener"><img class="ansimg" src="${esc(url)}" alt="${esc(h.what)} 정답"></a>` : ''}${h.anstext ? `<p class="anstext">${esc(h.anstext)}</p>` : ''}<p class="meta">채점하고 틀린 번호를 아래에 눌러 주세요.</p></details>` : '<p class="meta"><span class="tag yes">사진 냄</span></p>')
     : `<div class="panel" style="padding:12px"><b style="font-size:15px">${h.hasans ? '푼 숙제 사진을 올리면 정답이 열려요' : '푼 숙제 사진 올리기'}</b><input id="hp${h.id}" type="file" accept="image/*" aria-label="푼 숙제 사진"><div><button class="pri" type="button" data-act="hwph" data-id="${h.id}">사진 올리기</button></div></div>`;
@@ -119,7 +121,8 @@ document.addEventListener('click', async e => {
     if (a === 'hwst'){ await student.hwReport(tok, id, b.dataset.v, null); toast('표시했어요. 선생님 화면에 바로 보여요'); }
     if (a === 'hwph'){ const f = $('hp' + id).files[0]; if (!f){ toast('푼 숙제 사진을 먼저 골라 주세요'); return; } if (f.size > 20e6){ toast('20MB보다 작은 사진만 올릴 수 있어요'); return; } await student.hwPhoto(tok, id, f); toast('올렸어요'); }
     if (a === 'hwgrade'){ const box = document.querySelector(`.ansin[data-hw="${id}"]`), ans = [];
-      box.querySelectorAll('.arow').forEach((r, i) => { const p = r.querySelector('.pick[aria-pressed="true"]'), inp = r.querySelector('input'); ans[i] = p ? p.dataset.v : (inp ? inp.value.trim() : ''); });
+      const H1 = hwList().find(x => x.id === id); H1.keytype.forEach((t, i) => ans[i] = '');
+      box.querySelectorAll('.arow').forEach(r => { const p = r.querySelector('.pick[aria-pressed="true"]'), inp = r.querySelector('input'), q = +(r.querySelector('[data-q]').dataset.q); ans[q] = p ? p.dataset.v : (inp ? inp.value.trim() : ''); });
       if (!ans.some(Boolean)){ toast('답을 하나 이상 넣어 주세요'); return; }
       const r = await student.hwGrade(tok, id, ans); toast(`${r.ox.filter(Boolean).length}개 맞았어요`); }
     if (a === 'hwnone'){ await student.hwReport(tok, id, null, []); toast('다 맞았다고 저장했어요'); }
@@ -133,6 +136,14 @@ document.addEventListener('click', async e => {
   } catch(err){ toast(friendly(err)); }
   finally { b.disabled = false; }
 });
+// 사진 고르면 바로 읽고 채점
+document.addEventListener('change', async e => {
+  const el = e.target.closest('.cam'); if (!el || !el.files.length) return;
+  const id = +el.dataset.hw, lab = document.querySelector(`label[for="${el.id}"]`); lab.classList.add('busy'); lab.querySelector('b').textContent = '읽고 채점하는 중이에요…';
+  try { const r = await student.hwPhotoGrade(tok, id, el.files); toast(`${r.ox.filter(o => o === true).length}개 맞았어요`); await reload(); }
+  catch(err){ toast(friendly(err)); lab.classList.remove('busy'); lab.querySelector('b').textContent = '푼 페이지 찍어서 바로 채점'; el.value = ''; }
+});
+
 // 한 줄로 친 객관식 답을 번호 칸에 채우기
 document.addEventListener('input', e => {
   const el = e.target.closest('.quick'); if (!el) return;

@@ -79,8 +79,9 @@ begin
               'anspath', case when k.photo is not null or k.answers is not null then h.answer_path end,
               'anstext', case when k.photo is not null or k.answers is not null then h.answer_text end,
               'keyn', cardinality(h.answer_key),
-              'keytype', case when k.answers is null then (select jsonb_agg(case when _norm(x) ~ '^[1-5]$' then 'c' else 't' end order by i) from unnest(h.answer_key) with ordinality u(x, i)) end,
-              'ox', case when k.answers is not null then (select jsonb_agg(_norm(k.answers[i]) = _norm(h.answer_key[i]) order by i) from generate_subscripts(h.answer_key, 1) i) end, 'status',k.status,'wrong',k.wrong,'self',coalesce(k.self,true),'wself',coalesce(k.wrong_self,true)) order by h.given_on desc, h.id desc)
+              'keytype', case when k.answers is null then (select jsonb_agg(case when _norm(x) is null then 'n' when _norm(x) ~ '^[1-5]$' then 'c' else 't' end order by i) from unnest(h.answer_key) with ordinality u(x, i)) end,
+              'ox', case when k.answers is not null then (select jsonb_agg(case when _norm(h.answer_key[i]) is null then null else _norm(k.answers[i]) is not distinct from _norm(h.answer_key[i]) and _norm(k.answers[i]) is not null end order by i) from generate_subscripts(h.answer_key, 1) i) end,
+              'mine', k.answers, 'status',k.status,'wrong',k.wrong,'self',coalesce(k.self,true),'wself',coalesce(k.wrong_self,true)) order by h.given_on desc, h.id desc)
             from homeworks h left join hw_checks k on k.homework_id = h.id and k.student_id = sid
             where h.class_id = cid and h.given_on > (now() at time zone 'Asia/Seoul')::date - 90), '[]'),
     'units', coalesce((select jsonb_agg(jsonb_build_object('unit',u.unit,'rate',u.rate,'n',u.n) order by u.rate)
@@ -128,8 +129,8 @@ begin
   if key is null then raise exception 'no_key'; end if;
   select answers into prev from hw_checks where homework_id = p_hw and student_id = sid;
   if prev is not null then raise exception 'already_graded'; end if;
-  select coalesce(array_agg(i order by i) filter (where _norm(p_answers[i]) is distinct from _norm(key[i]) or _norm(p_answers[i]) is null), '{}'),
-         jsonb_agg(_norm(p_answers[i]) is not distinct from _norm(key[i]) and _norm(p_answers[i]) is not null order by i)
+  select coalesce(array_agg(i order by i) filter (where _norm(key[i]) is not null and (_norm(p_answers[i]) is distinct from _norm(key[i]) or _norm(p_answers[i]) is null)), '{}'),
+         jsonb_agg(case when _norm(key[i]) is null then null else _norm(p_answers[i]) is not distinct from _norm(key[i]) and _norm(p_answers[i]) is not null end order by i)
     into w, ox from generate_subscripts(key, 1) i;
   insert into hw_checks(homework_id, student_id, status, answers, wrong, wrong_self, self) values (p_hw, sid, 'done', p_answers[1:cardinality(key)], w, false, true)
   on conflict (homework_id, student_id) do update set answers = excluded.answers, wrong = excluded.wrong, wrong_self = false,

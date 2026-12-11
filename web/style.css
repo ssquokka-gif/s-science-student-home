@@ -164,3 +164,8 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 .arow{display:grid;grid-template-columns:2.2em minmax(0,1fr);align-items:center;gap:8px}
 .arow .seg button{padding:0;width:44px;font-size:18px}
 .pick[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink);position:relative;z-index:1}
+.camera{display:grid;gap:4px;place-items:center;text-align:center;border:2px dashed var(--ink);border-radius:14px;padding:22px 12px;background:#fff;cursor:pointer;margin-top:8px}
+.camera b{font-family:var(--disp);font-weight:400;font-size:22px}
+.camera:hover{background:var(--yel)}
+.camera.busy{background:var(--yel);cursor:progress}
+.ox small{font-size:11px;font-weight:500;opacity:.85}

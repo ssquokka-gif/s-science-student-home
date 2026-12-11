@@ -10,7 +10,7 @@ export const kdate = d => { if (!d) return ''; const x = new Date(d); return `${
 export const todayKST = () => new Date(Date.now() + 9*3600e3).toISOString().slice(0,10);
 export function ytId(url){ const m = String(url).match(/(?:youtu\.be\/|v=|embed\/|shorts\/|live\/)([\w-]{11})/); return m ? m[1] : ''; }
 export function toast(msg){ let t = document.getElementById('toast'); if(!t){ t = document.createElement('div'); t.id='toast'; t.className='toast'; t.setAttribute('role','status'); document.body.append(t); } t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(()=>t.classList.remove('on'), 2200); }
-export function friendly(e){ const m = String(e?.message || e); if (m.includes('login_failed')) return '반, 비밀번호, 이름 중 하나가 맞지 않아요. 다시 확인하세요.'; if (m.includes('session_expired')) return '로그인이 끝났어요. 다시 들어와 주세요.'; if (m.includes('already_graded')) return '이미 채점한 숙제예요.'; if (m.includes('too_many')) return '오늘은 숙제를 이미 여러 개 적었어요.'; if (m.includes('too_short')) return '숙제 내용을 조금 더 적어 주세요.'; if (m.includes('Invalid login')) return '이메일이나 비밀번호가 맞지 않아요.'; return '저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'; }
+export function friendly(e){ const m = String(e?.message || e); if (m.includes('login_failed')) return '반, 비밀번호, 이름 중 하나가 맞지 않아요. 다시 확인하세요.'; if (m.includes('session_expired')) return '로그인이 끝났어요. 다시 들어와 주세요.'; if (m.includes('no_ai_key')) return '사진 채점이 아직 준비되지 않았어요. 아래에 답을 직접 쳐 주세요.'; if (m.includes('ai_quota')) return '오늘 무료 사진 채점 횟수가 다 찼어요. 아래에 답을 직접 쳐 주세요.'; if (m.includes('nothing_read')) return '답을 읽지 못했어요. 밝은 곳에서 페이지가 다 나오게 다시 찍어 주세요.'; if (m.includes('ai_')) return '사진을 읽지 못했어요. 다시 찍거나 아래에 답을 직접 쳐 주세요.'; if (m.includes('already_graded')) return '이미 채점한 숙제예요.'; if (m.includes('too_many')) return '오늘은 숙제를 이미 여러 개 적었어요.'; if (m.includes('too_short')) return '숙제 내용을 조금 더 적어 주세요.'; if (m.includes('Invalid login')) return '이메일이나 비밀번호가 맞지 않아요.'; return '저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'; }
 
 // ---------- 예시 데이터 (시안 모드) ----------
 const demo = {
@@ -39,6 +39,13 @@ const demo = {
   }
 };
 
+// 사진을 긴 쪽 1600px JPEG 로 줄여서 보내요 (올리는 시간과 용량 줄이기)
+async function shrink(file){
+  const img = await createImageBitmap(file); const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.8).split(',')[1];
+}
+
 // ---------- 학생용 ----------
 export const student = {
   async classes(){ if (DEMO) return demo.classes; const { data, error } = await sb.rpc('public_classes'); if (error) throw error; return data.map(r => r.name); },
@@ -56,8 +63,15 @@ export const student = {
     const { error } = await sb.rpc('student_hw_photo', { p_token: tok, p_hw: id, p_path: path }); if (error) throw error; },
   async hwGrade(tok, id, answers){
     if (DEMO){ const key = ['3','1','4','2','5'], h = demo.home.hw.list.find(x => x.id === id); const ox = key.map((k, i) => String(answers[i] || '').replace(/\s/g,'').toLowerCase() === k);
-      h.ox = ox; h.wrong = ox.map((o, i) => o ? 0 : i + 1).filter(Boolean); h.wself = false; h.keytype = null; if (h.self) h.status = 'done'; h.anstext = '1-③ 2-① 3-④ 4-② 5-⑤ (시안 예시 정답)'; return { ox, wrong: h.wrong }; }
+      h.ox = ox; h.mine = answers; h.wrong = ox.map((o, i) => o ? 0 : i + 1).filter(Boolean); h.wself = false; h.keytype = null; if (h.self) h.status = 'done'; h.anstext = '1-③ 2-① 3-④ 4-② 5-⑤ (시안 예시 정답)'; return { ox, wrong: h.wrong }; }
     const { data, error } = await sb.rpc('student_hw_grade', { p_token: tok, p_hw: id, p_answers: answers }); if (error) throw error; return data; },
+  // 푼 페이지 사진 → 답 읽기 → 바로 채점 (서버 함수 /api/read-answers)
+  async hwPhotoGrade(tok, id, files){
+    const images = [];
+    for (const f of [...files].slice(0, 4)) images.push(await shrink(f));
+    if (DEMO){ await new Promise(r => setTimeout(r, 600)); return student.hwGrade(tok, id, ['3','2','4','2','5']); }
+    const r = await fetch('/api/read-answers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: tok, hw: id, images }) });
+    const d = await r.json().catch(() => ({ error: 'server' })); if (!r.ok) throw new Error(d.error || 'server'); return d; },
   answerUrl(path){ if (DEMO || !path) return ''; return sb.storage.from('answers').getPublicUrl(path).data.publicUrl; },
   async hwAdd(tok, what){ if (DEMO){ demo.home.hw.list.unshift({ id: Date.now(), what, unit: null, items: null, due: null, given: new Date().toISOString().slice(0,10), status: null, wrong: null, self: true, wself: true, byme: true }); return; }
     const { error } = await sb.rpc('student_hw_add', { p_token: tok, p_what: what }); if (error) throw error; },
