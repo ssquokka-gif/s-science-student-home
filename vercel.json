@@ -10,11 +10,20 @@
           "value": "noindex"
         }
       ]
+    },
+    {
+      "source": "/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
     }
   ],
   "functions": {
     "api/*.js": {
-      "maxDuration": 120
+      "maxDuration": 300
     }
   }
 }

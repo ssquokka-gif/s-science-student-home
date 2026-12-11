@@ -1,5 +1,6 @@
 import { DEMO, sb, esc, kdate, todayKST, ytId, toast } from './api.js';
 import { tabHTML } from './ui.js';
+import { bind, loadExtra, codePanel, micRow, rpView } from './report.js';
 
 const $ = id => document.getElementById(id);
 let classes = [], C = null, tab = 'at', D = {};
@@ -36,7 +37,7 @@ async function load(){
   try {
     const cid = C.id;
     const [students, videos, questions, tests, materials] = await Promise.all([
-      sb.from('students').select('id,name,active,schedule').eq('class_id', cid).order('name').then(r => r.error ? q(sb.from('students').select('id,name,active').eq('class_id', cid).order('name')) : r.data),
+      sb.from('students').select('id,name,active,schedule,parent_key').eq('class_id', cid).order('name').then(r => r.error ? sb.from('students').select('id,name,active,schedule').eq('class_id', cid).order('name') : r).then(r => r.error ? q(sb.from('students').select('id,name,active').eq('class_id', cid).order('name')) : r.data),
       q(sb.from('videos').select('*').eq('class_id', cid).order('created_at', { ascending: false })),
       q(sb.from('questions').select('*').eq('class_id', cid).order('created_at', { ascending: false })),
       q(sb.from('tests').select('*').eq('class_id', cid).order('day')),
@@ -54,19 +55,20 @@ async function load(){
     { const r = await sb.from('books').select('id,title,pdf_path,pages,done_to,ctx,created_at,answer_bank(count)').order('created_at', { ascending: false });
       if (!r.error){ books = r.data.map(b => ({ ...b, n: b.answer_bank?.[0]?.count || 0 })); if (ids.length) pgr = (await sb.from('photo_grades').select('*').in('student_id', ids).order('at', { ascending: false }).limit(2000)).data || []; } }
     const changes = (await sb.from('day_changes').select('*').eq('class_id', cid).gte('day', todayKST()).order('day')).data || [];
-    D = { hw, hwc, books, pgr, changes, students: students.filter(s => s.active), all: students, videos, questions, tests, materials, att, subs, scores };
+    const X = await loadExtra(cid, ids).catch(() => ({ ready: false }));
+    D = { X, hw, hwc, books, pgr, changes, students: students.filter(s => s.active), all: students, videos, questions, tests, materials, att, subs, scores };
     render();
   } catch(e){ toast('불러오지 못했어요. 새로고침해 주세요.'); console.error(e); }
 }
 
 function tabs(){ const open = D.questions.filter(x => !x.answer).length;
   const unchecked = D.hw?.length ? D.students.filter(st => !D.hwc.some(k => k.homework_id === D.hw[0].id && k.student_id === st.id && !k.self)).length : '';
-  return [['at','출결','',false,'출결','calendar'],['hk','숙제장', unchecked, false,'숙제장','note'],['bk','정답지','',false,'정답지','book'],['hw','과제 영상','',false,'과제','play'],['sc','성적','',false,'성적','chart'],['qa','질문 답하기', open || '', open>0,'질문','ask'],['up','영상·자료 올리기','',false,'올리기','upload'],['st','학생·반 설정','',false,'설정','users']]; }
+  return [['at','출결','',false,'출결','calendar'],['rp','오늘 리포트','',false,'리포트','send'],['hk','숙제장', unchecked, false,'숙제장','note'],['bk','정답지','',false,'정답지','book'],['hw','과제 영상','',false,'과제','play'],['sc','성적','',false,'성적','chart'],['qa','질문 답하기', open || '', open>0,'질문','ask'],['up','영상·자료 올리기','',false,'올리기','upload'],['st','학생·반 설정','',false,'설정','users']]; }
 function render(){
   $('hello').textContent = `${C.name} 관리`;
   const t = tabs(); $('menu').style.setProperty('--n', t.length);
   $('menu').innerHTML = tabHTML(t, tab);
-  $('main').innerHTML = V[tab]();
+  $('main').innerHTML = (tab === 'at' ? codePanel() : '') + V[tab]();
 }
 $('menu').addEventListener('click', e => { const b = e.target.closest('.tab'); if (!b) return; tab = b.dataset.k; render(); });
 const empty = m => `<div class="empty">${m}</div>`;
@@ -120,7 +122,7 @@ function hkView(){
   if (D.hw === null) return `<h2>숙제장</h2>${empty('숙제장을 쓰려면 Supabase SQL Editor 에서 supabase/03_homework.sql 을 한 번 실행해 주세요.')}`;
   if (!D.hw.some(h => h.id === curHw)) curHw = D.hw[0]?.id ?? null;
   const h = D.hw.find(x => x.id === curHw), used = [...new Set([...D.hw.map(x => x.unit).filter(Boolean), ...UNITS])];
-  const form = `<form class="panel" id="hkf"><h3>숙제 내기</h3><p class="meta">수업 끝날 때 한 줄만 적어 두세요. 마감은 다음 수업 날로 들어가 있어요.</p>
+  const form = `<form class="panel" id="hkf"><h3>숙제 내기</h3><p class="meta">수업 끝날 때 한 줄만 적어 두세요. 마감은 다음 수업 날로 들어가 있어요.</p>${micRow()}
     <label for="hkw">무슨 숙제</label><input id="hkw" placeholder="예: 개념서 32~35쪽 1~20번" maxlength="300">
     <label for="hku">단원 (고르거나 적기)</label><input id="hku" list="hkul" placeholder="예: 화학 결합"><datalist id="hkul">${used.map(u => `<option value="${esc(u)}">`).join('')}</datalist>
     <label for="hkn">문항 수 (틀린 번호로 정답률을 내려면)</label><input id="hkn" type="number" min="1" max="200" inputmode="numeric" placeholder="예: 20">
@@ -278,6 +280,7 @@ function bkView(){
 
 const V = {
   hk: hkView,
+  rp: rpView,
   bk: bkView,
   at: () => {
     const days = [...new Set(D.att.map(a => a.day))].sort().slice(-8); const today = todayKST(); if (!days.includes(today)) days.push(today);
@@ -448,4 +451,5 @@ document.addEventListener('submit', async e => {
   finally { btn.disabled = false; }
 });
 
+bind({ get C(){ return C; }, get D(){ return D; }, load, render, nextLesson, books: () => (D.books || []).map(b => b.title), units: () => [...new Set([...(D.hw || []).map(x => x.unit).filter(Boolean), ...UNITS])] });
 if (!DEMO) { const { data } = await sb.auth.getSession(); if (data.session) start(); }

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>S과학 학부모 리포트</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#fefdfa">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="S과학 리포트">
+<link rel="apple-touch-icon" href="img/icon-192.png">
+<link rel="icon" href="img/logo-mark.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="parent.css">
+<script>document.documentElement.classList.add('js');{const k=new URLSearchParams(location.search).get('k')||'';const l=document.createElement('link');l.rel='manifest';l.href='/api/push?a=manifest&k='+encodeURIComponent(k);document.head.append(l)}</script>
+<script src="config.js"></script>
+</head>
+<body>
+<div class="app">
+ <header>
+  <img src="img/logo-mark.png" alt="S과학수학학원">
+  <div class="who"><b id="nm">불러오는 중</b><span id="cl">학부모님 화면</span></div>
+  <time id="dt"></time>
+ </header>
+ <div id="pushbox"></div>
+ <nav aria-label="리포트 보기"><div style="grid-template-columns:repeat(2,minmax(0,1fr))">
+  <a href="#today" id="n-today">오늘</a>
+  <a href="#month" id="n-month">이번 달</a>
+ </div></nav>
+ <main id="v-today" aria-label="오늘 리포트"></main>
+ <main id="v-month" aria-label="이번 달 리포트" hidden></main>
+ <p class="note-s" id="foot">S과학수학학원 · 궁금한 점은 선생님께 문자 주세요.</p>
+</div>
+<script type="module" src="parent.js"></script>
+</body>
+</html>
