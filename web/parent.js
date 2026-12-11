@@ -24,12 +24,15 @@ const SAMPLE = { me: { name: '김민준', class: '통합과학1' }, today: '2026
   trend: [['2026-11-20',65],['2026-11-24',72],['2026-11-27',70],['2026-12-01',80],['2026-12-04',85],['2026-12-11',90]].map(([day, rate]) => ({ day, rate })),
   units: [['물질의 규칙성',92],['지각·생명체 물질',85],['전기적 성질',78],['원소의 주기성',68],['화학 결합',61]].map(([unit, rate]) => ({ unit, rate, n: 20 })),
   att: [['2026-11-17','o','16:55'],['2026-11-20','o','16:50'],['2026-11-24','l','17:15'],['2026-11-27','o','16:58'],['2026-12-01','o','16:49'],['2026-12-04','o','16:57'],['2026-12-08','o','16:51'],['2026-12-11','o','16:52']].map(([day, status, at]) => ({ day, status, at })),
-  month: { att: 8, lessons: 8, hwdone: 8, hwall: 8 } };
+  month: { att: 8, lessons: 8, hwdone: 7, hwall: 8 },
+  extra: { next_lesson: { day: '2026-12-15', start: '17:00' }, redo: { all: 4, done: 3, last: { done: true } },
+    exams: [{ name: '2학기 기말고사', day: '2026-12-22', range: '오투 통합과학 120~180쪽, 학교 프린트 3~5' }] } };
 
 async function load(){
   if (DEMO || K === 'demo') return { ...SAMPLE, sample: true };
   if (!/^[0-9a-f-]{36}$/i.test(K)) throw new Error('no_key');
-  const { data, error } = await sb.rpc('parent_report', { p_key: K }); if (error) throw error; return data;
+  const [a, b] = await Promise.all([sb.rpc('parent_report', { p_key: K }), sb.rpc('parent_extra', { p_key: K })]);
+  if (a.error) throw a.error; a.data.extra = b.error ? null : b.data; return a.data;
 }
 
 let R;
@@ -44,6 +47,31 @@ function arrival(){
   if (a) return `<div class="arr"><div><b>학원 도착</b><span>${a.status === 'l' ? '수업 시작보다 조금 늦었어요' : R.start ? `수업은 ${ampm(R.start)}에 시작해요` : '오늘 출석했어요'}</span></div><span class="tm">${hm(a.at)}</span></div>`;
   if (R.start) return `<div class="arr wait"><span class="ic">${IC.clock}</span><div><b>오늘 수업은 ${ampm(R.start)}에 시작해요</b><span>도착하면 바로 알려 드려요</span></div></div>`;
   return '';
+}
+
+// ---------- 더 넣은 것: 다시 풀기, 시험, 이번 달 한눈에, 다음 수업 (09_parent_more.sql) ----------
+const ddays = d => Math.round((new Date(d + 'T00:00:00') - new Date(R.today + 'T00:00:00')) / 864e5);
+function redoLine(){
+  const x = R.extra?.redo?.last; if (!x) return '';
+  return `<p class="redo${x.done ? ' ok' : ''}"><i></i>${x.done ? '틀린 문제를 다시 풀었어요' : '틀린 문제는 아직 다시 풀지 않았어요'}</p>`;
+}
+function examBlock(){
+  const E = R.extra?.exams || []; if (!E.length) return '';
+  const e = E[0], n = ddays(e.day), d = new Date(e.day + 'T00:00:00');
+  return `<section class="blk exam rv"><span class="lbl-s">다가오는 시험</span>
+    <div class="dd"><b>${n ? 'D-' + n : 'D-day'}</b><div><strong>${esc(e.name)}</strong><span>${d.getMonth()+1}월 ${d.getDate()}일 ${WK[d.getDay()]}요일</span></div></div>
+    ${e.range ? `<p class="rg"><span>시험 범위</span>${esc(e.range)}</p>` : ''}
+    ${E.slice(1).map(x => `<p class="more">${esc(x.name)} · ${md(x.day)} (D-${ddays(x.day)})</p>`).join('')}</section>`;
+}
+function glance(){
+  const m = R.month, rd = R.extra?.redo; if (!m) return '';
+  const cell = (lbl, a, b) => `<div><small>${lbl}</small><b>${b ? a : '-'}<small>${b ? '/' + b + '번' : ''}</small></b><span class="bar"><i style="width:${b ? Math.round(100 * a / b) : 0}%"></i></span></div>`;
+  return `<section class="blk rv"><span class="lbl-s">최근 한 달</span><div class="glance">${cell('숙제 해 옴', m.hwdone, m.hwall)}${rd ? cell('오답 다시 풀기', rd.done, rd.all) : ''}${cell('출석', m.att, m.lessons)}</div></section>`;
+}
+function nextLesson(big){
+  const x = R.extra?.next_lesson; if (!x) return '';
+  const d = new Date(x.day + 'T00:00:00'), n = ddays(x.day);
+  return `<p class="nl${big ? ' big' : ''}"><span>다음 수업</span>${n === 0 ? '오늘' : n === 1 ? '내일' : `${d.getMonth()+1}월 ${d.getDate()}일`} ${WK[d.getDay()]}요일 ${hm(x.start)}</p>`;
 }
 
 function today(){
@@ -68,14 +96,16 @@ function today(){
     const bk = r.hw.book || r.hw.what;   // 사진 채점이 없으면 숙제 범위(교재·쪽)를 대신 보여 줘요
     const items = r.hw.detail?.length ? r.hw.detail.map(d => [d.num, d.section || r.hw.unit, [d.book || r.hw.book, d.page ? d.page + '쪽' : ''].filter(Boolean).join(' ')]) : sc.wrong.map(q => [q, r.hw.unit, bk]);
     if (items.length) h += `<section class="blk rv"><span class="lbl-s">틀린 문제</span><h2 class="h2" style="margin-top:6px">${items.length}문제를 다시 풀어 보면 좋아요</h2>
-      <ul class="wr">${items.slice(0, 12).map(([q, u, w]) => `<li><span class="q">${esc(String(q).replace(/^0+/, ''))}번</span><span class="u">${esc(w || '교재 정보 없음')}<span>${esc(u || '단원 정보 없음')}</span></span></li>`).join('')}</ul></section>`;
+      <ul class="wr">${items.slice(0, 12).map(([q, u, w]) => `<li><span class="q">${esc(String(q).replace(/^0+/, ''))}번</span><span class="u">${esc(w || '교재 정보 없음')}<span>${esc(u || '단원 정보 없음')}</span></span></li>`).join('')}</ul>${redoLine()}</section>`;
   } else if (r.hw){
     h += `<section class="blk rv" style="border-top:0">${tag}<h1 class="h">${r.hw.status === 'none' ? '지난 숙제를 못 해 왔어요' : r.hw.status === 'part' ? '지난 숙제를 조금 해 왔어요' : '지난 숙제를 해 왔어요'}</h1><p class="sub">${esc(r.hw.what)}</p></section>`;
   } else h += `<section class="blk rv" style="border-top:0">${tag}<h1 class="h">오늘 수업 리포트</h1></section>`;
   if (r.summary){ const lines = r.summary.split(/\n+/).map(s => s.replace(/^[-•·\d.)\s]+/, '').trim()).filter(Boolean);
     h += `<section class="blk quote rv"><span class="lbl">오늘 배운 내용</span><ul>${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul></section>`; }
+  h += examBlock() + glance();
   if (r.next){ const d = r.next.due ? new Date(r.next.due + 'T00:00:00') : null;
-    h += `<section class="blk rv"${r.summary ? ' style="border-top:0"' : ''}><h2 class="h2">다음 숙제</h2><div class="next">${d ? `<div class="cal"><small>${d.getMonth()+1}월</small><b>${d.getDate()}</b><span>${WK[d.getDay()]}요일</span></div>` : '<div class="cal"><b>-</b></div>'}<p>${esc(r.next.what)}<span>${r.next.unit ? esc(r.next.unit) + ' · ' : ''}${d ? '다음 수업 전까지' : '마감은 선생님이 따로 알려 드려요'}</span></p></div></section>`; }
+    h += `<section class="blk rv"${r.summary ? ' style="border-top:0"' : ''}><h2 class="h2">다음 숙제</h2><div class="next">${d ? `<div class="cal"><small>${d.getMonth()+1}월</small><b>${d.getDate()}</b><span>${WK[d.getDay()]}요일</span></div>` : '<div class="cal"><b>-</b></div>'}<p>${esc(r.next.what)}<span>${r.next.unit ? esc(r.next.unit) + ' · ' : ''}${d ? '다음 수업 전까지' : '마감은 선생님이 따로 알려 드려요'}</span></p></div>${nextLesson()}</section>`; }
+  else h += R.extra?.next_lesson ? `<section class="blk rv"><h2 class="h2">다음 수업</h2>${nextLesson(true)}</section>` : '';
   return h;
 }
 

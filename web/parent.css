@@ -190,3 +190,26 @@ nav div{background:var(--sky)}
 .push{background:var(--ice)}
 .btn{background:var(--ink);color:var(--paper)}
 .wkb{list-style:none;margin:14px 0 0;padding:0;counter-reset:w}
+
+/* 09: 다시 풀기·시험·한 달·다음 수업 */
+.redo{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:14px;font-weight:600;color:var(--acc-t)}
+.redo i{width:8px;height:8px;border-radius:50%;background:currentColor}
+.redo.ok{color:var(--ink)}
+.exam .dd{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;margin-top:10px}
+.exam .dd b{font-family:var(--serif);font-weight:900;font-size:52px;letter-spacing:-.04em;line-height:1;white-space:nowrap}
+.exam .dd strong{display:block;font-size:18px;font-family:var(--serif)}
+.exam .dd span{font-size:14px;color:var(--muted)}
+.exam .rg{margin-top:14px;padding-top:12px;border-top:1px dashed #b9b09b;font-size:15px;line-height:1.55}
+.exam .rg span{display:block;font-size:12px;letter-spacing:.12em;color:#7d6a3c;font-weight:700;margin-bottom:2px}
+.exam .more{margin-top:8px;font-size:14px;color:var(--muted)}
+.glance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px;border-top:1px solid var(--ink)}
+.glance>div{padding:12px 10px 0 0}
+.glance>div+div{padding-left:12px;border-left:1px solid var(--line)}
+.glance small{display:block;font-size:12px;color:var(--muted);line-height:1.3;min-height:2.6em}
+.glance b{font-family:var(--serif);font-weight:900;font-size:28px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.glance b small{display:inline;min-height:0;font-family:var(--sans);font-size:13px;font-weight:600;letter-spacing:0}
+.glance .bar{display:block;height:4px;background:#e7dcc3;border-radius:2px;margin-top:8px;overflow:hidden}
+.glance .bar i{display:block;height:100%;background:var(--ink)}
+.nl{margin-top:16px;padding-top:12px;border-top:1px dashed #b9b09b;font-weight:700}
+.nl span{display:block;font-size:12px;letter-spacing:.12em;color:#7d6a3c;margin-bottom:2px}
+.nl.big{font-family:var(--serif);font-size:22px;border-top:0;padding-top:0;margin-top:8px}

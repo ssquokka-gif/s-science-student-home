@@ -77,6 +77,15 @@ const hwList = () => H.hw?.list || [];
 const hwTodo = () => { const t = new Date(Date.now() - 14*864e5).toISOString().slice(0,10); return hwList().filter(h => !h.status && h.given >= t); };
 const ST = { done: '다 했어요', part: '조금 했어요' };
 const TST = { done: '다 함', part: '일부', none: '안 함' };
+// 틀린 문제를 다시 풀었는지 (학부모 리포트에 나가요)
+function redoRow(h){
+  if (!Array.isArray(H.redo)) return '';
+  const n = h.ox ? h.ox.filter(o => o === false).length : h.pg?.length ? h.pg.filter(g => g.ok === false).length : (h.wrong || []).length;
+  if (!n) return '';
+  return H.redo.includes(h.id)
+    ? `<div class="row" style="align-items:center"><span class="tag yes">틀린 ${n}문제 다시 풀었어요</span><button type="button" class="ghost" data-act="hwredo" data-id="${h.id}" data-v="0" style="min-height:36px">취소</button></div>`
+    : `<div class="row"><button type="button" class="pri" data-act="hwredo" data-id="${h.id}" data-v="1">틀린 ${n}문제 다시 풀었어요</button></div>`;
+}
 function hwItem(h){
   const state = h.status ? `<span class="tag ${h.status === 'none' ? 'no' : h.status === 'done' ? 'yes' : ''}">${h.self ? '내가 표시: ' : '선생님 확인: '}${TST[h.status]}</span>` : '<span class="tag no">아직</span>';
   const mark = h.self ? `<div class="row">${Object.entries(ST).map(([v, nm]) => `<button type="button" data-act="hwst" data-id="${h.id}" data-v="${v}"${h.status === v ? ' aria-pressed="true" class="chip"' : ' class="chip"'}>${nm}</button>`).join('')}</div>` : '';
@@ -93,7 +102,7 @@ function hwItem(h){
   const url = student.answerUrl(h.anspath);
   const ans = h.photo ? ((url || h.anstext) ? `<details open><summary class="meta">정답 보기</summary>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener"><img class="ansimg" src="${esc(url)}" alt="${esc(h.what)} 정답"></a>` : ''}${h.anstext ? `<p class="anstext">${esc(h.anstext)}</p>` : ''}<p class="meta">채점하고 틀린 번호를 아래에 눌러 주세요.</p></details>` : '<p class="meta"><span class="tag yes">사진 냄</span></p>')
     : `<div class="panel" style="padding:12px"><b style="font-size:15px">${h.hasans ? '푼 숙제 사진을 올리면 정답이 열려요' : '푼 숙제 사진 올리기'}</b><input id="hp${h.id}" type="file" accept="image/*" aria-label="푼 숙제 사진"><div><button class="pri" type="button" data-act="hwph" data-id="${h.id}">사진 올리기</button></div></div>`;
-  return `<div class="item${h.status ? '' : ' hot'}"><div class="row" style="justify-content:space-between"><h3>${esc(h.what)}</h3>${state}</div><p class="meta">${kdate(h.given)}에 나옴${h.due ? ' · 마감 ' + kdate(h.due) : ''}${h.unit ? ' · ' + esc(h.unit) : ''}${h.byme ? ' · 내가 적어 둠' : ''}</p>${mark}${grade}${bk}${h.ox || bk ? '' : ans}${h.ox && (url || h.anstext) ? `<details><summary class="meta">정답 보기</summary>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener"><img class="ansimg" src="${esc(url)}" alt="정답"></a>` : ''}${h.anstext ? `<p class="anstext">${esc(h.anstext)}</p>` : ''}</details>` : ''}${h.ox || h.pg?.length ? '' : wrong}</div>`;
+  return `<div class="item${h.status ? '' : ' hot'}"><div class="row" style="justify-content:space-between"><h3>${esc(h.what)}</h3>${state}</div><p class="meta">${kdate(h.given)}에 나옴${h.due ? ' · 마감 ' + kdate(h.due) : ''}${h.unit ? ' · ' + esc(h.unit) : ''}${h.byme ? ' · 내가 적어 둠' : ''}</p>${mark}${grade}${bk}${h.ox || bk ? '' : ans}${h.ox && (url || h.anstext) ? `<details><summary class="meta">정답 보기</summary>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener"><img class="ansimg" src="${esc(url)}" alt="정답"></a>` : ''}${h.anstext ? `<p class="anstext">${esc(h.anstext)}</p>` : ''}</details>` : ''}${h.ox || h.pg?.length ? '' : wrong}${redoRow(h)}</div>`;
 }
 // 문제집 사진 채점 결과: 쪽마다 번호별 O/X. 정답표에 없어 AI가 푼 문제는 'AI'로 표시해요.
 function pgGrid(list){
@@ -144,6 +153,7 @@ document.addEventListener('click', async e => {
       box.querySelectorAll('.arow').forEach(r => { const p = r.querySelector('.pick[aria-pressed="true"]'), inp = r.querySelector('input'), q = +(r.querySelector('[data-q]').dataset.q); ans[q] = p ? p.dataset.v : (inp ? inp.value.trim() : ''); });
       if (!ans.some(Boolean)){ toast('답을 하나 이상 넣어 주세요'); return; }
       const r = await student.hwGrade(tok, id, ans); toast(`${r.ox.filter(Boolean).length}개 맞았어요`); }
+    if (a === 'hwredo'){ await student.hwRedo(tok, id, b.dataset.v === '1'); toast(b.dataset.v === '1' ? '잘했어요. 부모님 리포트에도 나가요' : '취소했어요'); }
     if (a === 'hwnone'){ await student.hwReport(tok, id, null, []); toast('다 맞았다고 저장했어요'); }
     if (a === 'hwwr'){ const box = document.querySelector(`.nums[data-hw="${id}"]`);
       const nums = box ? [...box.querySelectorAll('.num[aria-pressed="true"]')].map(x => +x.dataset.n) : [...new Set(($('hwt' + id).value.match(/\d+/g) || []).map(Number))];

@@ -41,7 +41,7 @@ async function load(){
   try {
     const cid = C.id;
     const [students, videos, questions, tests, materials] = await Promise.all([
-      sb.from('students').select('id,name,active,schedule,parent_key').eq('class_id', cid).order('name').then(r => r.error ? sb.from('students').select('id,name,active,schedule').eq('class_id', cid).order('name') : r).then(r => r.error ? q(sb.from('students').select('id,name,active').eq('class_id', cid).order('name')) : r.data),
+      sb.from('students').select('id,name,active,schedule,parent_key,school').eq('class_id', cid).order('name').then(r => r.error ? sb.from('students').select('id,name,active,schedule,parent_key').eq('class_id', cid).order('name') : r).then(r => r.error ? sb.from('students').select('id,name,active,schedule').eq('class_id', cid).order('name') : r).then(r => r.error ? q(sb.from('students').select('id,name,active').eq('class_id', cid).order('name')) : r.data),
       q(sb.from('videos').select('*').eq('class_id', cid).order('created_at', { ascending: false })),
       q(sb.from('questions').select('*').eq('class_id', cid).order('created_at', { ascending: false })),
       q(sb.from('tests').select('*').eq('class_id', cid).order('day')),
@@ -327,7 +327,7 @@ const V = {
     <form class="panel" id="xf"><h3>그날만 바꾸기</h3><p class="meta">보강, 시간 변경, 휴강처럼 하루만 다를 때 써요.</p><label for="xd">날짜</label><input id="xd" type="date" value="${todayKST()}" min="${todayKST()}">
       <label for="xt">시작 시간 (휴강이면 비워 두기)</label><input id="xt" type="time"><div><button class="pri" type="submit">그날만 바꾸기</button></div>
       ${D.changes.length ? `<div class="list" style="margin-top:12px">${D.changes.map(x => `<div class="row" style="justify-content:space-between"><span>${kdate(x.day)} · ${x.start ? String(x.start).slice(0,5) + ' 시작' : '휴강'}</span><button class="ghost" type="button" data-act="delx" data-day="${x.day}">취소</button></div>`).join('')}</div>` : ''}</form></div>
-    <h2 style="margin-top:32px">명단 (${D.students.length}명)</h2>${D.all.length ? `<div class="list">${D.all.map(s => `<div class="item"><div class="row" style="justify-content:space-between"><b>${esc(s.name)}</b><button class="ghost" type="button" data-act="toggle" data-id="${s.id}">${s.active ? '그만둠으로 바꾸기' : '다시 다님'}</button></div>
+    <h2 style="margin-top:32px">명단 (${D.students.length}명)</h2>${D.all.length ? `<div class="list">${D.all.map(s => `<div class="item"><div class="row" style="justify-content:space-between"><b>${s.school ? `<small class="meta" style="display:block;font-weight:400">${esc(s.school)}</small>` : ''}${esc(s.name)}</b><span class="row" style="gap:6px">${'school' in s ? `<input id="sc${s.id}" value="${esc(s.school || '')}" placeholder="학교 (예: OO중)" style="width:9em;min-height:40px"><button class="ghost" type="button" data-act="school" data-id="${s.id}">저장</button>` : ''}<button class="ghost" type="button" data-act="toggle" data-id="${s.id}">${s.active ? '그만둠으로 바꾸기' : '다시 다님'}</button></span></div>
       <details><summary class="meta">${s.schedule ? '따로: ' + esc(sched(s.schedule)) : '반 시간표대로'} · 바꾸기</summary>${weekForm('s' + s.id, s.schedule || C.schedule, s.name)}<div class="row"><button class="pri" type="button" data-act="ssave" data-id="${s.id}">이 학생만 저장</button>${s.schedule ? `<button class="ghost" type="button" data-act="sreset" data-id="${s.id}">반 시간표 따르기</button>` : ''}</div></details></div>`).join('')}</div>` : empty('아직 학생이 없어요.')}`
 };
 
@@ -373,6 +373,7 @@ document.addEventListener('click', async e => {
     if (a === 'sreset'){ await q(sb.from('students').update({ schedule: null }).eq('id', id)); toast('반 시간표를 따르게 했어요'); }
     if (a === 'delnext'){ await q(sb.from('classes').update({ next_schedule: null, next_from: null }).eq('id', C.id)); C.next_schedule = C.next_from = null; toast('지웠어요'); }
     if (a === 'delx'){ await q(sb.from('day_changes').delete().eq('class_id', C.id).eq('day', b.dataset.day)); toast('취소했어요'); }
+    if (a === 'school'){ await q(sb.from('students').update({ school: $('sc' + id).value.trim() || null }).eq('id', id)); toast('학교를 저장했어요'); }
     if (a === 'toggle'){ const s = D.all.find(x => x.id === id); await q(sb.from('students').update({ active: !s.active }).eq('id', id)); toast('바꿨어요'); }
     await load();
   } catch(err){ toast('저장하지 못했어요. 다시 눌러 주세요.'); console.error(err); }

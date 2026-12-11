@@ -17,7 +17,7 @@ const demo = {
   classes: ['중등 과학','통합과학1','화학','생명과학','물질과 에너지','화학 반응의 세계','세포와 물질대사'],
   students: { '통합과학1': ['김하늘','박서준','이도윤','최유나','정민재'] },
   home: {
-    me: { name: '김하늘', class: '통합과학1' }, checked: false, today: '18:00',
+    me: { name: '김하늘', class: '통합과학1' }, checked: false, today: '18:00', redo: [],
     videos: [
       { id: 1, title: '물질의 규칙성과 결합 1강', youtube: '', unit: '물질', date: '2026-12-09', seen: false },
       { id: 2, title: '원소의 주기적 성질 정리', youtube: '', unit: '물질', date: '2026-12-05', seen: true },
@@ -54,8 +54,10 @@ export const student = {
   async names(cls, pw){ if (DEMO){ if (pw !== '1234') return []; return demo.students[cls] || ['김하늘','박서준']; } const { data, error } = await sb.rpc('class_students', { p_class: cls, p_pw: pw }); if (error) throw error; return data.map(r => r.name); },
   async login(cls, pw, name){ if (DEMO){ demo.home.me = { name, class: cls }; return 'demo'; } const { data, error } = await sb.rpc('student_login', { p_class: cls, p_pw: pw, p_name: name }); if (error) throw error; return data; },
   async home(tok){ if (DEMO) return structuredClone(demo.home); const { data, error } = await sb.rpc('student_home', { p_token: tok }); if (error) throw error;
-    const [t, w, b, c] = await Promise.all([sb.rpc('student_today', { p_token: tok }), sb.rpc('student_hw', { p_token: tok }), sb.rpc('student_books', { p_token: tok }), sb.rpc('student_need_code', { p_token: tok })]);
-    data.today = t.error ? undefined : t.data; data.hw = w.error ? null : w.data; data.books = b.error ? [] : b.data; data.needCode = !c.error && c.data === true; return data; },
+    const [t, w, b, c, r] = await Promise.all([sb.rpc('student_today', { p_token: tok }), sb.rpc('student_hw', { p_token: tok }), sb.rpc('student_books', { p_token: tok }), sb.rpc('student_need_code', { p_token: tok }), sb.rpc('student_redo', { p_token: tok })]);
+    data.redo = r.error ? null : r.data || []; data.today = t.error ? undefined : t.data; data.hw = w.error ? null : w.data; data.books = b.error ? [] : b.data; data.needCode = !c.error && c.data === true; return data; },
+  async hwRedo(tok, id, done){ if (DEMO){ const r = demo.home.redo ||= []; if (done) r.push(id); else r.splice(r.indexOf(id), 1); return; }
+    const { error } = await sb.rpc('student_hw_redo', { p_token: tok, p_hw: id, p_done: done }); if (error) throw error; },
   async hwReport(tok, id, status, wrong){ if (DEMO){ const h = demo.home.hw.list.find(x => x.id === id); if (status && h.self) h.status = status; if (wrong) h.wrong = wrong; return; }
     const { error } = await sb.rpc('student_hw_report', { p_token: tok, p_hw: id, p_status: status, p_wrong: wrong }); if (error) throw error; },
   async hwPhoto(tok, id, file){
