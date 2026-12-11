@@ -136,7 +136,7 @@ th{font-weight:700}
  .tab .ic{width:22px;height:22px}
  .tab .nm{font-family:inherit;font-size:12px;font-weight:700;text-align:center;line-height:1.1;white-space:nowrap}
  .tab .lg{display:none}.tab .sh{display:inline}
- .tab .n{position:absolute;top:2px;left:calc(50% + 6px);font-size:11px;line-height:17px;min-width:17px;text-align:center}
+ .tab .n{position:absolute;top:2px;left:calc(50% + 6px);font-size:11px;line-height:17px;min-width:17px;text-align:center;white-space:nowrap;padding:0 5px}
  .tab .n:not(.hot){display:none}
  .bar{margin-bottom:12px}.bar .logo{font-size:17px}.logo img{width:36px}
  .who{flex-wrap:nowrap;font-size:14px}.who button{min-height:40px;padding:0 10px}
