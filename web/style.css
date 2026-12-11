@@ -138,3 +138,34 @@ th{font-weight:700}
 details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 .sched3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
 @media (max-width:1000px){.sched3{grid-template-columns:1fr}}
+
+/* 숙제장 */
+.chip{min-height:40px;padding:0 12px;border-color:var(--line);font-weight:700;font-size:14px}
+.chip[aria-pressed=true]{background:var(--yel);border-color:var(--ink)}
+.hklist{display:grid;gap:0;border-top:1px solid var(--line)}
+.hkrow{display:grid;grid-template-columns:6.5em auto 9.5em minmax(8em,1fr);gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.seg{display:flex}
+.seg button{border-radius:0;margin-left:-2px;min-height:44px;padding:0 12px;border-color:var(--line);font-size:15px}
+.seg button:first-child{border-radius:10px 0 0 10px;margin-left:0}.seg button:last-child{border-radius:0 10px 10px 0}
+.seg button[aria-pressed=true]{border-color:var(--ink);position:relative;z-index:1}
+.seg .yes[aria-pressed=true]{background:var(--ok);color:#fff}.seg .mid[aria-pressed=true]{background:var(--yel)}.seg .no[aria-pressed=true]{background:var(--acc);color:#fff}
+.hkrow input{min-height:44px}
+.nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;margin:8px 0 10px}
+.num{min-height:44px;padding:0;border-color:var(--line)}
+.num[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--ink)}
+@media(max-width:600px){.hkrow{grid-template-columns:minmax(0,1fr) auto;row-gap:6px}.hkrow .meta{display:none}.hkrow input{grid-column:1/-1}}
+.ansimg{display:block;max-width:100%;max-height:520px;border:2px solid var(--line);border-radius:10px;margin:8px 0}
+.anstext{white-space:pre-wrap;background:#fff;border:2px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}
+.ox{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;margin:6px 0}
+.ox span{display:grid;place-items:center;border-radius:10px;padding:4px 0;font-weight:700;font-size:13px;border:2px solid var(--line)}
+.ox b{font-size:20px;line-height:1.1}
+.ox .o{border-color:var(--ok);color:var(--ok)}.ox .x{border-color:var(--acc);background:var(--acc);color:#fff}
+.ansin{display:grid;gap:6px;margin:8px 0 10px}
+.arow{display:grid;grid-template-columns:2.2em minmax(0,1fr);align-items:center;gap:8px}
+.arow .seg button{padding:0;width:44px;font-size:18px}
+.pick[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink);position:relative;z-index:1}
+.camera{display:grid;gap:4px;place-items:center;text-align:center;border:2px dashed var(--ink);border-radius:14px;padding:22px 12px;background:#fff;cursor:pointer;margin-top:8px}
+.camera b{font-family:var(--disp);font-weight:400;font-size:22px}
+.camera:hover{background:var(--yel)}
+.camera.busy{background:var(--yel);cursor:progress}
+.ox small{font-size:11px;font-weight:500;opacity:.85}
