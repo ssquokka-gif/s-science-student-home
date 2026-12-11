@@ -32,7 +32,7 @@ const demo = {
       { id: 1, title: '1강 판서 정리.pdf', kind: '수업 자료', path: '', size: 2100000, date: '2026-12-09' },
       { id: 2, title: '주기율표 빈칸 연습지.pdf', kind: '연습지', path: '', size: 640000, date: '2026-12-05' }],
     hw: { list: [
-      { id: 21, what: '개념서 32~35쪽 1~20번', unit: '화학 결합', items: 20, due: '2026-12-13', given: '2026-12-11', status: null, wrong: null, self: true, wself: true, byme: false, hasans: true, photo: false, keyn: 5, keytype: ['c','c','c','c','t'] },
+      { id: 21, what: '개념서 32~35쪽 1~20번', unit: '화학 결합', items: 20, due: '2026-12-13', given: '2026-12-11', status: null, wrong: null, self: true, wself: true, byme: false, hasans: true, photo: false, keyn: 5, keytype: ['c','c','c','c','c'] },
       { id: 22, what: '주기율표 빈칸 연습지', unit: '물질과 규칙성', items: 12, due: '2026-12-09', given: '2026-12-06', status: 'done', wrong: [4, 9], self: false, wself: true, byme: false }],
       units: [ { unit: '물질과 규칙성', rate: 83, n: 1 } ] },
     scores: [ { test: '10월 평가', score: 72, avg: 72.2 }, { test: '11월 평가', score: 78, avg: 75.8 }, { test: '12월 평가', score: 85, avg: 81.2 } ]
@@ -55,8 +55,8 @@ export const student = {
     const { error: ue } = await sb.storage.from('submissions').upload(path, file, { contentType: file.type || undefined }); if (ue) throw ue;
     const { error } = await sb.rpc('student_hw_photo', { p_token: tok, p_hw: id, p_path: path }); if (error) throw error; },
   async hwGrade(tok, id, answers){
-    if (DEMO){ const key = ['3','1','4','2','nacl'], h = demo.home.hw.list.find(x => x.id === id); const ox = key.map((k, i) => String(answers[i] || '').replace(/\s/g,'').toLowerCase() === k);
-      h.ox = ox; h.wrong = ox.map((o, i) => o ? 0 : i + 1).filter(Boolean); h.wself = false; h.keytype = null; if (h.self) h.status = 'done'; h.anstext = '1-③ 2-① 3-④ 4-② 5-NaCl (시안 예시 정답)'; return { ox, wrong: h.wrong }; }
+    if (DEMO){ const key = ['3','1','4','2','5'], h = demo.home.hw.list.find(x => x.id === id); const ox = key.map((k, i) => String(answers[i] || '').replace(/\s/g,'').toLowerCase() === k);
+      h.ox = ox; h.wrong = ox.map((o, i) => o ? 0 : i + 1).filter(Boolean); h.wself = false; h.keytype = null; if (h.self) h.status = 'done'; h.anstext = '1-③ 2-① 3-④ 4-② 5-⑤ (시안 예시 정답)'; return { ox, wrong: h.wrong }; }
     const { data, error } = await sb.rpc('student_hw_grade', { p_token: tok, p_hw: id, p_answers: answers }); if (error) throw error; return data; },
   answerUrl(path){ if (DEMO || !path) return ''; return sb.storage.from('answers').getPublicUrl(path).data.publicUrl; },
   async hwAdd(tok, what){ if (DEMO){ demo.home.hw.list.unshift({ id: Date.now(), what, unit: null, items: null, due: null, given: new Date().toISOString().slice(0,10), status: null, wrong: null, self: true, wself: true, byme: true }); return; }

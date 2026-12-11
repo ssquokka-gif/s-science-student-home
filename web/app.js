@@ -84,7 +84,7 @@ function hwItem(h){
     : `<details${w.length ? ' open' : ''}><summary class="meta">채점한 숙제를 돌려받았으면 틀린 번호를 적어 주세요</summary><div class="row"><input id="hwt${h.id}" value="${esc(w.join(' '))}" placeholder="예: 3 7 12" inputmode="numeric" style="max-width:14em" aria-label="틀린 번호"><button class="pri" type="button" data-act="hwwr" data-id="${h.id}">저장</button></div></details>`;
   const C5 = ['①','②','③','④','⑤'];
   const grade = h.ox ? `<div class="ox">${h.ox.map((o, i) => `<span class="${o ? 'o' : 'x'}">${i+1}<b>${o ? 'O' : 'X'}</b></span>`).join('')}</div><p class="meta">${h.ox.filter(Boolean).length} / ${h.ox.length} 맞음. 책에 O/X를 옮겨 표시하고 틀린 문제를 다시 풀어 보세요.</p>`
-    : h.keytype ? `<details class="panel" style="padding:12px"><summary><b style="font-size:15px">내 답 넣고 바로 채점하기</b></summary><p class="meta">한 번 내면 다시 못 내요. 모르는 문제는 비워 두면 X로 들어가요.</p><div class="ansin" data-hw="${h.id}">${h.keytype.map((t, i) => `<div class="arow"><b>${i+1}</b>${t === 'c' ? `<div class="seg" role="group" aria-label="${i+1}번">${C5.map((c, j) => `<button type="button" class="pick" data-q="${i}" data-v="${j+1}" aria-pressed="false">${c}</button>`).join('')}</div>` : `<input data-q="${i}" aria-label="${i+1}번 답" placeholder="답">`}</div>`).join('')}</div><div><button class="pri" type="button" data-act="hwgrade" data-id="${h.id}">채점하기</button></div></details>` : '';
+    : h.keytype ? `<details class="panel" style="padding:12px"><summary><b style="font-size:15px">내 답 넣고 바로 채점하기</b></summary><p class="meta">한 번 내면 다시 못 내요. 모르는 문제는 0을 치거나 비워 두면 X로 들어가요.</p>${h.keytype.some(t => t === 'c') ? `<label for="hq${h.id}">객관식 답을 번호 순서대로 이어서 치기</label><input id="hq${h.id}" class="quick" data-hw="${h.id}" inputmode="numeric" autocomplete="off" placeholder="예: 3142524135" maxlength="${h.keytype.filter(t => t === 'c').length}"><p class="meta" id="hqn${h.id}">${h.keytype.filter(t => t === 'c').length}문항 중 0개 입력</p>` : ''}<details${h.keytype.some(t => t === 't') ? ' open' : ''}><summary class="meta">${h.keytype.some(t => t === 't') ? '주관식 답 넣기 / 하나씩 고치기' : '하나씩 보면서 고치기'}</summary><div class="ansin" data-hw="${h.id}">${h.keytype.map((t, i) => `<div class="arow"><b>${i+1}</b>${t === 'c' ? `<div class="seg" role="group" aria-label="${i+1}번">${C5.map((c, j) => `<button type="button" class="pick" data-q="${i}" data-v="${j+1}" aria-pressed="false">${c}</button>`).join('')}</div>` : `<input data-q="${i}" aria-label="${i+1}번 답" placeholder="답">`}</div>`).join('')}</div></details><div><button class="pri" type="button" data-act="hwgrade" data-id="${h.id}">채점하기</button></div></details>` : '';
   const url = student.answerUrl(h.anspath);
   const ans = h.photo ? ((url || h.anstext) ? `<details open><summary class="meta">정답 보기</summary>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener"><img class="ansimg" src="${esc(url)}" alt="${esc(h.what)} 정답"></a>` : ''}${h.anstext ? `<p class="anstext">${esc(h.anstext)}</p>` : ''}<p class="meta">채점하고 틀린 번호를 아래에 눌러 주세요.</p></details>` : '<p class="meta"><span class="tag yes">사진 냄</span></p>')
     : `<div class="panel" style="padding:12px"><b style="font-size:15px">${h.hasans ? '푼 숙제 사진을 올리면 정답이 열려요' : '푼 숙제 사진 올리기'}</b><input id="hp${h.id}" type="file" accept="image/*" aria-label="푼 숙제 사진"><div><button class="pri" type="button" data-act="hwph" data-id="${h.id}">사진 올리기</button></div></div>`;
@@ -133,6 +133,14 @@ document.addEventListener('click', async e => {
   } catch(err){ toast(friendly(err)); }
   finally { b.disabled = false; }
 });
+// 한 줄로 친 객관식 답을 번호 칸에 채우기
+document.addEventListener('input', e => {
+  const el = e.target.closest('.quick'); if (!el) return;
+  el.value = el.value.replace(/[^0-9]/g, ''); const id = el.dataset.hw, rows = [...document.querySelectorAll(`.ansin[data-hw="${id}"] .arow`)].filter(r => r.querySelector('.pick'));
+  rows.forEach((r, i) => { const v = el.value[i]; r.querySelectorAll('.pick').forEach(x => x.setAttribute('aria-pressed', v !== undefined && x.dataset.v === v)); });
+  const n = $('hqn' + id); if (n) n.textContent = `${rows.length}문항 중 ${el.value.length}개 입력`;
+});
+
 document.addEventListener('submit', async e => {
   if (e.target.id === 'hwaf'){ e.preventDefault(); const v = $('hwa').value.trim(); if (v.length < 2){ toast('숙제 내용을 적어 주세요'); return; }
     try { await student.hwAdd(tok, v); toast('적어 뒀어요'); await reload(); } catch(err){ toast(friendly(err)); } return; }
