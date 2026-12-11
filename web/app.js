@@ -82,7 +82,13 @@ function hwItem(h){
   const wrong = !h.wself ? `<p class="meta">선생님이 적은 틀린 번호: ${w.length ? w.join(', ') : '없음'}</p>`
     : h.items ? `<details${w.length ? ' open' : ''}><summary class="meta">채점한 숙제를 돌려받았으면 틀린 번호를 눌러 주세요${w.length ? ` (지금 ${w.length}개)` : ''}</summary><div class="nums" data-hw="${h.id}">${Array.from({ length: h.items }, (_, i) => `<button type="button" class="num" data-n="${i+1}" aria-pressed="${w.includes(i+1)}">${i+1}</button>`).join('')}</div><div class="row"><button class="pri" type="button" data-act="hwwr" data-id="${h.id}">틀린 번호 저장</button><button type="button" class="ghost" data-act="hwnone" data-id="${h.id}">다 맞았어요</button></div></details>`
     : `<details${w.length ? ' open' : ''}><summary class="meta">채점한 숙제를 돌려받았으면 틀린 번호를 적어 주세요</summary><div class="row"><input id="hwt${h.id}" value="${esc(w.join(' '))}" placeholder="예: 3 7 12" inputmode="numeric" style="max-width:14em" aria-label="틀린 번호"><button class="pri" type="button" data-act="hwwr" data-id="${h.id}">저장</button></div></details>`;
-  return `<div class="item${h.status ? '' : ' hot'}"><div class="row" style="justify-content:space-between"><h3>${esc(h.what)}</h3>${state}</div><p class="meta">${kdate(h.given)}에 나옴${h.due ? ' · 마감 ' + kdate(h.due) : ''}${h.unit ? ' · ' + esc(h.unit) : ''}${h.byme ? ' · 내가 적어 둠' : ''}</p>${mark}${wrong}</div>`;
+  const C5 = ['①','②','③','④','⑤'];
+  const grade = h.ox ? `<div class="ox">${h.ox.map((o, i) => `<span class="${o ? 'o' : 'x'}">${i+1}<b>${o ? 'O' : 'X'}</b></span>`).join('')}</div><p class="meta">${h.ox.filter(Boolean).length} / ${h.ox.length} 맞음. 책에 O/X를 옮겨 표시하고 틀린 문제를 다시 풀어 보세요.</p>`
+    : h.keytype ? `<details class="panel" style="padding:12px"><summary><b style="font-size:15px">내 답 넣고 바로 채점하기</b></summary><p class="meta">한 번 내면 다시 못 내요. 모르는 문제는 비워 두면 X로 들어가요.</p><div class="ansin" data-hw="${h.id}">${h.keytype.map((t, i) => `<div class="arow"><b>${i+1}</b>${t === 'c' ? `<div class="seg" role="group" aria-label="${i+1}번">${C5.map((c, j) => `<button type="button" class="pick" data-q="${i}" data-v="${j+1}" aria-pressed="false">${c}</button>`).join('')}</div>` : `<input data-q="${i}" aria-label="${i+1}번 답" placeholder="답">`}</div>`).join('')}</div><div><button class="pri" type="button" data-act="hwgrade" data-id="${h.id}">채점하기</button></div></details>` : '';
+  const url = student.answerUrl(h.anspath);
+  const ans = h.photo ? ((url || h.anstext) ? `<details open><summary class="meta">정답 보기</summary>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener"><img class="ansimg" src="${esc(url)}" alt="${esc(h.what)} 정답"></a>` : ''}${h.anstext ? `<p class="anstext">${esc(h.anstext)}</p>` : ''}<p class="meta">채점하고 틀린 번호를 아래에 눌러 주세요.</p></details>` : '<p class="meta"><span class="tag yes">사진 냄</span></p>')
+    : `<div class="panel" style="padding:12px"><b style="font-size:15px">${h.hasans ? '푼 숙제 사진을 올리면 정답이 열려요' : '푼 숙제 사진 올리기'}</b><input id="hp${h.id}" type="file" accept="image/*" aria-label="푼 숙제 사진"><div><button class="pri" type="button" data-act="hwph" data-id="${h.id}">사진 올리기</button></div></div>`;
+  return `<div class="item${h.status ? '' : ' hot'}"><div class="row" style="justify-content:space-between"><h3>${esc(h.what)}</h3>${state}</div><p class="meta">${kdate(h.given)}에 나옴${h.due ? ' · 마감 ' + kdate(h.due) : ''}${h.unit ? ' · ' + esc(h.unit) : ''}${h.byme ? ' · 내가 적어 둠' : ''}</p>${mark}${grade}${h.ox ? '' : ans}${h.ox && (url || h.anstext) ? `<details><summary class="meta">정답 보기</summary>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener"><img class="ansimg" src="${esc(url)}" alt="정답"></a>` : ''}${h.anstext ? `<p class="anstext">${esc(h.anstext)}</p>` : ''}</details>` : ''}${h.ox ? '' : wrong}</div>`;
 }
 const hwBlock = () => H.hw === null || H.hw === undefined ? '' : `<h2>숙제</h2>${hwList().length ? `<div class="list">${hwList().slice(0, 12).map(hwItem).join('')}</div>` : empty('아직 적힌 숙제가 없어요.')}
   <form class="panel" id="hwaf" style="margin-top:16px;max-width:560px"><h3>선생님이 낸 숙제가 여기 없나요?</h3><p class="meta">들은 대로 적어 두면 반 친구들과 선생님 화면에도 보여요.</p><label for="hwa">숙제 내용</label><input id="hwa" maxlength="300" placeholder="예: 워크북 10~12쪽"><div><button class="pri" type="submit">적어 두기</button></div></form>`;
@@ -103,13 +109,19 @@ const V = {
 };
 
 document.addEventListener('click', async e => {
-  const b = e.target.closest('[data-act],.num'); if (!b || $('app').hidden) return;
+  const b = e.target.closest('[data-act],.num,.pick'); if (!b || $('app').hidden) return;
   const a = b.dataset.act, id = +b.dataset.id;
+  if (b.classList.contains('pick')){ b.parentNode.querySelectorAll('.pick').forEach(x => x.setAttribute('aria-pressed', x === b && b.getAttribute('aria-pressed') !== 'true')); return; }
   if (b.classList.contains('num')){ b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); return; }
   if (a === 'play'){ const box = b.closest('.yt'); box.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${box.dataset.yt}?autoplay=1&rel=0" title="수업 영상" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`; return; }
   b.disabled = true;
   try {
     if (a === 'hwst'){ await student.hwReport(tok, id, b.dataset.v, null); toast('표시했어요. 선생님 화면에 바로 보여요'); }
+    if (a === 'hwph'){ const f = $('hp' + id).files[0]; if (!f){ toast('푼 숙제 사진을 먼저 골라 주세요'); return; } if (f.size > 20e6){ toast('20MB보다 작은 사진만 올릴 수 있어요'); return; } await student.hwPhoto(tok, id, f); toast('올렸어요'); }
+    if (a === 'hwgrade'){ const box = document.querySelector(`.ansin[data-hw="${id}"]`), ans = [];
+      box.querySelectorAll('.arow').forEach((r, i) => { const p = r.querySelector('.pick[aria-pressed="true"]'), inp = r.querySelector('input'); ans[i] = p ? p.dataset.v : (inp ? inp.value.trim() : ''); });
+      if (!ans.some(Boolean)){ toast('답을 하나 이상 넣어 주세요'); return; }
+      const r = await student.hwGrade(tok, id, ans); toast(`${r.ox.filter(Boolean).length}개 맞았어요`); }
     if (a === 'hwnone'){ await student.hwReport(tok, id, null, []); toast('다 맞았다고 저장했어요'); }
     if (a === 'hwwr'){ const box = document.querySelector(`.nums[data-hw="${id}"]`);
       const nums = box ? [...box.querySelectorAll('.num[aria-pressed="true"]')].map(x => +x.dataset.n) : [...new Set(($('hwt' + id).value.match(/\d+/g) || []).map(Number))];

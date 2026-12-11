@@ -10,6 +10,8 @@ create table if not exists homeworks (
   due        date,                                                    -- 다음 수업일
   given_on   date not null default (now() at time zone 'Asia/Seoul')::date,
   by_student bigint references students(id) on delete set null,     -- 학생이 대신 적어 둔 숙제
+  answer_path text,                                                   -- 정답 사진 ('answers' 저장소)
+  answer_text text,                                                   -- 정답 글 (선택)
   created_at timestamptz not null default now()
 );
 
@@ -20,9 +22,32 @@ create table if not exists hw_checks (
   wrong       int[],                                                   -- 틀린 번호
   self        boolean not null default false,                          -- true 면 학생이 스스로 표시한 상태
   wrong_self  boolean not null default true,                           -- true 면 틀린 번호를 학생이 적음
+  photo       text,                                                    -- 학생이 올린 푼 숙제 사진 ('submissions' 저장소)
   at          timestamptz not null default now(),
   primary key (homework_id, student_id)
 );
+
+-- 예전에 만든 표에도 새 칸 넣기 (여러 번 실행해도 괜찮게)
+alter table homeworks add column if not exists answer_path text;
+alter table homeworks add column if not exists answer_text text;
+alter table hw_checks add column if not exists photo text;
+alter table homeworks add column if not exists answer_key text[];   -- 번호별 정답 (정답 글에서 뽑음)
+alter table hw_checks add column if not exists answers text[];      -- 학생이 입력한 답 (한 번 내면 잠김)
+
+-- 개설 강좌(반) 관리: 선생님 화면에서 반 추가, 이름 바꾸기, 닫기
+alter table classes add column if not exists active boolean not null default true;
+create or replace function public_classes() returns table(name text)
+language sql stable security definer set search_path = public as $$
+  select name from classes where active order by sort, name;
+$$;
+create or replace function teacher_add_class(p_name text, p_pw text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_teacher() then raise exception 'not_teacher'; end if;
+  if length(trim(coalesce(p_name,''))) < 1 or length(coalesce(p_pw,'')) < 4 then raise exception 'bad_input'; end if;
+  insert into classes(name, pw_hash, sort) values (trim(p_name), extensions.crypt(p_pw, extensions.gen_salt('bf')), coalesce((select max(sort) from classes), 0) + 1);
+end $$;
+grant execute on function teacher_add_class(text,text) to authenticated;
 
 do $$
 declare t text;
@@ -36,6 +61,11 @@ begin
 end $$;
 grant usage, select on all sequences in schema public to authenticated;
 
+-- 답 비교용: 공백 없애고 ①→1, 소문자
+create or replace function _norm(t text) returns text language sql immutable as $$
+  select nullif(lower(regexp_replace(translate(coalesce(t,''), '①②③④⑤⑥⑦⑧⑨⑩', '123456789'), '\s|번', '', 'g')), '');
+$$;
+
 -- 학생: 우리 반 숙제(최근 90일)와 내 기록, 단원별 정답률
 create or replace function student_hw(p_token uuid) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
@@ -44,7 +74,13 @@ begin
   select class_id into cid from students where id = sid;
   return jsonb_build_object(
     'list', coalesce((select jsonb_agg(jsonb_build_object('id',h.id,'what',h.what,'unit',h.unit,'items',h.items,'due',h.due,'given',h.given_on,
-              'byme', coalesce(h.by_student = sid, false), 'status',k.status,'wrong',k.wrong,'self',coalesce(k.self,true),'wself',coalesce(k.wrong_self,true)) order by h.given_on desc, h.id desc)
+              'byme', coalesce(h.by_student = sid, false), 'photo', k.photo is not null,
+              'hasans', h.answer_path is not null or h.answer_text is not null,
+              'anspath', case when k.photo is not null or k.answers is not null then h.answer_path end,
+              'anstext', case when k.photo is not null or k.answers is not null then h.answer_text end,
+              'keyn', cardinality(h.answer_key),
+              'keytype', case when k.answers is null then (select jsonb_agg(case when _norm(x) ~ '^[1-5]$' then 'c' else 't' end order by i) from unnest(h.answer_key) with ordinality u(x, i)) end,
+              'ox', case when k.answers is not null then (select jsonb_agg(_norm(k.answers[i]) = _norm(h.answer_key[i]) order by i) from generate_subscripts(h.answer_key, 1) i) end, 'status',k.status,'wrong',k.wrong,'self',coalesce(k.self,true),'wself',coalesce(k.wrong_self,true)) order by h.given_on desc, h.id desc)
             from homeworks h left join hw_checks k on k.homework_id = h.id and k.student_id = sid
             where h.class_id = cid and h.given_on > (now() at time zone 'Asia/Seoul')::date - 90), '[]'),
     'units', coalesce((select jsonb_agg(jsonb_build_object('unit',u.unit,'rate',u.rate,'n',u.n) order by u.rate)
@@ -83,4 +119,40 @@ begin
   insert into homeworks(class_id, what, by_student) values (cid, left(trim(p_what), 300), sid);
 end $$;
 
-grant execute on function student_hw(uuid), student_hw_report(uuid,bigint,text,int[]), student_hw_add(uuid,text) to anon, authenticated;
+-- 학생: 내 답을 넣으면 바로 O/X. 한 번 내면 다시 못 내고, 틀린 번호는 자동으로 기록돼요.
+create or replace function student_hw_grade(p_token uuid, p_hw bigint, p_answers text[]) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare sid bigint := _sid(p_token); key text[]; prev text[]; w int[]; ox jsonb;
+begin
+  select h.answer_key into key from homeworks h join students s on s.class_id = h.class_id where h.id = p_hw and s.id = sid;
+  if key is null then raise exception 'no_key'; end if;
+  select answers into prev from hw_checks where homework_id = p_hw and student_id = sid;
+  if prev is not null then raise exception 'already_graded'; end if;
+  select coalesce(array_agg(i order by i) filter (where _norm(p_answers[i]) is distinct from _norm(key[i]) or _norm(p_answers[i]) is null), '{}'),
+         jsonb_agg(_norm(p_answers[i]) is not distinct from _norm(key[i]) and _norm(p_answers[i]) is not null order by i)
+    into w, ox from generate_subscripts(key, 1) i;
+  insert into hw_checks(homework_id, student_id, status, answers, wrong, wrong_self, self) values (p_hw, sid, 'done', p_answers[1:cardinality(key)], w, false, true)
+  on conflict (homework_id, student_id) do update set answers = excluded.answers, wrong = excluded.wrong, wrong_self = false,
+    status = case when hw_checks.self then 'done' else hw_checks.status end, at = now();
+  return jsonb_build_object('ox', ox, 'wrong', w);
+end $$;
+
+-- 학생: 푼 숙제 사진 올리기. 올리면 '다 함'으로 표시되고, 선생님이 올린 정답이 열려요.
+create or replace function student_hw_photo(p_token uuid, p_hw bigint, p_path text) returns void
+language plpgsql security definer set search_path = public as $$
+declare sid bigint := _sid(p_token);
+begin
+  if not exists (select 1 from homeworks h join students s on s.class_id = h.class_id where h.id = p_hw and s.id = sid) then raise exception 'not_found'; end if;
+  if p_path is null or p_path not like 'hw/' || p_hw || '/%' then raise exception 'bad_path'; end if;
+  insert into hw_checks(homework_id, student_id, status, photo, self) values (p_hw, sid, 'done', p_path, true)
+  on conflict (homework_id, student_id) do update set photo = excluded.photo,
+    status = case when hw_checks.self then 'done' else hw_checks.status end, at = now();
+end $$;
+
+-- 정답 사진 저장소: 선생님만 올리고, 주소는 푼 사진을 낸 학생에게만 알려 줘요
+insert into storage.buckets (id, name, public) values ('answers','answers', true) on conflict do nothing;
+drop policy if exists "answers teacher write" on storage.objects;
+create policy "answers teacher write" on storage.objects for all to authenticated
+  using (bucket_id = 'answers' and is_teacher()) with check (bucket_id = 'answers' and is_teacher());
+
+grant execute on function student_hw_grade(uuid,bigint,text[]), student_hw_photo(uuid,bigint,text), student_hw(uuid), student_hw_report(uuid,bigint,text,int[]), student_hw_add(uuid,text) to anon, authenticated;

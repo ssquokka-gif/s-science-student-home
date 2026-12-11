@@ -10,7 +10,7 @@ export const kdate = d => { if (!d) return ''; const x = new Date(d); return `${
 export const todayKST = () => new Date(Date.now() + 9*3600e3).toISOString().slice(0,10);
 export function ytId(url){ const m = String(url).match(/(?:youtu\.be\/|v=|embed\/|shorts\/|live\/)([\w-]{11})/); return m ? m[1] : ''; }
 export function toast(msg){ let t = document.getElementById('toast'); if(!t){ t = document.createElement('div'); t.id='toast'; t.className='toast'; t.setAttribute('role','status'); document.body.append(t); } t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(()=>t.classList.remove('on'), 2200); }
-export function friendly(e){ const m = String(e?.message || e); if (m.includes('login_failed')) return '반, 비밀번호, 이름 중 하나가 맞지 않아요. 다시 확인하세요.'; if (m.includes('session_expired')) return '로그인이 끝났어요. 다시 들어와 주세요.'; if (m.includes('too_many')) return '오늘은 숙제를 이미 여러 개 적었어요.'; if (m.includes('too_short')) return '숙제 내용을 조금 더 적어 주세요.'; if (m.includes('Invalid login')) return '이메일이나 비밀번호가 맞지 않아요.'; return '저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'; }
+export function friendly(e){ const m = String(e?.message || e); if (m.includes('login_failed')) return '반, 비밀번호, 이름 중 하나가 맞지 않아요. 다시 확인하세요.'; if (m.includes('session_expired')) return '로그인이 끝났어요. 다시 들어와 주세요.'; if (m.includes('already_graded')) return '이미 채점한 숙제예요.'; if (m.includes('too_many')) return '오늘은 숙제를 이미 여러 개 적었어요.'; if (m.includes('too_short')) return '숙제 내용을 조금 더 적어 주세요.'; if (m.includes('Invalid login')) return '이메일이나 비밀번호가 맞지 않아요.'; return '저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'; }
 
 // ---------- 예시 데이터 (시안 모드) ----------
 const demo = {
@@ -32,7 +32,7 @@ const demo = {
       { id: 1, title: '1강 판서 정리.pdf', kind: '수업 자료', path: '', size: 2100000, date: '2026-12-09' },
       { id: 2, title: '주기율표 빈칸 연습지.pdf', kind: '연습지', path: '', size: 640000, date: '2026-12-05' }],
     hw: { list: [
-      { id: 21, what: '개념서 32~35쪽 1~20번', unit: '화학 결합', items: 20, due: '2026-12-13', given: '2026-12-11', status: null, wrong: null, self: true, wself: true, byme: false },
+      { id: 21, what: '개념서 32~35쪽 1~20번', unit: '화학 결합', items: 20, due: '2026-12-13', given: '2026-12-11', status: null, wrong: null, self: true, wself: true, byme: false, hasans: true, photo: false, keyn: 5, keytype: ['c','c','c','c','t'] },
       { id: 22, what: '주기율표 빈칸 연습지', unit: '물질과 규칙성', items: 12, due: '2026-12-09', given: '2026-12-06', status: 'done', wrong: [4, 9], self: false, wself: true, byme: false }],
       units: [ { unit: '물질과 규칙성', rate: 83, n: 1 } ] },
     scores: [ { test: '10월 평가', score: 72, avg: 72.2 }, { test: '11월 평가', score: 78, avg: 75.8 }, { test: '12월 평가', score: 85, avg: 81.2 } ]
@@ -49,6 +49,16 @@ export const student = {
     data.today = t.error ? undefined : t.data; data.hw = w.error ? null : w.data; return data; },
   async hwReport(tok, id, status, wrong){ if (DEMO){ const h = demo.home.hw.list.find(x => x.id === id); if (status && h.self) h.status = status; if (wrong) h.wrong = wrong; return; }
     const { error } = await sb.rpc('student_hw_report', { p_token: tok, p_hw: id, p_status: status, p_wrong: wrong }); if (error) throw error; },
+  async hwPhoto(tok, id, file){
+    if (DEMO){ const h = demo.home.hw.list.find(x => x.id === id); h.photo = true; if (h.self) h.status = 'done'; if (h.hasans) h.anstext = '1 ③  2 ①  3 ④  4 ②  5 ⑤ (시안 예시 정답)'; return; }
+    const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g,''); const path = `hw/${id}/${crypto.randomUUID()}.${ext}`;
+    const { error: ue } = await sb.storage.from('submissions').upload(path, file, { contentType: file.type || undefined }); if (ue) throw ue;
+    const { error } = await sb.rpc('student_hw_photo', { p_token: tok, p_hw: id, p_path: path }); if (error) throw error; },
+  async hwGrade(tok, id, answers){
+    if (DEMO){ const key = ['3','1','4','2','nacl'], h = demo.home.hw.list.find(x => x.id === id); const ox = key.map((k, i) => String(answers[i] || '').replace(/\s/g,'').toLowerCase() === k);
+      h.ox = ox; h.wrong = ox.map((o, i) => o ? 0 : i + 1).filter(Boolean); h.wself = false; h.keytype = null; if (h.self) h.status = 'done'; h.anstext = '1-③ 2-① 3-④ 4-② 5-NaCl (시안 예시 정답)'; return { ox, wrong: h.wrong }; }
+    const { data, error } = await sb.rpc('student_hw_grade', { p_token: tok, p_hw: id, p_answers: answers }); if (error) throw error; return data; },
+  answerUrl(path){ if (DEMO || !path) return ''; return sb.storage.from('answers').getPublicUrl(path).data.publicUrl; },
   async hwAdd(tok, what){ if (DEMO){ demo.home.hw.list.unshift({ id: Date.now(), what, unit: null, items: null, due: null, given: new Date().toISOString().slice(0,10), status: null, wrong: null, self: true, wself: true, byme: true }); return; }
     const { error } = await sb.rpc('student_hw_add', { p_token: tok, p_what: what }); if (error) throw error; },
   async checkIn(tok){ if (DEMO){ demo.home.checked = true; return 'o'; } const { data, error } = await sb.rpc('student_check_in', { p_token: tok }); if (error) throw error; return data; },
