@@ -27,6 +27,6 @@ async function gemini(parts, maxTokens, model){
   catch { throw Object.assign(new Error('ai_unreadable'), { code: 'ai_unreadable' }); }
 }
 const img = d => ({ inline_data: { mime_type: 'image/jpeg', data: String(d).replace(/^data:image\/\w+;base64,/, '') } });
-const circ = v => v == null ? null : String(v).trim().replace(/[①②③④⑤]/g, c => '①②③④⑤'.indexOf(c) + 1).slice(0, 40);
+const circ = (v, max = 40) => v == null ? null : String(v).trim().replace(/[①②③④⑤]/g, c => '①②③④⑤'.indexOf(c) + 1).slice(0, max);
 
 module.exports = { SB_URL, SB_KEY, INGEST_MODEL, rpc, isTeacher, gemini, img, circ };

@@ -19,10 +19,11 @@ const PROMPT = (from, to, ctx) => `과학 문제집 PDF의 일부예요(전체 P
 - page_from, page_to: 그 정답이 속한 '문제 본문'의 쪽 번호예요. 해설에 "본문 12쪽", "p.12~13", "12~13쪽"처럼 적혀 있으면 그 값을 써요. 해설지 자체의 쪽 번호는 쓰지 마세요. 한 쪽이면 page_to는 null, 표시가 없으면 둘 다 null.
 - section: 정답이 속한 단원이나 코너 제목(예: "Ⅰ-1 물질의 규칙성 대표 문제").
 - num: 문항 번호를 인쇄된 그대로(예: "01", "서술형 2").
-- answer: 객관식은 정답 보기 번호 1~5(①=1), 여러 개면 "2,4". ㄱ·ㄴ·ㄷ 고르기도 보기 번호가 있으면 번호로. 단답은 정답 글자. 서술형처럼 긴 답은 핵심 낱말만 30자 안으로.
+- answer: 객관식은 정답 보기 번호 1~5(①=1), 여러 개면 "2,4". ㄱ·ㄴ·ㄷ 고르기도 보기 번호가 있으면 번호로. 단답은 정답 글자. 서술형은 모범 답안의 핵심 내용을 150자 안으로.
+- kind: 객관식·ㄱㄴㄷ 고르기는 "choice", 낱말·숫자 단답은 "short", 문장으로 쓰는 서술형은 "essay".
 - 해설 문장은 빼고 정답만 적어요.${ctx && (ctx.page || ctx.section) ? `
 - 이 부분 앞에서 이어지는 정답은 본문 ${ctx.page || '?'}쪽, 단원 "${String(ctx.section || '').slice(0, 60)}"에 속해 있었어요.` : ''}
-JSON 하나로만 답해요: {"kind":"answers","answers":[{"page_from":12,"page_to":13,"section":"...","num":"01","answer":"3"}]}`;
+JSON 하나로만 답해요: {"kind":"answers","answers":[{"page_from":12,"page_to":13,"section":"...","num":"01","answer":"3","kind":"choice"}]}`;
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
@@ -62,7 +63,7 @@ module.exports = async (req, res) => {
 async function extract(data, start, to, ctx){
     const j = await gemini([{ text: PROMPT(start, to, ctx) }, { inline_data: { mime_type: 'application/pdf', data } }], 32000, INGEST_MODEL);
     const int = v => { const n = parseInt(String(v ?? '').replace(/[^0-9]/g, ''), 10); return n >= 1 && n <= 3000 ? n : null; };
-    const answers = (j.answers || []).map(a => ({ page_from: int(a.page_from), page_to: int(a.page_to), section: a.section ? String(a.section).slice(0, 100) : null, num: String(a.num ?? '').trim().slice(0, 20), answer: circ(a.answer) }))
+    const answers = (j.answers || []).map(a => ({ page_from: int(a.page_from), page_to: int(a.page_to), section: a.section ? String(a.section).slice(0, 100) : null, num: String(a.num ?? '').trim().slice(0, 20), answer: circ(a.answer, 200), kind: ['choice','short','essay'].includes(a.kind) ? a.kind : null }))
       .filter(a => a.num && a.answer).map(a => ({ ...a, page_to: a.page_to && a.page_from && a.page_to >= a.page_from && a.page_to - a.page_from < 20 ? a.page_to : null }));
     return { answers, kind: answers.length ? (j.kind === 'mixed' ? 'mixed' : 'answers') : 'problems' };
 }
