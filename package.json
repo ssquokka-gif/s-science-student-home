@@ -3,6 +3,7 @@
   "private": true,
   "description": "수강생 홈페이지. web/ 은 그대로 올리는 정적 파일, api/ 는 Vercel 서버 함수예요.",
   "dependencies": {
-    "pdf-lib": "1.17.1"
+    "pdf-lib": "1.17.1",
+    "web-push": "3.6.7"
   }
 }
