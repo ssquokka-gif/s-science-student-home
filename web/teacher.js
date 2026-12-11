@@ -49,15 +49,18 @@ async function load(){
     let hw = null, hwc = [];
     { const r = await sb.from('homeworks').select('*').eq('class_id', cid).gte('given_on', new Date(Date.now() - 120*864e5).toISOString().slice(0,10)).order('given_on', { ascending: false }).order('id', { ascending: false });
       if (!r.error){ hw = r.data; if (hw.length) hwc = await q(sb.from('hw_checks').select('*').in('homework_id', hw.map(h => h.id))); } }
+    let books = null, pgr = [];   // 04_answer_bank.sql 실행 전이면 null
+    { const r = await sb.from('books').select('id,title,pdf_path,pages,done_to,ctx,created_at,answer_bank(count)').order('created_at', { ascending: false });
+      if (!r.error){ books = r.data.map(b => ({ ...b, n: b.answer_bank?.[0]?.count || 0 })); if (ids.length) pgr = (await sb.from('photo_grades').select('*').in('student_id', ids).order('at', { ascending: false }).limit(2000)).data || []; } }
     const changes = (await sb.from('day_changes').select('*').eq('class_id', cid).gte('day', todayKST()).order('day')).data || [];
-    D = { hw, hwc, changes, students: students.filter(s => s.active), all: students, videos, questions, tests, materials, att, subs, scores };
+    D = { hw, hwc, books, pgr, changes, students: students.filter(s => s.active), all: students, videos, questions, tests, materials, att, subs, scores };
     render();
   } catch(e){ toast('불러오지 못했어요. 새로고침해 주세요.'); console.error(e); }
 }
 
 function tabs(){ const open = D.questions.filter(x => !x.answer).length;
   const unchecked = D.hw?.length ? D.students.filter(st => !D.hwc.some(k => k.homework_id === D.hw[0].id && k.student_id === st.id && !k.self)).length : '';
-  return [['at','출결'],['hk','숙제장', unchecked, false],['hw','과제 영상'],['sc','성적'],['qa','질문 답하기', open, open>0],['up','영상·자료 올리기'],['st','학생·반 설정']]; }
+  return [['at','출결'],['hk','숙제장', unchecked, false],['bk','정답지'],['hw','과제 영상'],['sc','성적'],['qa','질문 답하기', open, open>0],['up','영상·자료 올리기'],['st','학생·반 설정']]; }
 function render(){
   $('hello').textContent = `${C.name} 관리`;
   const t = tabs(); $('menu').style.setProperty('--n', t.length);
@@ -121,6 +124,7 @@ function hkView(){
     <label for="hku">단원 (고르거나 적기)</label><input id="hku" list="hkul" placeholder="예: 화학 결합"><datalist id="hkul">${used.map(u => `<option value="${esc(u)}">`).join('')}</datalist>
     <label for="hkn">문항 수 (틀린 번호로 정답률을 내려면)</label><input id="hkn" type="number" min="1" max="200" inputmode="numeric" placeholder="예: 20">
     <label for="hkd">마감</label><input id="hkd" type="date" value="${nextLesson()}">
+    ${D.books?.some(b => b.n) ? `<label for="hkb">문제집 (정답지가 들어간 책이면 학생이 찍기만 하면 채점돼요)</label><select id="hkb"><option value="">고르지 않음</option>${D.books.filter(b => b.n).map(b => `<option value="${b.id}">${esc(b.title)}</option>`).join('')}</select>` : ''}
     <label for="hka">정답 사진 (교재 해설을 찍으면 정답 글을 AI가 채워요)</label><input id="hka" type="file" accept="image/*,.pdf">
     <label for="hkt">정답 글 (선택)</label><textarea id="hkt" rows="2" placeholder="예: 1-③ 2-① 3-④ 또는 3 1 4 2"></textarea>
     <p class="meta">정답 글을 넣으면 학생이 자기 답을 넣는 순간 번호별 O/X가 나오고 틀린 번호가 저절로 쌓여요. 정답은 학생이 채점하거나 푼 사진을 낸 뒤에만 보여요.</p>
@@ -148,8 +152,53 @@ function hkView(){
   return `<div class="split"><div><h2>숙제 검사</h2><div class="row" style="margin-bottom:12px">${chips}</div>${check}</div>${form}</div>${table}`;
 }
 
+// ---------- 정답지: 해설 PDF 한 번 올리면 쪽·번호별 정답표가 생기고, 학생 사진 채점에 쓰여요 ----------
+let bkMsg = '', bkBusy = false, peek = null;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const prog = m => { bkMsg = m; const el = $('bkprog'); if (el) el.textContent = m; };
+async function ingest(b){
+  if (bkBusy) return; bkBusy = true;
+  let from = (b.done_to || 0) + 1, ctx = b.ctx || null, total = b.pages || null, added = 0, tries = 0; const skipped = [];
+  try {
+    while (!total || from <= total){
+      prog(`${b.title}: ${from}쪽부터 읽는 중${total ? ` (전체 ${total}쪽)` : ''}. 정답 ${b.n + added}개 들어감. 이 화면을 닫지 마세요.`);
+      const { data } = await sb.auth.getSession();
+      const r = await fetch('/api/ingest-key', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jwt: data.session?.access_token, path: b.pdf_path, from, ctx }) });
+      const d = await r.json().catch(() => ({ error: 'server' }));
+      if (r.status === 429){ if (++tries > 4){ prog(`무료 AI 횟수가 다 찬 것 같아요. ${from - 1}쪽까지 읽었어요. 내일 '이어 읽기'를 눌러 주세요.`); return; } prog('무료 AI가 잠깐 쉬어야 해요. 1분 뒤 이어서 읽어요…'); await sleep(60e3); continue; }
+      if (!r.ok){ if (['pdf_unreadable','pdf_missing','no_ai_key','not_teacher'].includes(d.error) || ++tries > 1){ if (['pdf_unreadable','pdf_missing','no_ai_key','not_teacher'].includes(d.error)) throw new Error(d.error); skipped.push(from); from += 8; tries = 0; } continue; }
+      tries = 0; total = d.total;
+      if (d.answers.length) await q(sb.from('answer_bank').insert(d.answers.map(a => ({ book_id: b.id, ...a }))));
+      added += d.answers.length; from = d.to + 1; ctx = d.ctx;
+      await q(sb.from('books').update({ done_to: d.to, pages: total, ctx }).eq('id', b.id));
+      b.done_to = d.to; b.pages = total; b.ctx = ctx;
+    }
+    prog(`${b.title}: 다 읽었어요. 정답 ${b.n + added}개가 들어갔어요.${skipped.length ? ` 읽지 못한 부분: ${skipped.map(x => x + '쪽~').join(', ')}` : ''} 아래 '정답 확인'으로 몇 쪽만 맞는지 봐 주세요.`);
+  } catch(e){ prog({ pdf_unreadable: 'PDF를 열지 못했어요. 암호가 걸린 PDF면 풀어서 다시 올려 주세요.', pdf_missing: 'PDF 파일을 찾지 못했어요. 지우고 다시 올려 주세요.', no_ai_key: 'AI 키가 아직 없어요. Vercel 에 GEMINI_API_KEY 를 넣어 주세요.' }[e.message] || `${from}쪽에서 멈췄어요. '이어 읽기'를 눌러 주세요.`); console.error(e); }
+  finally { bkBusy = false; await load(); }
+}
+function bkView(){
+  if (D.books === null) return `<h2>정답지</h2>${empty('정답지를 쓰려면 Supabase SQL Editor 에서 supabase/04_answer_bank.sql 을 한 번 실행해 주세요.')}`;
+  const list = D.books.length ? `<div class="list">${D.books.map(b => `<div class="item"><div class="row" style="justify-content:space-between"><h3>${esc(b.title)}</h3><span class="tag ${b.pages && b.done_to >= b.pages ? 'yes' : ''}">${b.pages ? `${b.done_to}/${b.pages}쪽 읽음` : '아직 안 읽음'}</span></div>
+      <p class="meta">정답 ${b.n}개</p><div class="row">${b.pdf_path && (!b.pages || b.done_to < b.pages) ? `<button type="button" class="acc" data-act="bkgo" data-id="${b.id}">이어 읽기</button>` : ''}<input id="bkp${b.id}" type="number" min="1" inputmode="numeric" placeholder="본문 쪽" style="max-width:7em" aria-label="${esc(b.title)} 확인할 쪽"><button type="button" data-act="bkpeek" data-id="${b.id}">정답 확인</button><button type="button" class="ghost" data-act="bkdel" data-id="${b.id}">지우기</button></div>
+      ${peek?.book === b.id ? (peek.rows.length ? `<div class="scroll"><table><thead><tr><th>본문 쪽</th><th>단원</th><th class="c">번호</th><th>정답 (고치면 바로 저장, 비우면 지움)</th></tr></thead><tbody>${peek.rows.map(a => `<tr><td>${a.page_from ?? '-'}${a.page_to ? '~' + a.page_to : ''}</td><td>${esc(a.section || '')}</td><td class="c">${esc(a.num)}</td><td><input class="bkans" data-id="${a.id}" value="${esc(a.answer)}" style="max-width:10em" aria-label="${esc(a.num)}번 정답"></td></tr>`).join('')}</tbody></table></div>` : '<p class="meta">그 쪽 정답이 없어요. 해설에 본문 쪽수가 안 적혀 있으면 단원 이름으로 찾아요.</p>') : ''}</div>`).join('')}</div>` : empty('아직 올린 정답지가 없어요.');
+  const form = `<form class="panel" id="bkf"><h3>정답지 올리기</h3><p class="meta">문제집 해설(정답) PDF를 한 번만 올리면 AI가 쪽·번호별 정답표를 만들어요. 그다음부터 학생이 푼 페이지를 찍으면 이 표로 바로 채점돼요. 표에 없는 문제는 AI가 직접 풀어서 매기고 학생 화면에 'AI'로 표시돼요.</p>
+    <label for="bkt">문제집 이름</label><input id="bkt" maxlength="100" placeholder="예: 오투 통합과학">
+    <label for="bkfile">정답·해설 PDF (50MB까지)</label><input id="bkfile" type="file" accept="application/pdf,.pdf">
+    <div><button class="pri" type="submit"${bkBusy ? ' disabled' : ''}>올리고 정답 뽑기</button></div>
+    <p class="meta" id="bkprog" role="status">${esc(bkMsg)}</p>
+    <p class="note">300쪽 해설이면 10~20분쯤 걸려요. 중간에 멈춰도 '이어 읽기'로 이어서 읽어요.</p></form>`;
+  const P = D.pgr || [], bt = id => D.books.find(b => b.id === id)?.title || '';
+  const rec = P.length ? `<h2 style="margin-top:32px">사진 채점 기록 (최근)</h2><div class="scroll"><table><thead><tr><th>때</th><th>학생</th><th>문제집</th><th class="c">쪽</th><th class="c">번호</th><th class="c">결과</th><th>읽은 답</th></tr></thead><tbody>${P.slice(0, 40).map(g => `<tr><td>${kdate(g.at)}</td><td>${esc(name(g.student_id))}</td><td>${esc(bt(g.book_id))}</td><td class="c">${g.page ?? '-'}</td><td class="c">${esc(g.num)}</td><td class="c">${g.ok === null ? '?' : g.ok ? 'O' : '<b style="color:var(--acc)">X</b>'}${g.src === 'ai' ? ' <span class="tag">AI</span>' : ''}</td><td>${esc(g.mine || '')}</td></tr>`).join('')}</tbody></table></div>` : '';
+  const m = {}; P.filter(g => g.ok !== null).forEach(g => { const k = `${g.book_id}|${g.page ?? ''}|${g.num}`; const x = m[k] ||= { g, of: 0, w: 0 }; x.of++; if (!g.ok) x.w++; });
+  const hard = Object.values(m).filter(x => x.of >= 2 && x.w / x.of >= 0.4).sort((a, b) => b.w / b.of - a.w / a.of || b.w - a.w).slice(0, 20);
+  const hardT = hard.length ? `<h2 style="margin-top:32px">자주 틀리는 문항 (사진 채점)</h2><div class="scroll"><table><thead><tr><th>문제집</th><th class="c">쪽</th><th class="c">번호</th><th class="c">틀린 학생</th></tr></thead><tbody>${hard.map(x => `<tr><td>${esc(bt(x.g.book_id))}</td><td class="c">${x.g.page ?? '-'}</td><td class="c">${esc(x.g.num)}</td><td class="c">${x.w}/${x.of}명</td></tr>`).join('')}</tbody></table></div>` : '';
+  return `<div class="split"><div><h2>정답지</h2>${list}</div>${form}</div>${rec}${hardT}`;
+}
+
 const V = {
   hk: hkView,
+  bk: bkView,
   at: () => {
     const days = [...new Set(D.att.map(a => a.day))].sort().slice(-8); const today = todayKST(); if (!days.includes(today)) days.push(today);
     const cell = (sid, d) => { const a = D.att.find(x => x.student_id === sid && x.day === d); return a ? `<span class="att ${a.status}" title="${mark[a.status]}" aria-label="${mark[a.status]}"></span>` : '<span class="meta">-</span>'; };
@@ -200,6 +249,11 @@ document.addEventListener('click', async e => {
   const a = b.dataset.act, id = +b.dataset.id; b.disabled = true;
   try {
     if (a === 'hkpick'){ curHw = id; render(); return; }
+    if (a === 'bkgo'){ ingest(D.books.find(x => x.id === id)); return; }
+    if (a === 'bkpeek'){ const p = parseInt($('bkp' + id).value, 10); let qy = sb.from('answer_bank').select('*').eq('book_id', id).order('page_from', { nullsFirst: false }).order('id').limit(80);
+      if (p >= 1) qy = qy.lte('page_from', p).or(`page_to.gte.${p},and(page_to.is.null,page_from.gte.${p - 3})`);
+      peek = { book: id, rows: await q(qy) }; render(); return; }
+    if (a === 'bkdel'){ const bk = D.books.find(x => x.id === id); if (!confirm(`'${bk.title}' 정답지와 이 책으로 채점한 기록을 지울까요?`)) return; if (bk.pdf_path) await sb.storage.from('books').remove([bk.pdf_path]); await q(sb.from('books').delete().eq('id', id)); toast('지웠어요'); }
     if (a === 'hkset'){ const sid = +b.dataset.sid; await q(sb.from('hw_checks').upsert({ homework_id: curHw, student_id: sid, status: b.dataset.v, self: false, at: new Date().toISOString() }, { onConflict: 'homework_id,student_id' }));
       const k = chk(curHw, sid); if (k){ k.status = b.dataset.v; k.self = false; } else D.hwc.push({ homework_id: curHw, student_id: sid, status: b.dataset.v, self: false, wrong: null, wrong_self: true }); render(); return; }
     if (a === 'hkall'){ const rows = D.students.filter(st => { const k = chk(curHw, st.id); return !k || k.self || !k.status; }).map(st => ({ homework_id: curHw, student_id: st.id, status: chk(curHw, st.id)?.status || 'done', self: false }));
@@ -236,6 +290,12 @@ document.addEventListener('click', async e => {
 });
 
 document.addEventListener('change', async e => {
+  const el = e.target.closest('.bkans'); if (!el || $('app').hidden) return;
+  const v = el.value.trim(), id = +el.dataset.id;
+  try { if (v) await q(sb.from('answer_bank').update({ answer: v }).eq('id', id)); else { await q(sb.from('answer_bank').delete().eq('id', id)); el.closest('tr').remove(); } toast(v ? '정답을 고쳤어요' : '지웠어요'); }
+  catch(err){ toast('저장하지 못했어요. 다시 적어 주세요.'); console.error(err); }
+});
+document.addEventListener('change', async e => {
   const el = e.target.closest('.hkwr'); if (!el || $('app').hidden) return;
   const sid = +el.dataset.sid, h = D.hw.find(x => x.id === curHw), nums = parseNums(el.value), k = chk(curHw, sid);
   try {
@@ -246,9 +306,14 @@ document.addEventListener('change', async e => {
 });
 
 document.addEventListener('submit', async e => {
-  const f = e.target.id; if (!['cf','hkf','sf','vf','mf','nf','pf','tf','xf','yf'].includes(f)) return; e.preventDefault();
+  const f = e.target.id; if (!['bkf','cf','hkf','sf','vf','mf','nf','pf','tf','xf','yf'].includes(f)) return; e.preventDefault();
   const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true;
   try {
+    if (f === 'bkf'){ const title = $('bkt').value.trim(), file = $('bkfile').files[0];
+      if (!title || !file){ toast('문제집 이름과 PDF를 골라 주세요'); return; } if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf'){ toast('PDF 파일만 올릴 수 있어요'); return; } if (file.size > 50e6){ toast('50MB보다 작은 PDF만 올릴 수 있어요'); return; }
+      prog('PDF 올리는 중이에요…'); const bk = (await q(sb.from('books').insert({ title }).select()))[0], path = `${bk.id}/${crypto.randomUUID()}.pdf`;
+      const { error } = await sb.storage.from('books').upload(path, file, { contentType: 'application/pdf' }); if (error){ await sb.from('books').delete().eq('id', bk.id); prog(''); throw error; }
+      await q(sb.from('books').update({ pdf_path: path }).eq('id', bk.id)); ingest({ ...bk, pdf_path: path, n: 0 }); return; }
     if (f === 'cf'){ const nm = $('cn').value.trim(), pw = $('cp').value.trim(); if (!nm || pw.length < 4){ toast('반 이름과 4자리 이상 비밀번호를 적어 주세요'); return; }
       const { error } = await sb.rpc('teacher_add_class', { p_name: nm, p_pw: pw }); if (error) throw error; await loadClasses(); fillClassSelect(); toast(`${nm}을 만들었어요. 위에서 반을 바꿔 학생을 넣으세요`); }
     if (f === 'hkf'){
@@ -257,6 +322,7 @@ document.addEventListener('submit', async e => {
       const af = $('hka').files[0], answer_path = await upAnswer(af);
       let answer_text = $('hkt').value.trim() || null; if (!answer_text && af){ toast('정답 사진을 읽는 중이에요…'); answer_text = await readKey(af, what); }
       const row = { class_id: C.id, what, unit: $('hku').value.trim() || null, items: n >= 1 && n <= 200 ? n : null, due: $('hkd').value || null };
+      if ($('hkb')?.value) row.book_id = +$('hkb').value;
       if (answer_path) row.answer_path = answer_path; if (answer_text){ row.answer_text = answer_text; const key = parseKey(answer_text); if (key){ row.answer_key = key; row.items ||= key.filter(Boolean).length; } }
       const r = await q(sb.from('homeworks').insert(row).select());
       curHw = r[0].id; toast(row.answer_key ? `숙제를 냈어요. 정답 ${row.answer_key.filter(Boolean).length}문항이 들어갔어요. 맞는지 한 번 봐 주세요` : '숙제를 냈어요. 학생 화면에 바로 보여요');
