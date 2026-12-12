@@ -10,7 +10,7 @@ if (DEMO) { $('lerr').textContent = '아직 데이터베이스가 연결되지 �
 $('lform').addEventListener('submit', async e => {
   e.preventDefault(); $('lerr').textContent = '';
   const { error } = await sb.auth.signInWithPassword({ email: $('em').value.trim(), password: $('pw').value });
-  if (error) { $('lerr').textContent = '이메일이나 비밀번호가 맞지 않아요.'; return; }
+  if (error) { $('lerr').textContent = error.code === 'invalid_credentials' ? '이메일이나 비밀번호가 맞지 않아요.' : '지금 로그인 서버에 연결하지 못했어요. 비밀번호 문제는 아니에요. 잠시 뒤 다시 눌러 주세요.'; return; }
   start();
 });
 $('forgot').addEventListener('click', async e => {
