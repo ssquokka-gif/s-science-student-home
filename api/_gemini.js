@@ -25,7 +25,7 @@ async function gemini(parts, maxTokens, model, tries = 2){
     body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: 'application/json', ...(list ? { thinkingConfig: { thinkingLevel: 'medium' } } : { temperature: 0 }), ...(maxTokens ? { maxOutputTokens: maxTokens } : {}) } }) })
     .catch(e => { if (list) return { ok: false, status: 0, text: async () => e.message }; throw e; });
   if (!g.ok && list){ const t = await g.text(), busy = g.status === 503 || g.status === 429 && /PerMinute/.test(t) && !/PerDay/.test(t); console.error('gemini', m, g.status, t.slice(0, 200));
-    if (busy && tries > 1){ await new Promise(r => setTimeout(r, Math.min(30, +(t.match(/"retryDelay":\s*"([\d.]+)s/) || [])[1] || 5) * 1000)); return gemini(parts, maxTokens, model, tries - 1); }   // 잠깐 붐비거나 1분 한도면 기다렸다 같은 모델로
+    if (busy && tries > 1){ await new Promise(r => setTimeout(r, Math.min(30, +(t.match(/"retryDelay":\s*"([\d.]+)s/) || [])[1] || 5) * 1000 + Math.random() * 4000)); return gemini(parts, maxTokens, model, tries - 1); }   // 잠깐 붐비거나 1분 한도면 기다렸다 같은 모델로
     if (rest.length) return gemini(parts, maxTokens, rest);
     throw Object.assign(new Error('ai'), { code: g.status === 429 ? 'ai_quota' : 'ai_failed' }); }
   if (g.status === 404 && m !== MODEL) return gemini(parts, maxTokens);   // 그 모델 이름이 없으면 기본 모델로

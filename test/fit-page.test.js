@@ -10,5 +10,5 @@ a.equal(f(null, ['14'], m), null);              // 두 쪽 다 되면 정하지 
 a.equal(f(99, ['55'], m), 99);
 // 두 모델이 같으면 그 답, 다르면 세 번째와 같은 답
 a.equal(pick('3', '3', '1'), '3'); a.equal(pick('1', '3', '3'), '3'); a.equal(pick('1', '2', '3'), '1'); a.equal(pick(null, null, '2'), '2'); a.equal(pick(undefined, undefined, undefined), null);
-a.equal(plain('⑤, ②'), '2,5'); a.equal(plain('3번'), '3'); a.equal(plain('null'), null); a.equal(plain(' 지방 '), '지방');
+a.equal(plain('⑤, ②'), '2,5'); a.equal(plain('3번'), '3'); a.equal(plain('3,3'), '3'); a.equal(plain('null'), null); a.equal(plain(' 지방 '), '지방');
 console.log('ok');
