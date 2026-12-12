@@ -41,14 +41,24 @@ const demo = {
   }
 };
 
-// 사진을 JPEG 로 줄여서 보내요. 흐린 연필 표시가 보이게 2400px, 합쳐서 4MB 가 넘으면(서버 한도 4.5MB) 1600px
-async function shrink(file, max){
-  const img = await createImageBitmap(file); const k = Math.min(1, max / Math.max(img.width, img.height));
-  const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.8).split(',')[1];
+// 흐린 연필 표시가 보이게: 흑백으로 진하게 하고, 긴 쪽을 조금 겹치게 둘로 나눠 JPEG 로 (AI는 사진 크기와 상관없이 한 장을 대충 봐요)
+async function tiles(file, max){
+  const img = await createImageBitmap(file), tall = img.height >= img.width, out = [];
+  for (const at of [0, .45]){
+    const w = tall ? img.width : img.width * .55, h = tall ? img.height * .55 : img.height, k = Math.min(1, max / Math.max(w, h));
+    const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+    const g = c.getContext('2d'); g.drawImage(img, tall ? 0 : img.width * at, tall ? img.height * at : 0, w, h, 0, 0, c.width, c.height);
+    const d = g.getImageData(0, 0, c.width, c.height), p = d.data, n = p.length / 4, hist = new Uint32Array(256);
+    for (let i = 0; i < p.length; i += 4){ p[i] = (p[i] * 299 + p[i+1] * 587 + p[i+2] * 114) / 1000; hist[p[i]]++; }
+    let lo = 0, hi = 255; for (let s = hist[0]; s < n * .03; s += hist[++lo]); for (let s = hist[255]; s < n * .03; s += hist[--hi]);
+    for (let i = 0; i < p.length; i += 4) p[i] = p[i+1] = p[i+2] = (p[i] - lo) * 255 / Math.max(1, hi - lo);
+    g.putImageData(d, 0, 0); out.push(c.toDataURL('image/jpeg', 0.85).split(',')[1]);
+  }
+  return out;
 }
+// 서버 한도가 4.5MB 라서 합쳐서 4MB 가 넘으면 더 작게
 export async function shrinkAll(files){
-  for (const max of [2400, 1600]){ const out = []; for (const f of [...files].slice(0, 4)) out.push(await shrink(f, max)); if (max === 1600 || out.join('').length < 4e6) return out; }
+  for (const max of [1600, 1100]){ const out = []; for (const f of [...files].slice(0, 4)) out.push(...await tiles(f, max)); if (max === 1100 || out.join('').length < 4e6) return out; }
 }
 
 // ---------- 학생용 ----------

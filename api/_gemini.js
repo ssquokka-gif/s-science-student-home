@@ -14,12 +14,13 @@ async function rpc(name, args, jwt){
 async function isTeacher(jwt){ if (!jwt) return false; try { return (await rpc('is_teacher', {}, jwt)) === true; } catch { return false; } }
 
 // parts: [{text}|{inline_data}] → JSON 객체. 무료 한도 초과면 status 429 오류.
-async function gemini(parts, maxTokens, model){
+async function gemini(parts, maxTokens, model, tries = 2){
   const m = model || MODEL;
   const g = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
     method: 'POST', headers: { 'x-goog-api-key': process.env.GEMINI_API_KEY, 'Content-Type': 'application/json' },
     body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0, ...(maxTokens ? { maxOutputTokens: maxTokens } : {}) } }) });
   if (g.status === 404 && m !== MODEL) return gemini(parts, maxTokens);   // 그 모델 이름이 없으면 기본 모델로
+  if (g.status === 503 && tries > 0){ await new Promise(r => setTimeout(r, tries === 2 ? 4000 : 12000)); return gemini(parts, maxTokens, model, tries - 1); }   // 구글 서버가 붐빌 때
   if (g.status === 429) throw Object.assign(new Error('ai_quota'), { code: 'ai_quota' });
   if (!g.ok){ console.error('gemini', g.status, (await g.text()).slice(0, 300)); throw Object.assign(new Error('ai_failed'), { code: 'ai_failed' }); }
   const txt = ((await g.json()).candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
@@ -30,9 +31,10 @@ const img = d => ({ inline_data: { mime_type: 'image/jpeg', data: String(d).repl
 const circ = (v, max = 40) => v == null ? null : String(v).trim().replace(/[①②③④⑤⑥⑦⑧⑨]/g, c => '①②③④⑤⑥⑦⑧⑨'.indexOf(c) + 1).slice(0, max);
 
 // 학생 표시 읽는 법 (read-answers, photo-grade 가 같이 써요)
-const MARKS = `- 연필이 흐려도 자세히 봐요. 문항마다 보기 번호 하나하나와 그 둘레, 문제 글 위와 옆 빈 곳을 다 살펴본 뒤에 정해요.
+const MARKS = `- 사진 한 장을 조금 겹치게 둘로 나눠 진하게 바꿔 보냈을 수 있어요. 같은 문항이 두 번 보이면 둘 다 보고 한 번만 적어요.
+- 연필이 흐려도 자세히 봐요. 문항마다 보기 번호 하나하나와 그 둘레, 문제 글 위와 옆 빈 곳을 다 살펴본 뒤에 정해요.
 - 체크(✓), 동그라미, 덧칠이 닿은 보기 번호가 학생 답이에요. 체크의 긴 꼬리가 윗줄 글자까지 올라가도 꺾인 끝이 닿은 번호가 답이에요.
-- 문제 근처에 손으로 쓴 숫자(동그라미 친 숫자 포함)도 학생 답이에요. 글자 위에 겹쳐 써 있어도 봐요. 표시한 보기와 숫자가 다르면 숫자를 답으로 해요.
+- 문제 근처에 손으로 쓴 숫자(동그라미 친 숫자 포함)도 학생 답이에요. 글자 위에 겹쳐 써 있어도 봐요. 표시한 보기와 숫자가 다르면, 숫자가 또렷할 때는 숫자를, 흐리거나 낙서 같으면 표시한 보기를 답으로 해요.
 - 보기에 X나 빗금(/)을 그은 것은 지운 보기라 답이 아니에요. ㄱ·ㄴ·ㄷ 옆의 O, X는 맞는 말인지 적어 둔 것이지 답이 아니에요.
 - 뒷장이 비쳐 거꾸로 보이는 글자는 무시해요.
 - 정답일 것 같은 보기를 적지 마세요. 학생이 틀린 답을 골랐으면 틀린 그대로 적어요.`;
