@@ -18,7 +18,7 @@ $('rform').addEventListener('submit', async e => {
   const { error } = await sb.auth.updateUser({ password: pw });
   btn.disabled = false;
   if (error) {
-    $('rerr').textContent = error.code === 'same_password' ? '전에 쓰던 비밀번호와 같아요. 다른 비밀번호로 정해 주세요.'
+    $('rerr').textContent = error.code === 'same_password' ? '지금 쓰고 있는 비밀번호예요. 바꾸지 않아도 이 비밀번호로 들어갈 수 있어요.'
       : error.code === 'weak_password' ? '너무 쉬운 비밀번호예요. 영문과 숫자를 섞어 더 길게 정해 주세요.'
       : '저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.';
     return;
