@@ -1,6 +1,6 @@
 // 학생이 찍은 문제집 페이지 → 쪽·번호·학생 답 읽기 → 정답표(answer_bank)로 바로 O/X.
 // 정답표에 없는 문항만 AI가 직접 풀어서 매기고 'AI'로 표시해요. 정답은 학생에게 보내지 않아요.
-const { rpc, gemini, photo, circ, MARKS, VISION, INGEST_MODEL } = require('./_gemini');
+const { rpc, gemini, img, photo, circ, MARKS, VISION, INGEST_MODEL } = require('./_gemini');
 
 const JUDGE = list => `과학 문제 채점이에요. 문항마다 정답(해설)과 학생 답을 비교해 뜻이 맞는지만 판단해 주세요.
 - 표기만 다르면 맞음: 화학식과 이름(NaCl = 염화 나트륨), 단위 표기, 띄어쓰기, 같은 뜻의 다른 말.
@@ -39,18 +39,69 @@ function fitPage(page, nums, map){
   return c.length === 1 || page != null && Math.abs(at(c[0]) - page) < Math.abs(at(c[1]) - page) ? at(c[0]) : page;
 }
 
+// ---- 가벼운 모델(무료 하루 500번씩)로 읽기: 쪽 찾기 → 문항 자리 찾기 → 문항마다 크게 잘라 두 모델이 따로 읽기 → 다르면 한 번 더 ----
+// 큰 모델의 하루 20번이 찼을 때 화면이 이 길로 다시 보내요 (web/api.js 의 lite)
+const L35 = 'gemini-3.5-flash-lite', L31 = 'gemini-3.1-flash-lite';
+const WHICH = (n, map) => `과학 문제집을 찍은 사진 ${n}장이에요. 사진마다 크게 찍힌 쪽이 몇 쪽인지 찾아요. 펼친 두 쪽이 다 크게 보이면 둘 다, 옆에 일부만 걸친 쪽은 빼요.
+- nums: 그 쪽에 보이는 굵은 문항 번호를 사진에서 읽은 그대로. 왼쪽이 잘려 번호가 안 보이는 문항도 순서로 알아내요
+- title: 그 쪽 위나 아래에 인쇄된 단원 이름과 코너 제목(보이는 만큼)
+- seen: 그 쪽에 인쇄된 쪽 번호. 안 보이면 null
+- page: seen이 있으면 그 번호, 없으면 ${map.length ? `[정답표 쪽 목록]에서 title과 nums가 맞는 쪽
+[정답표 쪽 목록]
+${map.map(x => `${x.p}쪽 ${x.s || ''} (${x.n.join(',')}번)`).join('\n')}` : 'null'}
+JSON만: {"photos":[{"photo":1,"pages":[{"nums":[5,6],"title":"...","seen":null,"page":278}]}]}`;
+const BOX = (page, nums) => `책 한 쪽 사진이에요. ${page ? page + '쪽의' : '이 쪽의'} 문항 ${nums.join(', ')}번 각각의 첫 줄(굵은 문항 번호가 있는 줄)에서 시작해 다음 문항 바로 위까지의 전체 영역을 찾아요. 두 단이면 한 단 폭만. 왼쪽이 잘려 번호가 안 보이는 문항도 순서로 알아내요. 다른 쪽 문항은 빼요. read에는 그 문항 첫 줄에서 읽은 글자를 적어요. box는 [ymin,xmin,ymax,xmax] 0~1000. JSON만: {"items":[{"num":1,"read":"…","box":[0,0,0,0]}]}`;
+const PENCIL = how => `문제를 푸는 일이 아니라 종이에 남은 연필 자국을 찾는 일이에요. 학생이 틀린 답을 많이 골랐으니 정답을 생각하지 말아요.
+${how} 문항마다 순서대로 적어요.
+1) hand: 문제 글 위, 그림 옆, 빈 곳에 연필로 크게 쓴 숫자나 글자(동그라미 안 숫자 포함). 인쇄된 ①~⑤는 아니에요. 모양을 보고 그대로. 없으면 null
+2) marks: 인쇄된 보기 번호 ①②③④⑤를 하나씩 확대해 보듯 살펴서, 체크(✓)·동그라미·짧은 선이 겹치거나 닿은 번호 전부와 모양. 체크는 꺾인 아래 끝이 닿은 번호예요(긴 꼬리는 오른쪽 위로 뻗어 다른 보기에 걸칠 수 있어요). X나 빗금은 지운 보기라 "X". 없으면 []
+3) mine: 학생 답. hand가 숫자로 또렷하면 hand, 아니면 marks에서 체크나 동그라미가 닿은 번호. 두 개 고르는 문제면 "1,3". ①~⑤가 없는 문제는 학생이 쓴 글이나 고른 ㄱ,ㄴ,ㄷ 그대로. (1)(2)처럼 나뉜 서술형은 쓴 글을 다 적어요. 자국이 전혀 없으면 null(풀어서 채우면 안 돼요)
+JSON만: {"items":[{"num":1,"hand":"4","marks":[{"n":4,"shape":"체크"},{"n":2,"shape":"X"}],"mine":"4"}]}`;
+const CROPS = '문항 하나씩 크게 자른 사진을 번호를 붙여 보내요. 가장자리에 옆 문항이 조금 보이면 무시해요.';
+const GRID = nums => `책 한 쪽을 크게 자른 조각들이에요. 왼쪽 단 위→아래, 오른쪽 단 위→아래 순서이고 조금씩 겹쳐요. 이 쪽에 있는 문항: ${nums.join(', ')}번. 다른 쪽이 같이 보이면 무시해요.`;
+// 모델이 엉뚱한 글을 보내면 다음 모델로 한 번 더
+const lite = async (parts, models) => { for (const [i, m] of models.entries()) try { return await gemini(parts, 0, [m], 4); } catch (e) { if (i === models.length - 1 || !String(e.code).startsWith('ai_')) throw e; } };
+const itemsOf = j => (Array.isArray(j) ? j[0]?.items || j : j?.items) || [];
+const plain = v => { const t = circ(v, 300); if (t == null || !t || t === 'null') return null; const n = t.replace(/[\s번]/g, ''); return /^[1-9](,[1-9])*$/.test(n) ? n.split(',').sort().join(',') : t; };
+// 두 모델(a, b)이 같으면 그 답, 다르면 세 번째(c)와 같은 쪽, 셋 다 다르면 가장 잘 읽는 a
+const pick = (a, b, c) => { const same = (x, y) => x != null && y != null && x.replace(/\s/g, '') === y.replace(/\s/g, ''); return same(a, b) ? a : same(c, a) || same(c, b) ? c : a ?? b ?? c ?? null; };
+
+async function findLite(images, map){
+  const on = p => map.find(x => { const [a, b] = String(x.p).split('~').map(Number); return p >= a && p <= (b || a); });
+  const w = await lite([{ text: WHICH(images.length, map) }, ...images.flatMap((d, i) => [{ text: `사진 ${i + 1}` }, img(d)])], [L31, L35]);
+  const photos = images.map((_, i) => { const m = new Map();
+    for (const p of (w.photos || []).find(x => +x.photo === i + 1)?.pages || []){ const nums = (p.nums || []).map(n => String(n).slice(0, 20)); if (!nums.length) continue;
+      const page = map.length ? fitPage(+p.page || null, nums, map) : +p.seen || null, o = m.get(page) || { page, section: p.title ? String(p.title) : null, nums: [] }; o.nums.push(...nums.filter(n => !o.nums.includes(n))); m.set(page, o); }
+    return [...m.values()].map(o => { const x = o.page != null && map.filter(y => on(o.page) && String(y.p) === String(on(o.page).p)).flatMap(y => y.n); return { ...o, nums: x?.length && !String(on(o.page).p).includes('~') ? [...new Set(x)] : o.nums }; }); });
+  return Promise.all(photos.map(async (ps, i) => { const out = await Promise.all(ps.map(async p => { const j = await lite([{ text: BOX(p.page, p.nums) }, photo(images[i])], [L35, L31]);
+      return { ...p, items: itemsOf(j).map(x => ({ num: String(x.num).slice(0, 20), box: (Array.isArray(x.box?.[0]) ? x.box[0] : x.box || []).map(Number) })).filter(x => x.box.length === 4 && x.box.every(Number.isFinite) && x.box[2] > x.box[0] && x.box[3] > x.box[1]) }; }));
+    // 옆에 조금 걸친 쪽은 폭이 좁아요
+    const ws = out.flatMap(p => p.items.map(x => x.box[3] - x.box[1])).sort((a, b) => a - b), mid = ws[ws.length >> 1] || 0;
+    return out.map(p => ({ ...p, items: p.items.filter(x => x.box[3] - x.box[1] >= mid * .6) })).filter(p => p.items.length); }));
+}
+async function readLite(pages){
+  return Promise.all(pages.map(async p => { const nums = p.items.map(x => x.num);
+    const by = j => new Map(itemsOf(j).map(x => [key(x.num), plain(x.mine)])), ask = (parts, models) => lite(parts, models).then(by).catch(e => { if (!String(e.code).startsWith('ai_')) throw e; return null; });
+    const crops = [{ text: PENCIL(CROPS) }, ...p.items.flatMap(x => [{ text: `문항 ${x.num}번` }, photo(x.img)])];
+    const [a, b] = await Promise.all([ask(crops, [L35]), ask(crops, [L31])]); if (!a && !b) throw Object.assign(new Error('ai_quota'), { code: 'ai_quota' });
+    const c = nums.some(n => a?.get(key(n)) == null || a.get(key(n)) !== b?.get(key(n))) && p.grid?.length ? await ask([{ text: PENCIL(GRID(nums)) }, ...p.grid.map(photo)], [L35, L31]) : null;
+    return { page: p.page, section: p.section, items: nums.map(n => ({ num: n, mine: pick(a?.get(key(n)), b?.get(key(n)), c?.get(key(n))) })) }; }));
+}
+
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
   if (!process.env.GEMINI_API_KEY) return res.status(503).json({ error: 'no_ai_key' });
   try {
-    const { token, book, hw, images, fix } = req.body || {};
+    const { token, book, hw, images, fix, find, pages: given } = req.body || {};
     const G = fix ? 'student_photo_fix' : 'student_photo_grade', J = fix ? 'student_photo_fix_judge' : 'student_photo_judge';   // fix: 틀린 문제를 고쳐 다시 찍은 사진 (한 번만)
-    if (!token || !book || !Array.isArray(images) || !images.length || images.length > 8) return res.status(400).json({ error: 'bad_request' });
+    const okPages = Array.isArray(given) && given.length && given.length <= 4 && given.every(p => Array.isArray(p?.items) && p.items.length && p.items.length <= 40 && p.items.every(x => x?.num != null && typeof x.img === 'string') && (p.grid == null || Array.isArray(p.grid) && p.grid.length <= 4));
+    if (!token || !book || !okPages && (!Array.isArray(images) || !images.length || images.length > (find ? 4 : 8))) return res.status(400).json({ error: 'bad_request' });
     const books = await rpc('student_books', { p_token: token }); // 로그인 확인도 같이 돼요
     if (!books.some(b => b.id === +book)) return res.status(400).json({ error: 'no_book' });
-    const pics = images.flatMap((d, i) => [{ text: `사진 ${(i >> 1) + 1} ${i % 2 ? '뒤' : '앞'} 조각` }, photo(d)]);   // 화면에서 사진마다 두 조각으로 보내요
+    const pics = okPages ? given.flatMap(p => (p.grid || []).map(photo)) : images.flatMap((d, i) => [{ text: `사진 ${(i >> 1) + 1} ${i % 2 ? '뒤' : '앞'} 조각` }, photo(d)]);   // 화면에서 사진마다 두 조각으로 보내요
     // 쪽마다 어떤 번호가 있는지 (정답은 빼고). 숙제에 쪽 범위가 적혀 있으면 그 쪽만. 13_photo_pages.sql 실행 전이면 빈 목록
     const map = await rpc('student_page_map', { p_token: token, p_book: +book, p_hw: hw ? +hw : null }).catch(e => { console.error('page_map', e.message); return []; });
+    if (find) return res.status(200).json({ photos: await findLite(images, map) });
     const look = async () => { const r = await gemini([{ text: READ(images.length, map) }, ...pics], 0, VISION.slice(0, 1)), pages = (Array.isArray(r) ? r.flatMap(x => x?.pages || (x?.items ? [x] : [])) : r.pages) || []; if (!pages.some(p => p?.items?.length)) throw Object.assign(new Error('empty'), { code: 'ai_empty' }); return collect(pages); };
     // 읽은 것 → 쪽을 바로잡고 { '쪽|번호': 문항 } 으로
     const collect = async pages => {
@@ -63,8 +114,8 @@ module.exports = async (req, res) => {
       for (const p of pages) for (const it of p.items || []) if (it && it.num != null){ const x = { page: p.page ?? found.get(p)?.[String(it.num).slice(0, 20)] ?? null, section: p.section ?? null, num: String(it.num).slice(0, 20), mine: circ(it.mine, 300) }, k = [x.page ?? x.section, key(x.num)].join('|'); if (all.get(k)?.mine == null) all.set(k, x); }
       return all;
     };
-    // 가장 잘 읽는 모델로만 읽어요(빈 답이면 한 번 더). 다른 무료 모델은 흐린 답을 정답으로 지어내서(56~72%), 한도가 차면 채점하지 않고 알려 줘요
-    const all = await look().catch(e => { if (e.code === 'ai_empty') return look(); throw e; });
+    // 가장 잘 읽는 모델로 읽어요(빈 답이면 한 번 더). 한도가 차면 화면이 사진을 잘라서(okPages) 다시 보내요. 같은 긴 글로 다른 모델에 물으면 정답을 지어내니(56~72%) 넘기지 마세요
+    const all = okPages ? await collect(await readLite(given.map(p => ({ ...p, page: +p.page || null, items: p.items.map(x => ({ num: String(x.num).slice(0, 20), img: x.img })) })))) : await look().catch(e => { if (e.code === 'ai_empty') return look(); throw e; });
     const items = [...all.values()];
     if (!items.length) return res.status(422).json({ error: 'nothing_read' });
     const args = { p_token: token, p_book: +book, p_hw: hw ? +hw : null };
@@ -83,7 +134,7 @@ module.exports = async (req, res) => {
       if (solved.length){ const second = await rpc(G, { ...args, p_items: solved }); results = results.concat(second.results || []); judge = judge.concat(second.judge || []); }
     }
     if (judge.length){ // 글자가 다른 단답·서술형: AI가 뜻으로 비교 (실패하면 '?'로 남겨요)
-      let v = {}; try { v = (await gemini([{ text: JUDGE(judge) }], 0, [INGEST_MODEL, 'gemini-3.1-flash-lite'])).v || {}; } catch (e) { if (!String(e.code).startsWith('ai_')) throw e; }
+      let v = {}; try { v = (await gemini([{ text: JUDGE(judge) }], 0, ['gemini-3.1-flash-lite', INGEST_MODEL])).v || {}; } catch (e) { if (!String(e.code).startsWith('ai_')) throw e; }
       const done = await rpc(J, { p_token: token, p_items: judge.map(x => ({ id: x.id, v: ['o', 'x'].includes(String(v[x.id] ?? '').toLowerCase()) ? String(v[x.id]).toLowerCase() : null })) });
       results = results.concat(done || []);
     }
@@ -95,4 +146,4 @@ module.exports = async (req, res) => {
     console.error(e); return res.status(500).json({ error: 'server' });
   }
 };
-module.exports.fitPage = fitPage;
+module.exports.fitPage = fitPage; module.exports.pick = pick; module.exports.plain = plain;

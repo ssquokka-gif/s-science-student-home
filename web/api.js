@@ -69,18 +69,25 @@ function upright(o){
   return c;
 }
 // 흐린 연필 표시가 보이게: 흑백으로 진하게 하고, 긴 쪽을 조금 겹치게 둘로 나눠 JPEG 로 (AI는 사진 크기와 상관없이 한 장을 대충 봐요)
-function tiles(img, max){
-  const tall = img.height >= img.width, out = [];
-  for (const at of [0, .45]){
-    const w = tall ? img.width : img.width * .55, h = tall ? img.height * .55 : img.height, k = Math.min(1, max / Math.max(w, h));
-    const c = canvas(w * k, h * k), g = c.getContext('2d'); g.drawImage(img, tall ? 0 : img.width * at, tall ? img.height * at : 0, w, h, 0, 0, c.width, c.height);
-    const d = g.getImageData(0, 0, c.width, c.height), p = gray(d.data), n = p.length / 4, hist = new Uint32Array(256);
-    for (let i = 0; i < p.length; i += 4) hist[p[i]]++;
-    let lo = 0, hi = 255; for (let s = hist[0]; s < n * .03; s += hist[++lo]); for (let s = hist[255]; s < n * .03; s += hist[--hi]);
-    for (let i = 0; i < p.length; i += 4) p[i] = p[i+1] = p[i+2] = (p[i] - lo) * 255 / Math.max(1, hi - lo);
-    g.putImageData(d, 0, 0); out.push(c.toDataURL('image/jpeg', 0.85).split(',')[1]);
-  }
-  return out;
+const tiles = (img, max) => { const tall = img.height >= img.width; return [0, .45].map(at => tall ? ink(img, 0, at, 1, .55, max) : ink(img, at, 0, .55, 1, max)); };
+// 사진의 한 부분(0~1)을 잘라 흑백으로 진하게. up: 작은 조각을 몇 배까지 키울지
+function ink(img, x, y, w, h, max, up = 1){
+  w *= img.width; h *= img.height; const k = Math.min(up, max / Math.max(w, h)), c = canvas(w * k, h * k), g = c.getContext('2d');
+  g.imageSmoothingQuality = 'high'; g.drawImage(img, x * img.width, y * img.height, w, h, 0, 0, c.width, c.height);
+  const d = g.getImageData(0, 0, c.width, c.height), p = gray(d.data), n = p.length / 4, hist = new Uint32Array(256);
+  for (let i = 0; i < p.length; i += 4) hist[p[i]]++;
+  let lo = 0, hi = 255; for (let s = hist[0]; s < n * .03; s += hist[++lo]); for (let s = hist[255]; s < n * .03; s += hist[--hi]);
+  for (let i = 0; i < p.length; i += 4) p[i] = p[i+1] = p[i+2] = (p[i] - lo) * 255 / Math.max(1, hi - lo);
+  g.putImageData(d, 0, 0); return c.toDataURL('image/jpeg', 0.85).split(',')[1];
+}
+// 보낼 것이 4MB 안에 들 때까지 조금씩 작게
+const under4MB = make => { for (const k of [1, .75, .55]){ const o = make(k); if (k === .55 || JSON.stringify(o).length < 4e6) return o; } };
+// 가벼운 모델용: 찾은 자리대로 문항마다 크게 잘라요. 같은 단의 폭을 다 쓰고, 다음 문항이 시작하는 곳까지 넣어요
+function cutItems(img, items, size){
+  return items.map(q => { let [a, b, c, d] = q.box; const same = items.filter(z => z !== q && Math.min(z.box[3], d) - Math.max(z.box[1], b) > .5 * Math.min(d - b, z.box[3] - z.box[1])), next = Math.min(...same.map(z => z.box[0]).filter(v => v > a));
+    b = Math.min(b, ...same.map(z => z.box[1])); d = Math.max(d, ...same.map(z => z.box[3])); c = Math.max(c, Number.isFinite(next) ? next : c + 40);
+    const y = Math.max(0, a - 25), x = Math.max(0, b - 25), Y = Math.min(1000, c + 20), X = Math.min(1000, d + 25);
+    return { num: q.num, img: ink(img, x / 1000, y / 1000, (X - x) / 1000, (Y - y) / 1000, size, 3) }; });
 }
 // 누운 사진이 있으면 어느 쪽으로 세울지 AI에게 한 번 물어요. auth: { token } 또는 { jwt }
 async function pages(files, auth){
@@ -96,7 +103,9 @@ async function pages(files, auth){
 }
 // 서버 한도가 4.5MB 라서 합쳐서 4MB 가 넘으면 더 작게
 export async function shrinkAll(files, auth){
-  const list = await pages([...files].slice(0, 4), auth);
+  return pack(await pages([...files].slice(0, 4), auth));
+}
+function pack(list){
   for (const max of [1600, 1100]){ const out = list.flatMap(c => tiles(c, max)); if (max === 1100 || out.join('').length < 4e6) return out; }
 }
 
@@ -134,12 +143,18 @@ export const student = {
       if (hw){ const h = demo.home.hw.list.find(x => x.id === hw); h.pg = results; h.wrong = [2]; h.wself = false; if (h.self) h.status = 'done'; } return { results, unsolved: 0 }; }
     // 4장씩 나눠 보내요 (8장까지). 일부만 실패하면 된 것만 보여 줘요
     const all = [...files].slice(0, 8), parts = []; for (let i = 0; i < all.length; i += 4) parts.push(all.slice(i, i + 4));
-    const send = async part => { const images = await shrinkAll(part, { token: tok });
-      const r = await fetch('/api/photo-grade', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: tok, book, hw: hw || null, images, fix: !!fix }) });
+    const post = async body => { const r = await fetch('/api/photo-grade', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: tok, book, hw: hw || null, fix: !!fix, ...body }) });
       const d = await r.json().catch(() => ({ error: 'server' })); if (!r.ok) throw new Error(d.error || 'server'); return d; };
-    const done = await Promise.allSettled(parts.map(send)), good = done.filter(x => x.status === 'fulfilled').map(x => x.value);
-    if (!good.length) throw done[0].reason;
-    return { results: good.flatMap(d => d.results), unsolved: good.reduce((a, d) => a + (d.unsolved || 0), 0), failed: done.length - good.length, quota: done.some(x => /ai_quota/.test(x.reason?.message)) }; },
+    const join = (done, good = done.filter(x => x.status === 'fulfilled').map(x => x.value)) => { if (!good.length) throw done[0].reason;
+      return { results: good.flatMap(d => d.results), unsolved: good.reduce((a, d) => a + (d.unsolved || 0), 0), failed: done.length - good.length + good.reduce((a, d) => a + (d.failed || 0), 0), quota: done.some(x => /ai_quota/.test(x.reason?.message)) || good.some(d => d.quota) }; };
+    const send = async part => { const list = await pages(part, { token: tok });
+      try { return await post({ images: pack(list) }); } catch (e) { if (!/ai_|^server$/.test(e.message)) throw e; }
+      // 큰 모델의 하루 횟수가 찼으면: 문항마다 잘라서 가벼운 모델로
+      const { photos } = await post(under4MB(k => ({ find: true, images: list.map(c => ink(c, 0, 0, 1, 1, 2400 * k, 3)) }))), seen = new Set();
+      const jobs = photos.flatMap((ps, i) => ps.map((p, n) => ({ ...p, c: list[i], n }))).sort((a, b) => a.n - b.n).filter(p => p.page == null || !seen.has(p.page) && seen.add(p.page));   // 같은 쪽이 두 사진에 걸치면 크게 찍힌 쪽만
+      if (!jobs.length) throw new Error('nothing_read');
+      return join(await Promise.allSettled(jobs.map(p => post(under4MB(k => ({ pages: [{ page: p.page, section: p.section, items: cutItems(p.c, p.items, 1200 * k), grid: [0, .44].flatMap(x => [0, .4].map(y => ink(p.c, x, y, .56, .6, 1600 * k, 3))) }] })))))); };
+    return join(await Promise.allSettled(parts.map(send))); },
   answerUrl(path){ if (DEMO || !path) return ''; return sb.storage.from('answers').getPublicUrl(path).data.publicUrl; },
   async hwAdd(tok, what){ if (DEMO){ demo.home.hw.list.unshift({ id: Date.now(), what, unit: null, items: null, due: null, given: new Date().toISOString().slice(0,10), status: null, wrong: null, self: true, wself: true, byme: true }); return; }
     const { error } = await sb.rpc('student_hw_add', { p_token: tok, p_what: what }); if (error) throw error; },
