@@ -7,10 +7,19 @@ let classes = [], C = null, tab = 'at', D = {};
 
 if (DEMO) { $('lerr').textContent = '아직 데이터베이스가 연결되지 않았어요. config.js 에 Supabase 정보를 넣으면 쓸 수 있어요.'; document.querySelectorAll('#lform button').forEach(b => b.disabled = true); }
 
+// 비밀번호 힌트. 선생님 이메일로 잠가 둬서, 이메일을 맞게 적었을 때만 풀려요
+const HINT = '16OgxEclaE/X0frPXin0B0CLh3LqEcoRYhpkENWSC3d9mql3IyVh+Z+INEF2u+KFQA8=';
+async function hint(){
+  try {
+    const raw = Uint8Array.from(atob(HINT), c => c.charCodeAt(0));
+    const key = await crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', new TextEncoder().encode('teacher-hint:' + $('em').value.trim().toLowerCase())), 'AES-GCM', false, ['decrypt']);
+    return ' 힌트: ' + new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, key, raw.slice(12)));
+  } catch { return ''; }
+}
 $('lform').addEventListener('submit', async e => {
   e.preventDefault(); $('lerr').textContent = '';
   const { error } = await sb.auth.signInWithPassword({ email: $('em').value.trim(), password: $('pw').value });
-  if (error) { $('lerr').textContent = error.code === 'invalid_credentials' ? '이메일이나 비밀번호가 맞지 않아요.' : '지금 로그인 서버에 연결하지 못했어요. 비밀번호 문제는 아니에요. 잠시 뒤 다시 눌러 주세요.'; return; }
+  if (error) { $('lerr').textContent = error.code === 'invalid_credentials' ? '이메일이나 비밀번호가 맞지 않아요.' + await hint() : '지금 로그인 서버에 연결하지 못했어요. 비밀번호 문제는 아니에요. 잠시 뒤 다시 눌러 주세요.'; return; }
   start();
 });
 $('forgot').addEventListener('click', async e => {
