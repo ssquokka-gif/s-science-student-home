@@ -60,7 +60,7 @@ JSON만: {"items":[{"num":1,"hand":"4","marks":[{"n":4,"shape":"체크"},{"n":2,
 const CROPS = '문항 하나씩 크게 자른 사진을 번호를 붙여 보내요. 가장자리에 옆 문항이 조금 보이면 무시해요.';
 const GRID = nums => `책 한 쪽을 크게 자른 조각들이에요. 왼쪽 단 위→아래, 오른쪽 단 위→아래 순서이고 조금씩 겹쳐요. 이 쪽에 있는 문항: ${nums.join(', ')}번. 다른 쪽이 같이 보이면 무시해요.`;
 // 모델이 엉뚱한 글을 보내면 다음 모델로 한 번 더. 1분에 15번 한도라 학생이 몰리면 기다렸다 다시 (서버 한도 300초 안에서)
-const lite = async (parts, models) => { for (const [i, m] of models.entries()) try { return await gemini(parts, 0, [m], models.length > 1 ? 3 : 6); } catch (e) { if (i === models.length - 1 || !String(e.code).startsWith('ai_')) throw e; } };
+const lite = async (parts, models) => { for (const [i, m] of models.entries()) try { return await gemini(parts, 0, [m], models.length > 1 ? 3 : 8); } catch (e) { if (i === models.length - 1 || !String(e.code).startsWith('ai_')) throw e; } };
 const itemsOf = j => (Array.isArray(j) ? j[0]?.items || j : j?.items) || [];
 const plain = v => { const t = circ(v, 300); if (t == null || !t || t === 'null') return null; const n = t.replace(/[\s번]/g, ''); return /^[1-9](,[1-9])*$/.test(n) ? [...new Set(n.split(','))].sort().join(',') : t; };
 // 두 모델(a, b)이 같으면 그 답, 다르면 세 번째(c)와 같은 쪽, 셋 다 다르면 가장 잘 읽는 a
@@ -79,9 +79,9 @@ async function findLite(images, map){
       let j = await boxes(p.nums, [L35, L31]); const miss = p.nums.filter(n => !j.some(x => key(x.num) === key(n)));
       if (miss.length) j = j.concat((await boxes(miss, [L31, L35]).catch(() => [])).filter(x => miss.some(n => key(n) === key(x.num))));   // 빠뜨린 문항만 다른 모델로 한 번 더
       return { ...p, items: j.map(x => ({ ...x, box: x.box || x.box_2d })).map(x => ({ num: String(x.num).slice(0, 20), box: (Array.isArray(x.box?.[0]) ? x.box[0] : x.box || []).map(Number) })).filter(x => x.box.length === 4 && x.box.every(Number.isFinite) && x.box[2] > x.box[0] && x.box[3] > x.box[1]) }; }));
-    // 옆에 조금 걸친 쪽은 폭이 좁아요
-    const ws = out.flatMap(p => p.items.map(x => x.box[3] - x.box[1])).sort((a, b) => a - b), mid = ws[ws.length >> 1] || 0;
-    return out.map(p => ({ ...p, items: p.items.filter(x => x.box[3] - x.box[1] >= mid * .6) })).filter(p => p.items.length); }));
+    // 옆에 조금 걸친 쪽은 폭이 좁아요 (한 쪽 안에서 왼쪽이 잘린 단은 남겨요)
+    const wide = p => { const w = p.items.map(x => x.box[3] - x.box[1]).sort((a, b) => a - b); return w[w.length >> 1] || 0; }, top = Math.max(0, ...out.map(wide));
+    return out.filter(p => p.items.length && wide(p) >= top * .6); }));
 }
 async function readLite(pages){
   return Promise.all(pages.map(async p => { const nums = p.items.map(x => x.num);
