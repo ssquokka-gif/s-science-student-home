@@ -19,18 +19,21 @@ const VISION = (process.env.GEMINI_VISION_MODELS || 'gemini-4-hydrogen,gemini-3.
 // parts: [{text}|{inline_data}] → JSON 객체. 무료 한도 초과면 status 429 오류. model 이 목록이면 앞에서부터 되는 모델로
 async function gemini(parts, maxTokens, model, tries = 2){
   const list = Array.isArray(model) ? model : null, m = list ? list[0] : model || MODEL, rest = list?.slice(1) || [];
+  // 답이 110초 넘게 안 오면 그만 기다려요 (서버 한도 300초 안에 다음 모델까지 해 보려고)
   const g = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
-    method: 'POST', headers: { 'x-goog-api-key': process.env.GEMINI_API_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: 'application/json', ...(list ? { thinkingConfig: { thinkingLevel: m === VISION[0] ? 'medium' : 'high' } } : { temperature: 0 }), ...(maxTokens ? { maxOutputTokens: maxTokens } : {}) } }) });
-  if (!g.ok && rest.length){ const t = await g.text(), busy = g.status === 503 || g.status === 429 && /PerMinute/.test(t) && !/PerDay/.test(t); console.error('gemini', m, g.status, t.slice(0, 200));
-    if (busy && tries > 0){ await new Promise(r => setTimeout(r, Math.min(40, +(t.match(/"retryDelay":\s*"([\d.]+)s/) || [])[1] || 5) * 1000)); return gemini(parts, maxTokens, model, tries - 1); }   // 잠깐 붐비거나 1분 한도면 기다렸다 같은 모델로
-    return gemini(parts, maxTokens, rest); }
+    method: 'POST', headers: { 'x-goog-api-key': process.env.GEMINI_API_KEY, 'Content-Type': 'application/json' }, ...(list ? { signal: AbortSignal.timeout(110000) } : {}),
+    body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: 'application/json', ...(list ? { thinkingConfig: { thinkingLevel: 'medium' } } : { temperature: 0 }), ...(maxTokens ? { maxOutputTokens: maxTokens } : {}) } }) })
+    .catch(e => { if (list) return { ok: false, status: 0, text: async () => e.message }; throw e; });
+  if (!g.ok && list){ const t = await g.text(), busy = g.status === 503 || g.status === 429 && /PerMinute/.test(t) && !/PerDay/.test(t); console.error('gemini', m, g.status, t.slice(0, 200));
+    if (busy && tries > 1){ await new Promise(r => setTimeout(r, Math.min(30, +(t.match(/"retryDelay":\s*"([\d.]+)s/) || [])[1] || 5) * 1000)); return gemini(parts, maxTokens, model, 1); }   // 잠깐 붐비거나 1분 한도면 한 번 기다렸다 같은 모델로
+    if (rest.length) return gemini(parts, maxTokens, rest);
+    throw Object.assign(new Error('ai'), { code: g.status === 429 ? 'ai_quota' : 'ai_failed' }); }
   if (g.status === 404 && m !== MODEL) return gemini(parts, maxTokens);   // 그 모델 이름이 없으면 기본 모델로
   if (g.status === 503 && tries > 0){ await new Promise(r => setTimeout(r, tries === 2 ? 4000 : 12000)); return gemini(parts, maxTokens, model, tries - 1); }   // 구글 서버가 붐빌 때
   if (g.status === 429) throw Object.assign(new Error('ai_quota'), { code: 'ai_quota' });
   if (!g.ok){ console.error('gemini', m, g.status, (await g.text()).slice(0, 300)); throw Object.assign(new Error('ai_failed'), { code: 'ai_failed' }); }
   const txt = ((await g.json()).candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
-  try { const o = JSON.parse(txt.replace(/^\s*```(json)?|```\s*$/g, '').trim()); if (list && o && typeof o === 'object') Object.defineProperty(o, 'model', { value: m }); return o; }
+  try { return JSON.parse(txt.replace(/^\s*```(json)?|```\s*$/g, '').trim()); }
   catch { throw Object.assign(new Error('ai_unreadable'), { code: 'ai_unreadable' }); }
 }
 const img = d => ({ inline_data: { mime_type: 'image/jpeg', data: String(d).replace(/^data:image\/\w+;base64,/, '') } });
