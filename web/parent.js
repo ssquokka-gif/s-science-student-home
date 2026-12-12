@@ -89,14 +89,13 @@ function today(){
       <circle class="arc" id="arc" cx="110" cy="110" r="92" fill="none" stroke="var(--ink)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${C2}" stroke-dashoffset="${C2}" transform="rotate(-90 110 110)" data-c="${C2}" data-v="${sc.rate}"/></svg>
       <div class="n"><b id="bign">0</b><small>숙제 정답률 %</small></div></div>
       <p class="lead">${n}문제 중 <em>${ok}문제</em>를 맞혔어요.</p>
-      <div class="cmp">${r.hw.avg != null ? `<span>반 평균 <b>${r.hw.avg}%</b></span>` : ''}${r.hw.prev != null ? `<span>지난번보다 <b>${sc.rate - r.hw.prev >= 0 ? '+' : ''}${sc.rate - r.hw.prev}%p</b></span>` : ''}</div>
-      <section class="blk rv" style="border-top:0">${tag}<span class="lbl-s">채점한 숙제</span><h2 class="h2" style="margin-top:6px">${esc(r.hw.what)}</h2>
-      ${n <= 60 ? `<div class="dots" role="img" aria-label="${n}문제 중 ${sc.wrong.join(', ')}번 틀림">${Array.from({ length: n }, (_, k) => { const x = sc.wrong.includes(k + 1); return `<div class="dot${x ? ' x' : ''}" style="transition-delay:${k * 30}ms" title="${k + 1}번 ${x ? '틀림' : '맞음'}">${x ? k + 1 : ''}</div>`; }).join('')}</div>
-      <div class="key"><span><i></i>맞음</span><span><i class="x"></i>틀림 (문제 번호)</span></div>` : ''}</section>`;
+      <div class="cmp">${r.hw.avg != null ? `<span>반 평균 <b>${r.hw.avg}%</b></span>` : ''}${r.hw.prev != null ? `<span>지난번보다 <b>${sc.rate - r.hw.prev >= 0 ? '+' : ''}${sc.rate - r.hw.prev}%p</b></span>` : ''}</div>`;
     const bk = r.hw.book || r.hw.what;   // 사진 채점이 없으면 숙제 범위(교재·쪽)를 대신 보여 줘요
     const items = r.hw.detail?.length ? r.hw.detail.map(d => [d.num, d.section || r.hw.unit, [d.book || r.hw.book, d.page ? d.page + '쪽' : ''].filter(Boolean).join(' ')]) : sc.wrong.map(q => [q, r.hw.unit, bk]);
-    if (items.length) h += `<section class="blk rv"><span class="lbl-s">틀린 문제</span><h2 class="h2" style="margin-top:6px">${items.length}문제를 다시 풀어 보면 좋아요</h2>
-      <ul class="wr">${items.slice(0, 12).map(([q, u, w]) => `<li><span class="q">${esc(String(q).replace(/^0+/, ''))}번</span><span class="u">${esc(w || '교재 정보 없음')}<span>${esc(u || '단원 정보 없음')}</span></span></li>`).join('')}</ul>${redoLine()}</section>`;
+    h += `<section class="blk rv" style="border-top:0">${tag}<span class="lbl-s">채점한 숙제</span><h2 class="h2" style="margin-top:6px">${esc(r.hw.what)}</h2>
+      <div class="tally"><div><small>전체</small><b>${n}<small>문제</small></b></div><div><small>맞음</small><b>${ok}</b></div><div class="w"><small>틀림</small><b>${sc.w}</b></div></div>
+      ${items.length ? `<p class="lbl-s" style="margin-top:24px">틀린 문제 · 다시 풀어 보면 좋아요</p>
+      <ul class="wr">${items.slice(0, 12).map(([q, u, w]) => `<li><span class="q">${esc(String(q).replace(/^0+/, ''))}번</span><span class="u">${esc(w || '교재 정보 없음')}<span>${esc(u || '단원 정보 없음')}</span></span></li>`).join('')}</ul>${redoLine()}` : '<p class="redo ok" style="margin-top:18px"><i></i>모두 맞았어요</p>'}</section>`;
   } else if (r.hw){
     h += `<section class="blk rv" style="border-top:0">${tag}<h1 class="h">${r.hw.status === 'none' ? '지난 숙제를 못 해 왔어요' : r.hw.status === 'part' ? '지난 숙제를 조금 해 왔어요' : '지난 숙제를 해 왔어요'}</h1><p class="sub">${esc(r.hw.what)}</p></section>`;
   } else h += `<section class="blk rv" style="border-top:0">${tag}<h1 class="h">오늘 수업 리포트</h1></section>`;
