@@ -84,8 +84,9 @@ function ink(img, x, y, w, h, max, up = 1){
 const under4MB = make => { for (const k of [1, .75, .55]){ const o = make(k); if (k === .55 || JSON.stringify(o).length < 4e6) return o; } };
 // 가벼운 모델용: 찾은 자리대로 문항마다 크게 잘라요. 같은 단의 폭을 다 쓰고, 다음 문항이 시작하는 곳까지 넣어요
 function cutItems(img, items, size){
+  const tall = Math.max(220, ...items.map(z => z.box[2] - z.box[0]));
   return items.map(q => { let [a, b, c, d] = q.box; const same = items.filter(z => z !== q && Math.min(z.box[3], d) - Math.max(z.box[1], b) > .5 * Math.min(d - b, z.box[3] - z.box[1])), next = Math.min(...same.map(z => z.box[0]).filter(v => v > a));
-    b = Math.min(b, ...same.map(z => z.box[1])); d = Math.max(d, ...same.map(z => z.box[3])); c = Math.max(c, Number.isFinite(next) ? next : c + 40);
+    b = Math.min(b, ...same.map(z => z.box[1])); d = Math.max(d, ...same.map(z => z.box[3])); c = Number.isFinite(next) ? Math.max(c, next) : Math.max(c + 40, a + tall);   // 단의 마지막 문항은 첫 줄만 잡혀도 다른 문항만큼 길게
     const y = Math.max(0, a - 25), x = Math.max(0, b - 25), Y = Math.min(1000, c + 20), X = Math.min(1000, d + 25);
     return { num: q.num, img: ink(img, x / 1000, y / 1000, (X - x) / 1000, (Y - y) / 1000, size, 3) }; });
 }
@@ -151,9 +152,9 @@ export const student = {
       try { return await post({ images: pack(list) }); } catch (e) { if (!/ai_|^server$/.test(e.message)) throw e; }
       // 큰 모델의 하루 횟수가 찼으면: 문항마다 잘라서 가벼운 모델로
       const { photos } = await post(under4MB(k => ({ find: true, images: list.map(c => ink(c, 0, 0, 1, 1, 2400 * k, 3)) }))), seen = new Set();
-      const jobs = photos.flatMap((ps, i) => ps.map((p, n) => ({ ...p, c: list[i], n }))).sort((a, b) => a.n - b.n).filter(p => p.page == null || !seen.has(p.page) && seen.add(p.page));   // 같은 쪽이 두 사진에 걸치면 크게 찍힌 쪽만
+      const jobs = photos.flatMap((ps, i) => ps.map((p, n) => ({ ...p, c: list[i], n }))).sort((a, b) => a.n - b.n).map(p => ({ ...p, keep: p.items.filter(x => { const k = p.page + '|' + x.num; return p.page == null || !seen.has(k) && seen.add(k); }) })).filter(p => p.keep.length);   // 같은 문항이 두 사진에 걸치면 크게 찍힌 쪽만
       if (!jobs.length) throw new Error('nothing_read');
-      return join(await Promise.allSettled(jobs.map(p => post(under4MB(k => ({ pages: [{ page: p.page, section: p.section, items: cutItems(p.c, p.items, 1200 * k), grid: [0, .44].flatMap(x => [0, .4].map(y => ink(p.c, x, y, .56, .6, 1600 * k, 3))) }] })))))); };
+      return join(await Promise.allSettled(jobs.map(p => post(under4MB(k => ({ pages: [{ page: p.page, section: p.section, items: cutItems(p.c, p.items, 1200 * k).filter((_, i) => p.keep.includes(p.items[i])), grid: [0, .44].flatMap(x => [0, .4].map(y => ink(p.c, x, y, .56, .6, 1600 * k, 3))) }] })))))); };
     return join(await Promise.allSettled(parts.map(send))); },
   answerUrl(path){ if (DEMO || !path) return ''; return sb.storage.from('answers').getPublicUrl(path).data.publicUrl; },
   async hwAdd(tok, what){ if (DEMO){ demo.home.hw.list.unshift({ id: Date.now(), what, unit: null, items: null, due: null, given: new Date().toISOString().slice(0,10), status: null, wrong: null, self: true, wself: true, byme: true }); return; }
