@@ -68,13 +68,16 @@ const pick = (a, b, c) => { const same = (x, y) => x != null && y != null && x.r
 
 async function findLite(images, map){
   const on = p => map.find(x => { const [a, b] = String(x.p).split('~').map(Number); return p >= a && p <= (b || a); });
-  const w = await lite([{ text: WHICH(images.length, map) }, ...images.flatMap((d, i) => [{ text: `사진 ${i + 1}` }, img(d)])], [L31, L35]);
+  const shots = w => { w = Array.isArray(w) ? w.flatMap(x => x?.photos || [x]) : w?.photos || []; return images.map((_, i) => (w.find(x => parseInt(String(x?.photo).replace(/\D/g, ''), 10) === i + 1) || w[i])?.pages || []); };   // 답 모양이 조금씩 달라요
+  const which = m => lite([{ text: WHICH(images.length, map) }, ...images.flatMap((d, i) => [{ text: `사진 ${i + 1}` }, img(d)])], m).then(w => { const s = shots(w); if (!s.some(p => p.length)) console.error('which_empty', JSON.stringify(w).slice(0, 400)); return s; });
+  let seen = await which([L31, L35]); if (!seen.every(p => p.length)){ const more = await which([L35, L31]); seen = seen.map((p, i) => p.length ? p : more[i]); }
   const photos = images.map((_, i) => { const m = new Map();
-    for (const p of (w.photos || []).find(x => +x.photo === i + 1)?.pages || []){ const nums = (p.nums || []).map(n => String(n).slice(0, 20)); if (!nums.length) continue;
+    for (const p of seen[i]){ const nums = [].concat(p?.nums || []).map(n => String(n).slice(0, 20)); if (!nums.length) continue;
       const page = map.length ? fitPage(+p.page || null, nums, map) : +p.seen || null, o = m.get(page) || { page, section: p.title ? String(p.title) : null, nums: [] }; o.nums.push(...nums.filter(n => !o.nums.includes(n))); m.set(page, o); }
     return [...m.values()].map(o => { const x = o.page != null && map.filter(y => on(o.page) && String(y.p) === String(on(o.page).p)).flatMap(y => y.n); return { ...o, nums: x?.length && !String(on(o.page).p).includes('~') ? [...new Set(x)] : o.nums }; }); });
   return Promise.all(photos.map(async (ps, i) => { const out = await Promise.all(ps.map(async p => { const j = await lite([{ text: BOX(p.page, p.nums) }, photo(images[i])], [L35, L31]);
-      return { ...p, items: itemsOf(j).map(x => ({ num: String(x.num).slice(0, 20), box: (Array.isArray(x.box?.[0]) ? x.box[0] : x.box || []).map(Number) })).filter(x => x.box.length === 4 && x.box.every(Number.isFinite) && x.box[2] > x.box[0] && x.box[3] > x.box[1]) }; }));
+      if (!itemsOf(j).length) console.error('box_empty', JSON.stringify(j).slice(0, 400));
+      return { ...p, items: itemsOf(j).map(x => ({ ...x, box: x.box || x.box_2d })).map(x => ({ num: String(x.num).slice(0, 20), box: (Array.isArray(x.box?.[0]) ? x.box[0] : x.box || []).map(Number) })).filter(x => x.box.length === 4 && x.box.every(Number.isFinite) && x.box[2] > x.box[0] && x.box[3] > x.box[1]) }; }));
     // 옆에 조금 걸친 쪽은 폭이 좁아요
     const ws = out.flatMap(p => p.items.map(x => x.box[3] - x.box[1])).sort((a, b) => a - b), mid = ws[ws.length >> 1] || 0;
     return out.map(p => ({ ...p, items: p.items.filter(x => x.box[3] - x.box[1] >= mid * .6) })).filter(p => p.items.length); }));
