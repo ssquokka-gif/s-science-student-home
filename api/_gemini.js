@@ -21,8 +21,10 @@ async function gemini(parts, maxTokens, model, tries = 2){
   const list = Array.isArray(model) ? model : null, m = list ? list[0] : model || MODEL, rest = list?.slice(1) || [];
   const g = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
     method: 'POST', headers: { 'x-goog-api-key': process.env.GEMINI_API_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: 'application/json', ...(list ? { thinkingConfig: { thinkingLevel: 'medium' } } : { temperature: 0 }), ...(maxTokens ? { maxOutputTokens: maxTokens } : {}) } }) });
-  if (!g.ok && rest.length){ console.error('gemini', m, g.status, (await g.text()).slice(0, 200)); return gemini(parts, maxTokens, rest); }
+    body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: 'application/json', ...(list ? { thinkingConfig: { thinkingLevel: m === VISION[0] ? 'medium' : 'high' } } : { temperature: 0 }), ...(maxTokens ? { maxOutputTokens: maxTokens } : {}) } }) });
+  if (!g.ok && rest.length){ const t = await g.text(), busy = g.status === 503 || g.status === 429 && /PerMinute/.test(t) && !/PerDay/.test(t); console.error('gemini', m, g.status, t.slice(0, 200));
+    if (busy && tries > 0){ await new Promise(r => setTimeout(r, Math.min(40, +(t.match(/"retryDelay":\s*"([\d.]+)s/) || [])[1] || 5) * 1000)); return gemini(parts, maxTokens, model, tries - 1); }   // 잠깐 붐비거나 1분 한도면 기다렸다 같은 모델로
+    return gemini(parts, maxTokens, rest); }
   if (g.status === 404 && m !== MODEL) return gemini(parts, maxTokens);   // 그 모델 이름이 없으면 기본 모델로
   if (g.status === 503 && tries > 0){ await new Promise(r => setTimeout(r, tries === 2 ? 4000 : 12000)); return gemini(parts, maxTokens, model, tries - 1); }   // 구글 서버가 붐빌 때
   if (g.status === 429) throw Object.assign(new Error('ai_quota'), { code: 'ai_quota' });

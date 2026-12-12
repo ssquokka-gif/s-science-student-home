@@ -39,6 +39,16 @@ function fitPage(page, nums, map){
   return c.length === 1 || page != null && Math.abs(at(c[0]) - page) < Math.abs(at(c[1]) - page) ? at(c[0]) : page;
 }
 
+// 객관식 답은 다른 모델 하나 이상이 똑같이 읽었을 때만 믿어요
+function vote(all, others){
+  const n = v => String(v ?? '').replace(/[\s,]/g, '');
+  for (const [k, x] of all) if (/^[1-9ㄱ-ㅎ]+$/.test(n(x.mine)) || x.mine == null){
+    const v = others.map(o => n(o.get(k)?.mine)).filter(Boolean), two = v.length > 1 && v[0] === v[1] ? others.find(o => o.get(k)?.mine != null).get(k).mine : null;
+    if (x.mine == null || !v.includes(n(x.mine))) x.mine = two;
+  }
+  for (const o of others) for (const [k, x] of o) if (!all.has(k)) all.set(k, { ...x, mine: others.filter(p => n(p.get(k)?.mine) && n(p.get(k).mine) === n(x.mine)).length > 1 ? x.mine : null });
+}
+
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
   if (!process.env.GEMINI_API_KEY) return res.status(503).json({ error: 'no_ai_key' });
@@ -55,12 +65,23 @@ module.exports = async (req, res) => {
     const look = async models => { const r = await gemini([{ text: READ(images.length, map) }, ...pics], 0, models), model = r.model, pages = (Array.isArray(r) ? r.flatMap(x => x?.pages || (x?.items ? [x] : [])) : r.pages) || []; return { pages, model }; };
     let read = await look(VISION);
     if (!read.pages.some(p => p?.items?.length)) read = await look(VISION.slice(VISION.indexOf(read.model) + 1).concat(VISION[0]));
-    if (hw && map.length && map.length <= 40) for (const p of read.pages || []) p.page = fitPage(p.page == null ? null : +p.page || null, (p.items || []).filter(it => it && it.num != null).map(it => it.num), map);
-    // 쪽 번호가 안 찍힌 쪽은 단원 제목으로 정답표에서 찾아요 (12_find_page.sql, 못 찾으면 예전처럼)
-    const found = new Map();
-    for (const p of read.pages || []) if (p.page == null && p.section) found.set(p, await rpc('student_find_pages', { p_token: token, p_book: +book, p_section: String(p.section), p_nums: (p.items || []).filter(it => it && it.num != null).map(it => String(it.num).slice(0, 20)) }).catch(e => { console.error('find_pages', e.message); return {}; }));
-    const all = new Map();   // 나눈 사진에서 두 번 읽힌 문항은 답이 있는 쪽 하나만
-    for (const p of read.pages || []) for (const it of p.items || []) if (it && it.num != null){ const x = { page: p.page ?? found.get(p)?.[String(it.num).slice(0, 20)] ?? null, section: p.section ?? null, num: String(it.num).slice(0, 20), mine: circ(it.mine, 300) }, k = [x.page ?? x.section, x.num.replace(/^0+/, '')].join('|'); if (all.get(k)?.mine == null) all.set(k, x); }
+    // 읽은 것 → 쪽을 바로잡고 { '쪽|번호': 문항 } 으로
+    const collect = async pages => {
+      pages = pages.filter(Boolean); const numsOf = p => (p.items || []).filter(it => it && it.num != null).map(it => String(it.num).slice(0, 20));
+      if (hw && map.length && map.length <= 40) for (const p of pages) p.page = fitPage(+p.page || null, numsOf(p), map);
+      // 쪽 번호가 안 찍힌 쪽은 단원 제목으로 정답표에서 찾아요 (12_find_page.sql, 못 찾으면 예전처럼)
+      const found = new Map();
+      for (const p of pages) if (p.page == null && p.section) found.set(p, await rpc('student_find_pages', { p_token: token, p_book: +book, p_section: String(p.section), p_nums: numsOf(p) }).catch(e => { console.error('find_pages', e.message); return {}; }));
+      const all = new Map();   // 나눈 사진에서 두 번 읽힌 문항은 답이 있는 쪽 하나만
+      for (const p of pages) for (const it of p.items || []) if (it && it.num != null){ const x = { page: p.page ?? found.get(p)?.[String(it.num).slice(0, 20)] ?? null, section: p.section ?? null, num: String(it.num).slice(0, 20), mine: circ(it.mine, 300) }, k = [x.page ?? x.section, key(x.num)].join('|'); if (all.get(k)?.mine == null) all.set(k, x); }
+      return all;
+    };
+    const all = await collect(read.pages);
+    // 가장 잘 읽는 모델의 하루 한도가 차면, 예비 모델 셋이 읽어서 둘 이상 같은 객관식 답만 채점하고 나머지는 '?'로 남겨요
+    if (read.model !== VISION[0]){
+      const at = VISION.indexOf(read.model), more = await Promise.all([VISION.slice(at + 1), [...VISION.slice(-2)].filter(m => m !== read.model)].filter(l => l.length).map(l => look(l).then(r => collect(r.pages)).catch(() => null)));
+      vote(all, more.filter(Boolean));
+    }
     const items = [...all.values()];
     if (!items.length) return res.status(422).json({ error: 'nothing_read' });
     const args = { p_token: token, p_book: +book, p_hw: hw ? +hw : null };
@@ -91,4 +112,4 @@ module.exports = async (req, res) => {
     console.error(e); return res.status(500).json({ error: 'server' });
   }
 };
-module.exports.fitPage = fitPage;
+module.exports.fitPage = fitPage; module.exports.vote = vote;
