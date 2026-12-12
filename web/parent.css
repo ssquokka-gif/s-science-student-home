@@ -222,3 +222,75 @@ nav div{background:var(--sky)}
 .tally b small{display:inline;font-family:var(--sans);font-size:14px;font-weight:600;letter-spacing:0;color:var(--muted);margin-left:2px}
 .tally .w b{color:var(--acc-t)}
 .wr .fx{font-size:12px;font-weight:700;color:var(--ink);border:1px solid var(--ink);border-radius:999px;padding:3px 9px;white-space:nowrap}
+
+/* ===== 시안 B 청록 기록지 (Polpharma Biologics #005453 #C6ECEB) — 위의 A를 덮어써요 ===== */
+:root{--paper:#fff;--ink:#0f2a2a;--muted:#4d6463;--line:#d8e6e5;--sky:#eef5f5;--ice:#C6ECEB;
+ --teal:#005453;--mint:#C6ECEB;--blue:#005453;--deep:#005453;--acc:#c2410c;--acc-t:#c2410c;--gold:#9fb8b7;--yel:#e0a526;--ok:#005453;
+ --serif:var(--sans);--letter:var(--sans)}
+body{background:#e4eeed}
+header{background:var(--teal);color:#fff;padding:20px 20px 14px}
+header img{background:#fff;border-radius:8px;padding:3px}
+header .who span,header time{color:#C6ECEB}
+nav{background:var(--teal);padding:4px 20px 14px}
+nav div{background:rgba(255,255,255,.12)}
+nav a{color:#d9efee}
+nav a[aria-current=page]{background:#fff;color:var(--teal)}
+#pushbox{background:var(--teal);padding-bottom:1px}
+.push{background:rgba(255,255,255,.12);color:#fff;margin:0 20px 12px}
+.push p,.push ol{color:#d9efee}
+.push .btn{background:#fff;color:var(--teal)}
+.on-push{color:#C6ECEB;padding-bottom:12px}.on-push i{background:#C6ECEB}
+header .who b,.h,.h2,.wr .q,.cal b,.stat b,.glance b,.exam .dd b,.exam .dd strong,.nl.big,.tally b{font-family:var(--sans);font-weight:900}
+.h2{font-size:19px}
+.lbl-s{color:var(--teal);letter-spacing:.04em;font-size:13px}
+/* 도착: 청록 띠 아래쪽 */
+.arr{margin:0;padding:4px 20px 22px;background:var(--teal);color:#fff;border:0;grid-template-columns:minmax(0,1fr) auto}
+.arr>div{display:flex;flex-direction:column}
+.arr b{color:#fff;font-size:15px}
+.arr span{color:#C6ECEB}
+.arr .tm{font-size:26px;color:#fff;letter-spacing:-.02em}
+.arr.wait{background:var(--teal);color:#fff}
+.arr.wait .ic{display:none}
+/* 숙제 결과 숫자 칸 */
+.khd{padding:22px 20px 0;display:grid;gap:2px}
+.khd b{font-size:18px;letter-spacing:-.02em}
+.kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:14px 0 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.kpi>div{padding:16px 6px 14px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}
+.kpi>div+div{border-left:1px solid var(--line)}
+.kpi b{font-size:clamp(34px,10vw,42px);font-weight:900;letter-spacing:-.04em;line-height:1;color:var(--teal);font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi b small{font-size:.42em;font-weight:700;letter-spacing:0;margin-left:2px;color:var(--teal);opacity:.75}
+.kpi b.dn{color:var(--acc-t)}.kpi b.dn small{color:var(--acc-t)}
+.kpi>div>span{font-size:13px;color:var(--muted)}
+.vs{display:grid;gap:10px;padding:18px 20px 4px}
+.vs .bar{display:grid;grid-template-columns:4.2em minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:14px}
+.vs .t{height:12px;background:var(--sky);border-radius:6px;overflow:hidden}
+.vs .f{display:block;height:100%;width:0;border-radius:6px;background:var(--teal);transition:width 1.2s cubic-bezier(.16,1,.3,1)}
+.vs .avg .f{background:#9fb8b7}
+.vs .bar b{text-align:right;font-variant-numeric:tabular-nums}
+.vs .avg{color:var(--muted)}
+/* 틀린 문제: 표처럼 */
+.wrs{padding-top:22px}
+.wr li{border-bottom:1px solid var(--line)}
+.wr li:first-child{border-top:1px solid var(--line)}
+.wr .q{font-size:22px;color:var(--acc-t)}
+.wr .fx{color:var(--teal);border-color:var(--teal);background:var(--mint)}
+.redo,.redo.ok{color:var(--teal)}
+/* 오늘 배운 내용: 민트 상자 */
+.quote{background:var(--mint);color:var(--ink);margin:8px 20px 0;border-radius:16px;padding:20px 18px}
+.quote .lbl{color:var(--teal);letter-spacing:.02em;font-size:15px;font-weight:800;margin-bottom:8px}
+.quote .pg{color:var(--teal);font-size:13px;border-bottom:1px solid rgba(0,84,83,.18)}
+.quote li{font-size:15px;line-height:1.7}
+.quote li::before{background:var(--teal)}
+.exam .rg,.nl{border-top:1px solid var(--line)}
+.exam .rg span,.nl span{color:var(--teal);letter-spacing:.04em}
+.exam .dd b{color:var(--teal)}
+.glance{border-top:1px solid var(--teal)}
+.glance .bar{background:var(--sky)}.glance .bar i{background:var(--teal)}
+.cal{border:1.5px solid var(--teal);border-radius:12px}
+.cal small{color:var(--teal)}
+.chart{background:var(--sky)}
+.stat b,.ub .v{color:var(--teal)}
+.ub .f,.att i,.legend i{background:var(--teal)}
+.btn{background:var(--teal);color:#fff}
+.note-s{color:var(--muted)}
+.att .late i,.legend i.l{background:#e0a526}
