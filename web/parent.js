@@ -156,35 +156,138 @@ function chart(){
   ro?.disconnect(); ro = new ResizeObserver(draw); ro.observe(svg);
 }
 
-// ---------- 휴대폰 알림 켜기 ----------
-const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+// ---------- 휴대폰 알림 켜기: 휴대폰·브라우저마다 다음에 누를 곳 하나만 크게 짚어 줘요 ----------
+const UA = navigator.userAgent;
+const isIOS = /iP(hone|ad|od)/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isPad = /iPad/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isAndroid = /Android/i.test(UA);
+const isKakao = /KAKAOTALK/i.test(UA);
+const inApp = isKakao || /NAVER\(inapp|Instagram|FBAN|FBAV|FB_IAB|Line\/|DaumApps|BAND\/|everytimeApp|Whale\/.*inapp|; wv\)/i.test(UA);
+const iosSafari = isIOS && !inApp && /Safari/.test(UA) && !/CriOS|FxiOS|EdgiOS|OPiOS|Whale|YaBrowser|DuckDuckGo/i.test(UA);
+const safariVer = +(UA.match(/Version\/(\d+)/) || [])[1] || 0;          // iOS 26 사파리는 OS 번호를 18로 적어서 Version/ 으로 봐요
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const here = () => location.href.split('#')[0];
+const SV = {
+  share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>',
+  dots: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18" cy="12" r="1.8"/></svg>',
+  add: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>',
+  bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',
+  out: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
+  hand: '<svg viewBox="0 0 24 24" fill="#fff" stroke="#1d1d1f" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V10a2 2 0 0 0-4 0M14 10V9a2 2 0 0 0-4 0v1M10 9.5V4a2 2 0 0 0-4 0v10"/><path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>',
+  ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+};
 async function pushState(){
-  if (!('serviceWorker' in navigator)) return 'none';
-  if (!('PushManager' in window)) return isIOS && !standalone ? 'ios-add' : 'none';
+  if (isKakao) return 'kakao';
+  if (inApp) return 'inapp';
+  if (isIOS && !standalone) return iosSafari ? 'ios-add' : 'ios-other';
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) return isIOS ? 'ios-old' : 'none';
   if (Notification.permission === 'denied') return 'denied';
   const reg = await navigator.serviceWorker.register('/sw.js'); const sub = await reg.pushManager.getSubscription();
   return sub ? 'on' : 'off';
 }
 async function turnOn(){
-  const b = $('#pushgo'); b.disabled = true; b.textContent = '켜는 중';
+  const b = $('#pushgo'); if (b){ b.disabled = true; b.querySelector('span').textContent = '켜는 중…'; }
   try {
     if (await Notification.requestPermission() !== 'granted') throw new Error('denied');
     const reg = await navigator.serviceWorker.register('/sw.js'); await navigator.serviceWorker.ready;
     const { key } = await fetch('/api/push?a=key').then(r => r.json());
     const raw = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((key.length + 3) % 4)), c => c.charCodeAt(0));
     const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw });
-    if (!R.sample){ const { error } = await sb.rpc('parent_subscribe', { p_key: K, p_sub: sub.toJSON() }); if (error) throw error; }
-    renderPush('on');
-  } catch (e) { console.error(e); renderPush(Notification.permission === 'denied' ? 'denied' : 'off', true); }
+    if (!R?.sample){ const { error } = await sb.rpc('parent_subscribe', { p_key: K, p_sub: sub.toJSON() }); if (error) throw error; }
+    reg.showNotification('알림이 켜졌어요', { body: `${R?.me?.name || '아이'} 학생이 학원에 도착하면 이렇게 알려 드려요.`, icon: '/img/icon-192.png', tag: 'hello' }).catch(() => {});
+    renderPush('on'); sheet('done');
+  } catch (e) { console.error(e); const st = Notification.permission === 'denied' ? 'denied' : 'off'; renderPush(st, true); sheet(st, true); }
 }
+async function copyLink(btn){
+  try { await navigator.clipboard.writeText(here()); } catch { const t = document.createElement('textarea'); t.value = here(); document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); }
+  btn.querySelector('span').textContent = '복사했어요';
+}
+const outUrl = () => isAndroid ? `intent://${location.host}${location.pathname}${location.search}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(here())};end` : `x-safari-${here()}`;
+const step = (n, html, ic) => `<li><span class="sn">${n}</span><p>${html}</p>${ic ? `<i class="key-ic" aria-hidden="true">${ic}</i>` : ''}</li>`;
+// 아이폰 사파리 따라 하기 그림: 손가락이 실제 버튼 자리를 차례로 톡톡 눌러요
+const PH = { url: '<span class="ph-url">s-science…</span>' };
+function phone(new26){
+  const page = '<div class="ph-page"><i></i><i></i><i class="s"></i><i></i><i class="s"></i></div>';
+  const bar26 = `<div class="ph-bar"><span class="ph-k">‹</span>${PH.url}<span class="ph-k" data-t="1">${SV.dots}</span></div>`;
+  const bar18 = `<div class="ph-bar b18"><span class="ph-k">‹</span><span class="ph-k">›</span><span class="ph-k" data-t="1">${SV.share}</span><span class="ph-k">□</span><span class="ph-k">⧉</span></div>`;
+  const sc = [];
+  sc.push({ cap: new26 ? '<b>···</b> 누르기' : '<b>공유</b> 누르기', h: page + (new26 ? bar26 : bar18) });
+  if (new26) sc.push({ cap: '<b>공유</b> 누르기', h: page + `<div class="ph-menu"><span data-t="1">${SV.share}공유</span><span>☆ 책갈피 추가</span><span>⧉ 탭 그룹</span></div>` + bar26 });
+  sc.push({ cap: '<b>홈 화면에 추가</b> 누르기', h: page + `<div class="ph-sheet"><div class="ph-apps"><i></i><i></i><i></i><i></i></div><span>복사</span><span>읽기 목록에 추가</span><span data-t="1">홈 화면에 추가 ${SV.add}</span></div>` });
+  sc.push({ cap: '<b>추가</b> 누르기', h: `<div class="ph-add"><div class="ph-top"><span>취소</span><b>홈 화면에 추가</b><span class="blue" data-t="1">추가</span></div><div class="ph-prev"><img src="/img/icon-192.png" alt=""><span>S과학 리포트</span></div></div>` });
+  sc.push({ cap: '홈 화면에서 <b>이 그림</b> 누르기', h: `<div class="ph-home">${'<i></i>'.repeat(10)}<span class="ph-app" data-t="1"><img src="/img/icon-192.png" alt=""><small>S과학 리포트</small></span>${'<i></i>'.repeat(5)}</div>` });
+  phone.sc = sc;
+  return `<div class="ph" id="ph" aria-hidden="true"><div class="ph-scr" id="phs"></div><i class="pg-finger" id="phf">${SV.hand}</i></div>`;
+}
+let phT = [];
+function playPhone(){
+  const sc = phone.sc, box = $('#phs'), f = $('#phf'), cap = $('#pgcap'), dots = $('#pgdots'); if (!box) return;
+  dots.innerHTML = sc.map((_, i) => `<i data-i="${i}"></i>`).join('');
+  let i = 0; phT.forEach(clearTimeout);
+  const show = () => {
+    if (!document.body.contains(box) || $('#pgs').hidden) return;
+    box.innerHTML = sc[i].h; cap.innerHTML = `<span class="sn">${i + 1}</span>${sc[i].cap}`;
+    dots.querySelectorAll('i').forEach((d, j) => d.classList.toggle('on', j === i));
+    const t = box.querySelector('[data-t]'), pr = $('#ph').getBoundingClientRect(), r = t.getBoundingClientRect();
+    f.className = 'pg-finger'; f.style.left = (pr.width / 2) + 'px'; f.style.top = (pr.height + 10) + 'px';
+    requestAnimationFrame(() => requestAnimationFrame(() => { f.classList.add('go'); f.style.left = (r.left - pr.left + r.width / 2 - 6) + 'px'; f.style.top = (r.top - pr.top + r.height / 2 - 4) + 'px'; }));
+    phT[0] = setTimeout(() => { f.classList.add('tap'); t.classList.add('hit'); }, 1000);
+    phT[1] = setTimeout(() => { i = (i + 1) % sc.length; show(); }, 2600);
+  };
+  show();
+}
+// 화면 아래쪽 판(바텀 시트): 지금 해야 할 한 가지
+function sheet(st, failed){
+  let el = $('#pgs'); if (!el){ el = document.createElement('div'); el.id = 'pgs'; el.className = 'pgs'; document.body.append(el); }
+  let body = '', arrow = '';
+  const later = '<button class="pg-later" type="button" data-x>나중에 할게요</button>';
+  if (st === 'kakao' || st === 'inapp'){
+    body = `<b class="pg-t">${isIOS ? '사파리' : '크롬'}에서 열어 주세요</b><p class="pg-s">카카오톡 안에서는 알림을 켤 수 없어요.</p>
+      <div class="pg-tapwrap"><button class="pg-go xl" type="button" id="pgout">${SV.out}<span>${isIOS ? '사파리로 열기' : '크롬으로 열기'}</span></button><i class="pg-finger on-btn" aria-hidden="true">${SV.hand}</i></div>
+      <p class="pg-tip">안 열리면 오른쪽 ${isIOS ? '아래' : '위'} <i class="key-ic sm">${SV.dots}</i> 를 누르고 '다른 브라우저로 열기'를 눌러 주세요.</p>${later}`;
+    if (st === 'inapp') body = body.replace('카카오톡 안에서는', '이 앱 안에서는');
+  } else if (st === 'ios-other'){
+    body = `<b class="pg-t">알림은 사파리에서 켤 수 있어요</b><p class="pg-s">주소를 복사해서 사파리 주소창에 붙여 넣어 주세요.</p>
+      <button class="pg-go" type="button" id="pgcopy">${SV.share}<span>주소 복사하기</span></button>${later}`;
+  } else if (st === 'ios-add'){
+    const new26 = safariVer >= 26 && !isPad;
+    arrow = isPad ? '' : `<div class="pg-arrow ${new26 ? 'r' : 'c'}" aria-hidden="true"><svg viewBox="0 0 40 56" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4v44"/><path d="M6 34l14 16 14-16"/></svg></div>`;
+    body = `<b class="pg-t">따라 눌러 주세요</b>${phone(new26)}<p class="pg-cap" id="pgcap" aria-live="polite"></p><div class="pg-dots" id="pgdots"></div>${later}`;
+  } else if (st === 'ios-old'){
+    body = `<b class="pg-t">아이폰을 업데이트하면 알림을 받을 수 있어요</b><p class="pg-s">설정 → 일반 → 소프트웨어 업데이트에서 최신으로 바꾼 뒤 이 아이콘을 다시 열어 주세요.</p>${later}`;
+  } else if (st === 'off'){
+    body = `<div class="pg-bell" aria-hidden="true">${SV.bell}</div><b class="pg-t">${standalone ? '' : ''}이 버튼만 누르면 끝!</b>
+      <p class="pg-s">${failed ? '알림을 켜지 못했어요. 한 번 더 눌러 주세요.' : `${R?.me?.name || '아이'} 학생이 학원에 도착하면 시각을 바로 알려 드려요. 무료예요.`}</p>
+      <div class="pg-tapwrap"><button class="pg-go xl" type="button" id="pushgo">${SV.bell}<span>알림 받기</span></button><i class="pg-finger on-btn" aria-hidden="true">${SV.hand}</i></div>
+      <div class="pg-allow" aria-hidden="true"><span>알림을 보내도 될까요?</span><div><em>허용 안 함</em><em class="tg">허용</em></div><i class="pg-finger on-allow">${SV.hand}</i></div><p class="pg-cap">그다음 <b>허용</b> 누르기</p>${later}`;
+  } else if (st === 'denied'){
+    body = `<b class="pg-t">알림이 막혀 있어요</b><p class="pg-s">${isIOS ? '설정 → 알림 → S과학 리포트 → 알림 허용을 켜 주세요.' : '주소창 왼쪽 자물쇠(또는 ⋮ → 설정) → 알림 → 허용으로 바꿔 주세요.'}</p>${later.replace('나중에 할게요', '닫기')}`;
+  } else if (st === 'done'){
+    body = `<div class="pg-bell ok" aria-hidden="true">${SV.ok}</div><b class="pg-t">알림이 켜졌어요</b><p class="pg-s">이제 학원에 도착하면 이 휴대폰으로 알려 드려요.</p>
+      <button class="pg-go" type="button" data-x><span>확인</span></button>`;
+  } else { el.hidden = true; return; }
+  el.innerHTML = `<div class="pg-dim" data-x></div><section class="pg-card" role="dialog" aria-modal="true" aria-labelledby="pgt">${body}</section>${arrow}`;
+  el.querySelector('.pg-t').id = 'pgt'; el.hidden = false; document.body.classList.add('pg-open');
+  el.querySelectorAll('[data-x]').forEach(x => x.addEventListener('click', () => { el.hidden = true; document.body.classList.remove('pg-open'); sessionStorage.setItem('pg-x', '1'); }));
+  $('#pgout')?.addEventListener('click', () => { location.href = isKakao ? `kakaotalk://web/openExternal?url=${encodeURIComponent(here())}` : outUrl(); });
+  $('#pgcopy')?.addEventListener('click', e => copyLink(e.currentTarget));
+  $('#pushgo')?.addEventListener('click', turnOn);
+  playPhone();
+}
+// 화면 위쪽 한 줄: 판을 닫아도 다시 열 수 있게
 function renderPush(st, failed){
   const box = $('#pushbox');
   if (st === 'on'){ box.innerHTML = '<p class="on-push"><i></i>이 휴대폰으로 알림을 받고 있어요</p>'; return; }
-  if (st === 'ios-add'){ box.innerHTML = `<div class="push"><b>도착 알림을 휴대폰으로 받으려면</b><ol><li>아래쪽 공유 버튼(네모에 위 화살표)을 눌러요.</li><li>'홈 화면에 추가'를 눌러요.</li><li>홈 화면에 생긴 'S과학 리포트'로 열고 '알림 받기'를 눌러요.</li></ol></div>`; return; }
-  if (st === 'denied'){ box.innerHTML = `<div class="push"><b>알림이 꺼져 있어요</b><p>휴대폰 설정에서 이 사이트(또는 S과학 리포트)의 알림을 허용하면 도착 알림을 받을 수 있어요.</p></div>`; return; }
-  if (st === 'off') box.innerHTML = `<div class="push"><b>도착하면 바로 알려 드릴까요?</b><p>${failed ? '알림을 켜지 못했어요. 한 번 더 눌러 주세요.' : '학원에 도착한 시각과 수업 리포트를 휴대폰 알림으로 보내 드려요. 무료예요.'}</p><div class="row"><button class="btn" id="pushgo" type="button">알림 받기</button></div></div>`;
-  $('#pushgo')?.addEventListener('click', turnOn);
+  if (st === 'none'){ box.innerHTML = ''; return; }
+  const t = st === 'denied' ? '알림이 막혀 있어요' : st === 'off' ? (failed ? '알림을 켜지 못했어요' : '도착 알림을 아직 안 켰어요') : '도착 알림 받는 방법';
+  box.innerHTML = `<button class="push-line" type="button" id="pgopen">${SV.bell}<span>${t}</span><b>${st === 'off' ? '켜기' : '보기'}</b></button>`;
+  $('#pgopen').addEventListener('click', () => st === 'off' ? turnOn() : sheet(st, failed));
+}
+async function startPush(){
+  const st = await pushState().catch(() => 'none');
+  renderPush(st);
+  if (st === 'kakao' && !sessionStorage.getItem('pg-kakao')){ sessionStorage.setItem('pg-kakao', '1'); location.href = `kakaotalk://web/openExternal?url=${encodeURIComponent(here())}`; }
+  if (st !== 'on' && st !== 'none' && !sessionStorage.getItem('pg-x')) setTimeout(() => sheet(st), 700);
 }
 
 // ---------- 화면 ----------
@@ -202,7 +305,7 @@ document.querySelector('nav').addEventListener('click', e => { const a = e.targe
 try {
   R = await load(); header(); route();
   if (R.sample) $('#foot').textContent = '예시 화면이에요. 이름과 점수는 실제가 아니에요.';
-  renderPush(await pushState().catch(() => 'none'));
+  startPush();
 } catch (e) {
   console.error(e);
   $('#v-today').innerHTML = `<div class="err"><b>${String(e.message).includes('no_') ? '주소가 맞지 않아요' : '불러오지 못했어요'}</b>${String(e.message).includes('no_') ? '선생님께 받은 링크로 다시 열어 주세요.' : '인터넷 연결을 확인하고 새로고침해 주세요.'}</div>`;
