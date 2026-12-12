@@ -51,7 +51,10 @@ module.exports = async (req, res) => {
     const pics = images.flatMap((d, i) => [{ text: `사진 ${(i >> 1) + 1} ${i % 2 ? '뒤' : '앞'} 조각` }, photo(d)]);   // 화면에서 사진마다 두 조각으로 보내요
     // 쪽마다 어떤 번호가 있는지 (정답은 빼고). 숙제에 쪽 범위가 적혀 있으면 그 쪽만. 13_photo_pages.sql 실행 전이면 빈 목록
     const map = await rpc('student_page_map', { p_token: token, p_book: +book, p_hw: hw ? +hw : null }).catch(e => { console.error('page_map', e.message); return []; });
-    const read = await gemini([{ text: READ(images.length, map) }, ...pics], 0, VISION);
+    // 가끔 빈 답이 와요. 그러면 다음 모델로 한 번 더 읽어요
+    const look = async models => { const r = await gemini([{ text: READ(images.length, map) }, ...pics], 0, models), model = r.model, pages = (Array.isArray(r) ? r.flatMap(x => x?.pages || (x?.items ? [x] : [])) : r.pages) || []; return { pages, model }; };
+    let read = await look(VISION);
+    if (!read.pages.some(p => p?.items?.length)) read = await look(VISION.slice(VISION.indexOf(read.model) + 1).concat(VISION[0]));
     if (hw && map.length && map.length <= 40) for (const p of read.pages || []) p.page = fitPage(p.page == null ? null : +p.page || null, (p.items || []).filter(it => it && it.num != null).map(it => it.num), map);
     // 쪽 번호가 안 찍힌 쪽은 단원 제목으로 정답표에서 찾아요 (12_find_page.sql, 못 찾으면 예전처럼)
     const found = new Map();
