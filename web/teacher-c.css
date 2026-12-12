@@ -1,0 +1,63 @@
+/* 선생님 화면 시안 C 보라 슬레이트: 진회색 머리띠 + 연보라 바탕 + 흰 카드. style.css 뒤에 읽어 덮어써요 */
+:root{--bg:#f4f2fb;--ink:#343849;--muted:#6b6f82;--line:#e1ddef;--grid:#ebe7f7;--pale:#efe9ff;--acc:#f2633a;--yel:#AD8AFF;--vio:#AD8AFF;--deep:#4b2fb0;--blue:#4b2fb0;--ok:#2f9e6e;
+ --disp:"Pretendard","Noto Sans KR","Apple SD Gothic Neo",sans-serif}
+body{background:var(--bg);font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+h1,h2,h3{font-weight:800;letter-spacing:-.02em}
+h2{font-size:24px}
+.grid-bg{background-image:none;background-color:var(--bg)}
+button{border:1.5px solid var(--line);border-radius:12px;background:#fff}
+.pri{background:var(--ink);color:#fff;border-color:var(--ink);box-shadow:none}
+.acc{background:var(--deep);color:#fff;border-color:var(--deep)}
+input,select,textarea{border:1.5px solid #d6d1ea;border-radius:12px;background:#fff}
+input:focus,select:focus,textarea:focus{border-color:var(--deep);outline:none;box-shadow:0 0 0 3px #e2d8ff}
+input[type=file]::file-selector-button{background:var(--pale);color:var(--deep);border:0;border-radius:10px}
+input[type=file]:hover::file-selector-button{background:#e2d8ff}
+.logo{font-family:var(--disp);font-weight:800;font-size:18px}
+/* 머리띠 */
+.top{background:var(--ink);color:#fff;border-bottom:0;border-radius:0 0 28px 28px}
+.top .logo img{background:#fff;padding:2px}
+.top h1{background:none;padding:0;font-size:clamp(28px,3.6vw,40px)}
+.top .lead{color:#c9c4e6}
+.who label{color:#c9c4e6}
+.who select{background:var(--vio);color:#1f1b33;border:0;font-weight:700;border-radius:999px;min-height:40px;padding:6px 14px}
+.who button{background:transparent;color:#fff;border-color:rgba(255,255,255,.3)}
+/* 넓은 화면 메뉴: 머리띠 아래 흰 알약 */
+.menu{margin-bottom:0;gap:8px;margin-top:4px}
+.tab{background:rgba(255,255,255,.08);color:#e7e4f5;border:0;border-radius:16px;margin:0;min-height:84px}
+.tab[aria-current=page]{background:#fff;color:var(--ink)}
+.tab[aria-current=page] .ic{color:var(--deep)}
+.tab .n.hot{background:var(--acc)}
+/* 내용 */
+.item{border:0;border-radius:18px;box-shadow:0 8px 24px -18px rgba(52,56,73,.5)}
+.item.hot{box-shadow:0 0 0 2px var(--vio),0 8px 24px -18px rgba(52,56,73,.5)}
+.panel{background:#fff;border:0;border-radius:18px;box-shadow:0 8px 24px -18px rgba(52,56,73,.5)}
+.item .panel{background:var(--bg);box-shadow:none}
+.empty{border:1.5px dashed #cfc8e6;border-radius:18px;background:#fff}
+.tag{background:var(--pale);color:var(--deep)}
+.scroll{background:#fff;border-radius:18px;box-shadow:0 8px 24px -18px rgba(52,56,73,.5)}
+table{background:transparent}
+th{color:var(--muted);font-size:13px}
+.att.l{border:0;background:#f5b83d}
+.br .track{background:var(--pale)}.br .track i{background:var(--deep)}
+.chip{border-color:var(--line);border-radius:999px}
+.chip[aria-pressed=true]{background:var(--pale);color:var(--deep);border-color:var(--vio)}
+.seg button{border-color:var(--line)}
+.seg button[aria-pressed=true]{border-color:var(--ink)}
+.seg .mid[aria-pressed=true]{background:var(--vio);color:#1f1b33}
+.num[aria-pressed=true]{border-color:var(--acc)}
+.pick[aria-pressed=true]{background:var(--deep);border-color:var(--deep)}
+.camera{border:1.5px dashed var(--vio);border-radius:18px}
+.camera b{font-weight:800;font-size:20px}
+.camera:hover,.camera.busy{background:var(--pale)}
+.ox i{border:0;background:var(--vio);color:#1f1b33}
+.ox .p{border-color:var(--vio);background:var(--pale)}
+.toast{background:var(--ink);border-radius:14px}
+.demo{background:var(--vio)}
+/* 휴대폰: 아래 메뉴는 흰 판, 고른 칸은 연보라 */
+@media(max-width:600px){
+ .top{border-radius:0 0 24px 24px}
+ .menu{background:#fff;border-top:0;border-radius:22px 22px 0 0;box-shadow:0 -6px 20px -12px rgba(52,56,73,.35);gap:0}
+ .tab,.tab[aria-current=page]{min-height:58px;background:transparent;color:var(--muted)}
+ .tab[aria-current=page]{background:var(--pale);color:var(--deep)}
+ .who select{padding:4px 10px}
+}
