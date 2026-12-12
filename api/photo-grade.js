@@ -1,6 +1,6 @@
 // 학생이 찍은 문제집 페이지 → 쪽·번호·학생 답 읽기 → 정답표(answer_bank)로 바로 O/X.
 // 정답표에 없는 문항만 AI가 직접 풀어서 매기고 'AI'로 표시해요. 정답은 학생에게 보내지 않아요.
-const { rpc, gemini, img, circ, MARKS } = require('./_gemini');
+const { rpc, gemini, photo, circ, MARKS, VISION, INGEST_MODEL } = require('./_gemini');
 
 const JUDGE = list => `과학 문제 채점이에요. 문항마다 정답(해설)과 학생 답을 비교해 뜻이 맞는지만 판단해 주세요.
 - 표기만 다르면 맞음: 화학식과 이름(NaCl = 염화 나트륨), 단위 표기, 띄어쓰기, 같은 뜻의 다른 말.
@@ -37,10 +37,10 @@ module.exports = async (req, res) => {
     if (!token || !book || !Array.isArray(images) || !images.length || images.length > 8) return res.status(400).json({ error: 'bad_request' });
     const books = await rpc('student_books', { p_token: token }); // 로그인 확인도 같이 돼요
     if (!books.some(b => b.id === +book)) return res.status(400).json({ error: 'no_book' });
-    const pics = images.map(img);
+    const pics = images.map(photo);
     // 쪽마다 어떤 번호가 있는지 (정답은 빼고). 숙제에 쪽 범위가 적혀 있으면 그 쪽만. 13_photo_pages.sql 실행 전이면 빈 목록
     const map = await rpc('student_page_map', { p_token: token, p_book: +book, p_hw: hw ? +hw : null }).catch(e => { console.error('page_map', e.message); return []; });
-    const read = await gemini([{ text: READ(images.length, map) }, ...pics]);
+    const read = await gemini([{ text: READ(images.length, map) }, ...pics], 0, VISION);
     // 쪽 번호가 안 찍힌 쪽은 단원 제목으로 정답표에서 찾아요 (12_find_page.sql, 못 찾으면 예전처럼)
     const found = new Map();
     for (const p of read.pages || []) if (p.page == null && p.section) found.set(p, await rpc('student_find_pages', { p_token: token, p_book: +book, p_section: String(p.section), p_nums: (p.items || []).filter(it => it && it.num != null).map(it => String(it.num).slice(0, 20)) }).catch(e => { console.error('find_pages', e.message); return {}; }));
@@ -55,7 +55,7 @@ module.exports = async (req, res) => {
     if (need.length){
       const keyOf = x => `${x.page ?? '?'}-${x.num}`;
       let ans = {};
-      try { ans = (await gemini([{ text: SOLVE(need.map(x => `${x.page ? x.page + '쪽 ' : ''}${x.num}번`)) }, ...pics])).answers || {}; }
+      try { ans = (await gemini([{ text: SOLVE(need.map(x => `${x.page ? x.page + '쪽 ' : ''}${x.num}번`)) }, ...pics], 0, VISION)).answers || {}; }
       catch (e) { if (e.code !== 'ai_quota' && e.code !== 'ai_unreadable') throw e; }
       const norm = k => String(k).replace(/\s|쪽|번/g, '').replace(/(^|-)0+(\d)/g, '$1$2');
       const byKey = {}; for (const [k, v] of Object.entries(ans)) byKey[norm(k)] = circ(v);
@@ -64,11 +64,11 @@ module.exports = async (req, res) => {
       if (solved.length){ const second = await rpc(G, { ...args, p_items: solved }); results = results.concat(second.results || []); judge = judge.concat(second.judge || []); }
     }
     if (judge.length){ // 글자가 다른 단답·서술형: AI가 뜻으로 비교 (실패하면 '?'로 남겨요)
-      let v = {}; try { v = (await gemini([{ text: JUDGE(judge) }])).v || {}; } catch (e) { if (!String(e.code).startsWith('ai_')) throw e; }
+      let v = {}; try { v = (await gemini([{ text: JUDGE(judge) }], 0, [INGEST_MODEL, 'gemini-3.1-flash-lite'])).v || {}; } catch (e) { if (!String(e.code).startsWith('ai_')) throw e; }
       const done = await rpc(J, { p_token: token, p_items: judge.map(x => ({ id: x.id, v: ['o', 'x'].includes(String(v[x.id] ?? '').toLowerCase()) ? String(v[x.id]).toLowerCase() : null })) });
       results = results.concat(done || []);
     }
-    return res.status(200).json({ results, unsolved });
+    return res.status(200).json({ results, unsolved, model: read.model });
   } catch (e) {
     const m = String(e.code || e.message || e);
     if (m.includes('session_expired')) return res.status(401).json({ error: 'session_expired' });

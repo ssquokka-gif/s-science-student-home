@@ -1,7 +1,7 @@
 // 학생이 찍은 숙제 사진에서 답을 읽어 바로 채점해요.
 // Vercel 설정 > Environment Variables 에 GEMINI_API_KEY (Google AI Studio 무료 키)를 넣어야 동작해요.
 // 정답은 이 함수도 모르고, 읽은 답을 데이터베이스(student_hw_grade)에 넘기면 거기서 채점해요.
-const { MARKS, circ, gemini, img } = require('./_gemini');
+const { MARKS, VISION, circ, gemini, photo } = require('./_gemini');
 const SB_URL = process.env.SUPABASE_URL || 'https://vfwougpajwnuiahbfoml.supabase.co';
 const SB_KEY = process.env.SUPABASE_ANON_KEY || 'sb_publishable_cNGh9frmNX7N1r-76pxlBw_fQ_aHoV-';
 
@@ -41,7 +41,7 @@ ${MARKS}
 - 안 풀었거나 알아볼 수 없으면 null.
 - 사진의 문항 번호를 그대로 기준으로 해요.
 JSON 하나로만 답해요: {"seen": {"번호": "③에 체크, 문제 옆에 3"}, "answers": {"번호": "답" 또는 null}}`;
-    const read = (await gemini([{ text: prompt }, ...images.map(img)])).answers || {};
+    const read = (await gemini([{ text: prompt }, ...images.map(photo)], 0, VISION)).answers || {};
     const byNum = {}; for (const [k, v] of Object.entries(read)) { const q = parseInt(String(k).replace(/[^0-9]/g, ''), 10); if (q >= 1 && v != null) byNum[q] = v; }
     const answers = h.keytype.map((t, i) => { const v = byNum[i + 1]; return t === 'n' || v == null ? '' : circ(v); });
     if (!answers.some(Boolean)) return res.status(422).json({ error: 'nothing_read' });

@@ -13,21 +13,27 @@ async function rpc(name, args, jwt){
 }
 async function isTeacher(jwt){ if (!jwt) return false; try { return (await rpc('is_teacher', {}, jwt)) === true; } catch { return false; } }
 
-// parts: [{text}|{inline_data}] → JSON 객체. 무료 한도 초과면 status 429 오류.
+// 사진 읽기: 무료 하루 한도가 모델마다 따로라서, 잘 읽는 순서대로 쓰고 한도가 차면 다음 모델로 (앞의 넷은 하루 20번, 뒤의 둘은 500번)
+const VISION = (process.env.GEMINI_VISION_MODELS || 'gemini-4-hydrogen,gemini-3.8-flash,gemini-3.6-flash,gemini-3-flash-preview,gemini-3.5-flash-lite,gemini-3.1-flash-lite').split(',');
+
+// parts: [{text}|{inline_data}] → JSON 객체. 무료 한도 초과면 status 429 오류. model 이 목록이면 앞에서부터 되는 모델로
 async function gemini(parts, maxTokens, model, tries = 2){
-  const m = model || MODEL;
+  const list = Array.isArray(model) ? model : null, m = list ? list[0] : model || MODEL, rest = list?.slice(1) || [];
   const g = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
     method: 'POST', headers: { 'x-goog-api-key': process.env.GEMINI_API_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0, ...(maxTokens ? { maxOutputTokens: maxTokens } : {}) } }) });
+    body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: 'application/json', ...(list ? { thinkingConfig: { thinkingLevel: 'medium' } } : { temperature: 0 }), ...(maxTokens ? { maxOutputTokens: maxTokens } : {}) } }) });
+  if (!g.ok && rest.length){ console.error('gemini', m, g.status, (await g.text()).slice(0, 200)); return gemini(parts, maxTokens, rest); }
   if (g.status === 404 && m !== MODEL) return gemini(parts, maxTokens);   // 그 모델 이름이 없으면 기본 모델로
   if (g.status === 503 && tries > 0){ await new Promise(r => setTimeout(r, tries === 2 ? 4000 : 12000)); return gemini(parts, maxTokens, model, tries - 1); }   // 구글 서버가 붐빌 때
   if (g.status === 429) throw Object.assign(new Error('ai_quota'), { code: 'ai_quota' });
-  if (!g.ok){ console.error('gemini', g.status, (await g.text()).slice(0, 300)); throw Object.assign(new Error('ai_failed'), { code: 'ai_failed' }); }
+  if (!g.ok){ console.error('gemini', m, g.status, (await g.text()).slice(0, 300)); throw Object.assign(new Error('ai_failed'), { code: 'ai_failed' }); }
   const txt = ((await g.json()).candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
-  try { return JSON.parse(txt.replace(/^\s*```(json)?|```\s*$/g, '').trim()); }
+  try { const o = JSON.parse(txt.replace(/^\s*```(json)?|```\s*$/g, '').trim()); if (list && o && typeof o === 'object') Object.defineProperty(o, 'model', { value: m }); return o; }
   catch { throw Object.assign(new Error('ai_unreadable'), { code: 'ai_unreadable' }); }
 }
 const img = d => ({ inline_data: { mime_type: 'image/jpeg', data: String(d).replace(/^data:image\/\w+;base64,/, '') } });
+// 학생 사진은 가장 선명하게 읽어요
+const photo = d => ({ ...img(d), mediaResolution: { level: 'MEDIA_RESOLUTION_ULTRA_HIGH' } });
 const circ = (v, max = 40) => v == null ? null : String(v).trim().replace(/[①②③④⑤⑥⑦⑧⑨]/g, c => '①②③④⑤⑥⑦⑧⑨'.indexOf(c) + 1).slice(0, max);
 
 // 학생 표시 읽는 법 (read-answers, photo-grade 가 같이 써요)
@@ -40,4 +46,4 @@ const MARKS = `- 사진 한 장을 조금 겹치게 둘로 나눠 진하게 바�
 - 뒷장이 비쳐 거꾸로 보이는 글자는 무시해요.
 - 정답일 것 같은 보기를 적지 마세요. 학생이 틀린 답을 골랐으면 틀린 그대로 적어요.`;
 
-module.exports = { MARKS, SB_URL, SB_KEY, INGEST_MODEL, rpc, isTeacher, gemini, img, circ };
+module.exports = { MARKS, VISION, photo, SB_URL, SB_KEY, INGEST_MODEL, rpc, isTeacher, gemini, img, circ };
