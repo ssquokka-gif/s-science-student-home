@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>새 비밀번호 정하기</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="img/logo-mark.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="teacher-c.css">
+<script src="config.js"></script>
+</head>
+<body>
+<div class="gate grid-bg">
+ <div class="gwrap" style="grid-template-columns:minmax(0,560px);justify-content:start">
+  <section class="gl">
+   <div class="logo"><img src="img/logo-mark.png" alt="">S과학수학학원</div>
+   <h1>새 비밀번호</h1>
+   <p class="glead" id="msg" role="status">확인하고 있어요.</p>
+   <form id="rform" novalidate hidden style="display:grid;gap:10px;max-width:520px">
+    <input id="em" type="email" autocomplete="username" readonly aria-label="이메일">
+    <label for="p1">새 비밀번호 (8자 이상)</label><input id="p1" type="password" autocomplete="new-password">
+    <label for="p2">한 번 더 입력</label><input id="p2" type="password" autocomplete="new-password">
+    <div><button class="pri" type="submit">저장하고 들어가기</button></div>
+    <p class="err" id="rerr" role="alert"></p>
+   </form>
+   <p class="note"><a href="teacher">선생님 화면으로</a></p>
+  </section>
+ </div>
+</div>
+<script type="module" src="reset.js"></script>
+</body>
+</html>

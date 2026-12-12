@@ -5,13 +5,21 @@ import { bind, loadExtra, codePanel, micRow, rpView } from './report.js';
 const $ = id => document.getElementById(id);
 let classes = [], C = null, tab = 'at', D = {};
 
-if (DEMO) { $('lerr').textContent = '아직 데이터베이스가 연결되지 않았어요. config.js 에 Supabase 정보를 넣으면 쓸 수 있어요.'; document.querySelector('#lform button').disabled = true; }
+if (DEMO) { $('lerr').textContent = '아직 데이터베이스가 연결되지 않았어요. config.js 에 Supabase 정보를 넣으면 쓸 수 있어요.'; document.querySelectorAll('#lform button').forEach(b => b.disabled = true); }
 
 $('lform').addEventListener('submit', async e => {
   e.preventDefault(); $('lerr').textContent = '';
   const { error } = await sb.auth.signInWithPassword({ email: $('em').value.trim(), password: $('pw').value });
   if (error) { $('lerr').textContent = '이메일이나 비밀번호가 맞지 않아요.'; return; }
   start();
+});
+$('forgot').addEventListener('click', async e => {
+  const email = $('em').value.trim(), btn = e.currentTarget;
+  if (!email) { $('lerr').textContent = '이메일을 먼저 적고 눌러 주세요.'; $('em').focus(); return; }
+  btn.disabled = true;
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/reset' });
+  btn.disabled = false;
+  $('lerr').textContent = error ? '메일을 보내지 못했어요. 잠시 뒤 다시 눌러 주세요.' : '메일을 보냈어요. 메일에 있는 링크를 누르면 새 비밀번호를 정할 수 있어요.';
 });
 let outArm = 0;   // 실수로 눌러 로그아웃되지 않게 두 번 눌러야 나감
 $('out').addEventListener('click', async () => {
@@ -170,7 +178,7 @@ const unfinished = b => !b.ctx?.stop;
 let PDFLib = null; const pdfCache = new Map();
 async function openPdf(file){
   if (pdfCache.has(file)) return pdfCache.get(file);
-  PDFLib ||= await import('https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/+esm');
+  PDFLib ||= await import('./vendor/pdf-lib.js');
   const doc = await PDFLib.PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true }); pdfCache.clear(); pdfCache.set(file, doc); return doc;
 }
 async function cutPdf(doc, end){
