@@ -194,3 +194,21 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 .ox .q{border-style:dashed;color:var(--muted)}
 .ox span{position:relative}
 .ox i{position:absolute;top:-7px;right:-4px;font-style:normal;font-size:10px;font-weight:700;background:var(--yel);color:var(--ink);border:1.5px solid var(--ink);border-radius:6px;padding:0 3px;line-height:1.4}
+
+/* 큰 글씨(사파리 글자 크기 키움)·좁은 휴대폰: 글자가 세로로 한 자씩 꺾이거나 메뉴 이름이 겹치지 않게 */
+button,.tag,.chip,.tab .nm{overflow-wrap:normal}
+.who label{flex:none}
+.who button{flex:none;white-space:nowrap}
+@media(max-width:600px){
+ .who{flex:1 1 auto;justify-content:flex-end}
+ .who select{min-width:0!important;flex:1 1 7em}
+ .menu{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr);overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+ .menu::-webkit-scrollbar{display:none}
+ .menu .tab{padding-left:3px;padding-right:3px}
+ .hkrow b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #cf .row input{flex:1 1 100%!important}
+}
+@media(max-width:360px){
+ .hkrow{grid-template-columns:minmax(0,1fr)}
+ .hkrow .seg button{flex:1}
+}
