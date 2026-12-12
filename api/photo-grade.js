@@ -73,6 +73,10 @@ const plain = v => { const t = circ(v, 300); if (t == null || !t || t === 'null'
 // 두 모델(a, b)이 같으면 그 답, 다르면 세 번째(c)와 같은 쪽, 셋 다 다르면 가장 잘 읽는 a
 const pick = (a, b, c) => { const same = (x, y) => x != null && y != null && x.replace(/\s/g, '') === y.replace(/\s/g, ''); return same(a, b) ? a : same(c, a) || same(c, b) ? c : a ?? b ?? c ?? null; };
 
+const boxesOf = j => itemsOf(j).map(x => ({ num: String(x.num).slice(0, 20), box: [].concat(x.box || x.box_2d || []).flat().slice(0, 4).map(Number) })).filter(x => x.box.length === 4 && x.box.every(Number.isFinite) && x.box[2] > x.box[0] && x.box[3] > x.box[1]);
+// 같은 단에서 서로 절반 가까이 겹친 쌍의 수 (한 문항 자리에 옆 문항이 들어간 것)
+const clash = l => { let n = 0; l.forEach(({ box: a }, i) => l.slice(i + 1).forEach(({ box: b }) => { const over = (s, e) => Math.min(a[e], b[e]) - Math.max(a[s], b[s]); if (over(1, 3) > .5 * Math.min(a[3] - a[1], b[3] - b[1]) && over(0, 2) > .4 * Math.min(a[2] - a[0], b[2] - b[0])) n++; })); return n; };
+
 async function findLite(images, map){
   const on = p => map.find(x => { const [a, b] = String(x.p).split('~').map(Number); return p >= a && p <= (b || a); });
   const shots = w => { w = Array.isArray(w) ? w.flatMap(x => x?.photos || [x]) : w?.photos || []; return images.map((_, i) => (w.find(x => parseInt(String(x?.photo).replace(/\D/g, ''), 10) === i + 1) || w[i])?.pages || []); };   // 답 모양이 조금씩 달라요
@@ -82,10 +86,12 @@ async function findLite(images, map){
     for (const p of seen[i]){ const nums = [].concat(p?.nums || []).map(n => String(n).slice(0, 20)); if (!nums.length) continue;
       const page = map.length ? fitPage(+p.page || null, nums, map) : +p.seen || null, o = m.get(page) || { page, section: p.title ? String(p.title) : null, nums: [] }; o.nums.push(...nums.filter(n => !o.nums.includes(n))); m.set(page, o); }
     return [...m.values()].map(o => { const x = o.page != null && map.filter(y => on(o.page) && String(y.p) === String(on(o.page).p)).flatMap(y => y.n); return { ...o, nums: x?.length && !String(on(o.page).p).includes('~') ? [...new Set(x)] : o.nums }; }); });
-  return Promise.all(photos.map(async (ps, i) => { const out = await Promise.all(ps.map(async p => { const boxes = (nums, m) => lite([{ text: BOX(p.page, nums) }, photo(images[i])], m).then(itemsOf);
-      const alt = boxes(p.nums, [L35]).catch(() => null); let j = await boxes(p.nums, [L31, L35]); const miss = p.nums.filter(n => !j.some(x => key(x.num) === key(n)));
-      if (miss.length) j = j.concat((await boxes(miss, [L31, L35]).catch(() => [])).filter(x => miss.some(n => key(n) === key(x.num))));   // 빠뜨린 문항만 다른 모델로 한 번 더
-      return { ...p, alt: await alt, raw: j, items: j.map(x => ({ ...x, box: x.box || x.box_2d })).map(x => ({ num: String(x.num).slice(0, 20), box: (Array.isArray(x.box?.[0]) ? x.box[0] : x.box || []).map(Number) })).filter(x => x.box.length === 4 && x.box.every(Number.isFinite) && x.box[2] > x.box[0] && x.box[3] > x.box[1]) }; }));
+  return Promise.all(photos.map(async (ps, i) => { const out = await Promise.all(ps.map(async p => { const ask = m => lite([{ text: BOX(p.page, p.nums) }, photo(images[i])], m).then(j => boxesOf(j).filter(x => p.nums.some(n => key(n) === key(x.num))));
+      // 빠진 문항이나 겹친 자리가 있을 때만 다른 모델에 한 번 더 묻고, 흠이 적은 쪽을 써요
+      const bad = l => p.nums.filter(n => !l.some(x => key(x.num) === key(n))).length + clash(l);
+      let j = await ask([L31, L35]);
+      if (bad(j)){ let k = await ask([L35, L31]).catch(() => []); if (bad(k) < bad(j)) [j, k] = [k, j]; j = j.concat(k.filter(x => !j.some(y => key(y.num) === key(x.num)))); }
+      return { ...p, items: j }; }));
     // 옆에 조금 걸친 쪽은 폭이 좁아요 (한 쪽 안에서 왼쪽이 잘린 단은 남겨요)
     const wide = p => { const w = p.items.map(x => x.box[3] - x.box[1]).sort((a, b) => a - b); return w[w.length >> 1] || 0; }, top = Math.max(0, ...out.map(wide));
     return out.filter(p => p.items.length && wide(p) >= top * .6); }));
@@ -157,4 +163,4 @@ module.exports = async (req, res) => {
     console.error(e); return res.status(500).json({ error: 'server' });
   }
 };
-module.exports.fitPage = fitPage; module.exports.pick = pick; module.exports.plain = plain;
+module.exports.fitPage = fitPage; module.exports.pick = pick; module.exports.plain = plain; module.exports.clash = clash;
