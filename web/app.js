@@ -178,7 +178,7 @@ document.addEventListener('change', async e => {
   lab.classList.add('busy'); lab.querySelector('b').textContent = '읽고 채점하는 중이에요…';
   const fix = el.dataset.fix === '1';
   try { const r = await student.photoGrade(tok, book, hw, el.files, fix); const ok = r.results.filter(x => x.ok === true).length, all = r.results.filter(x => x.ok !== null).length;
-    if (!hw) lastPG = r; toast((r.backup ? '오늘은 AI 한도가 차서 ?가 많을 수 있어요. ?는 오후 5시 뒤에 다시 찍으면 새로 채점돼요. ' : '') + (r.failed ? '사진 일부는 읽지 못했어요. 빠진 쪽만 다시 찍어 주세요. ' : '') + (fix ? (all ? `고친 ${all}문제 중 ${ok}개 맞았어요` : '고친 답을 읽지 못했어요. 틀린 문제가 보이게 다시 찍어 주세요') : all ? `${all}문제 중 ${ok}개 맞았어요` : '답을 읽지 못했어요. 다시 찍어 주세요')); await reload(); }
+    if (!hw) lastPG = r; toast((r.quota ? '무료 채점 횟수가 차서 사진 일부는 채점하지 못했어요. 빠진 쪽은 오후 5시가 지나서 다시 찍어 주세요. ' : r.failed ? '사진 일부는 읽지 못했어요. 빠진 쪽만 다시 찍어 주세요. ' : '') + (fix ? (all ? `고친 ${all}문제 중 ${ok}개 맞았어요` : '고친 답을 읽지 못했어요. 틀린 문제가 보이게 다시 찍어 주세요') : all ? `${all}문제 중 ${ok}개 맞았어요` : '답을 읽지 못했어요. 다시 찍어 주세요')); await reload(); }
   catch(err){ toast(friendly(err)); lab.classList.remove('busy'); lab.querySelector('b').textContent = was; el.value = ''; }
 });
 // 사진 고르면 바로 읽고 채점

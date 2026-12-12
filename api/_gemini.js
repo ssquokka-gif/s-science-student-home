@@ -13,7 +13,7 @@ async function rpc(name, args, jwt){
 }
 async function isTeacher(jwt){ if (!jwt) return false; try { return (await rpc('is_teacher', {}, jwt)) === true; } catch { return false; } }
 
-// 사진 읽기: 무료 하루 한도가 모델마다 따로라서, 잘 읽는 순서대로 쓰고 한도가 차면 다음 모델로 (앞의 넷은 하루 20번, 뒤의 둘은 500번)
+// 첫 모델은 학생 답 읽기(무료 하루 20번), 나머지는 정답표에 없는 문항 풀기에 차례로 써요
 const VISION = (process.env.GEMINI_VISION_MODELS || 'gemini-4-hydrogen,gemini-3.8-flash,gemini-3.6-flash,gemini-3-flash-preview,gemini-3.5-flash-lite,gemini-3.1-flash-lite').split(',');
 
 // parts: [{text}|{inline_data}] → JSON 객체. 무료 한도 초과면 status 429 오류. model 이 목록이면 앞에서부터 되는 모델로
