@@ -6,17 +6,20 @@ const JUDGE = list => `과학 문제 채점이에요. 문항마다 정답(해설
 - 표기만 다르면 맞음: 화학식과 이름(NaCl = 염화 나트륨), 단위 표기, 띄어쓰기, 같은 뜻의 다른 말.
 - 서술형(essay)은 정답의 핵심 내용이 다 들어 있으면 맞음, 핵심이 빠지거나 틀린 내용이 있으면 틀림.
 - 학생 답이 "모름"이거나 비었으면 틀림.
+- (1)(2)(3), (가)(나)(다), ㉠㉡㉢처럼 칸이 나뉜 문제는 칸마다 같은 칸끼리 비교해요. 한 칸이라도 바뀌거나 빠지거나 틀리면 틀림.
 ${list.map(x => `[${x.id}] ${x.essay ? '서술형' : '단답'} / 정답: ${x.key} / 학생: ${x.mine}`).join('\n')}
 JSON 하나로만 답해요: {"v":{"문항 id":"o" 또는 "x"}}`;
 
-const READ = n => `학생이 푼 과학 문제집 사진 조각 ${n}장이에요. 학생이 고르거나 적은 답만 읽어 주세요. 정답을 풀거나 추측하지 마세요.
+const READ = (n, map) => `학생이 푼 과학 문제집 사진 조각 ${n}장이에요. 학생이 고르거나 적은 답만 읽어 주세요. 정답을 풀거나 추측하지 마세요.
 사진에 보이는 쪽마다 아래를 적어요. 두 쪽이 펼쳐져 찍혔으면 쪽마다 따로 적어요.
-- page: 그 쪽에 인쇄된 쪽 번호(숫자). 안 보이거나 잘렸으면 null.
+- page: 그 쪽에 인쇄된 쪽 번호(숫자). 안 보이거나 잘렸으면 ${map.length ? '아래 [정답표 쪽 목록]에서 제목과 문항 번호가 맞는 쪽을 골라 적고, 옆 쪽이나 앞뒤 사진의 번호도 참고해요. 목록이 범위(278~280)면 그 첫 숫자를 적어요. 그래도 모르면 null' : 'null'}.
 - section: 그 쪽 위아래에 인쇄된 단원 이름과 코너 제목을 모두 이어서(예: "Ⅵ. 동물과 에너지 01 소화 중단원 기출 문제"). 같은 책에서 문항 번호가 이어지는 사진들이면 한쪽에만 보이는 제목도 합쳐서 모두 똑같이 적어요. 없으면 null.
 - items: 보이는 문항마다 {"num": 인쇄된 문항 번호 그대로(예: "01"), "seen": 그 문항에 있는 손글씨 표시를 짧게, "mine": 학생 답}
 - mine: 객관식은 학생이 고른 보기 번호를 숫자로(①=1, ⑥=6). 서술형은 학생이 쓴 문장을 그대로 다 적어요. 여러 개 고르는 문제면 "2,4".
+- 번호 글자가 잘렸어도 위아래 문항 순서로 알 수 있으면 그 번호로 적어요. 옆 장이 조금만 걸쳐 찍혀 보기가 잘린 문항은 적지 않아요. (1)(2)(3)으로 나뉜 문제는 번호 하나로 묶어 "(1) … (2) … (3) …"처럼 적어요.
   ㄱ·ㄴ·ㄷ을 적었으면 "ㄱ,ㄷ"처럼. 단답은 쓴 그대로. 안 풀었거나 알아볼 수 없으면 null.
-${MARKS}
+${MARKS}${map.length ? `
+[정답표 쪽 목록]\n${map.map(x => `${x.p}쪽 ${x.s || ''} (${x.n.join(',')}번)`).join('\n')}` : ''}
 JSON 하나로만 답해요: {"pages":[{"page":278,"section":"...","items":[{"num":"01","seen":"③에 체크, 문제 옆에 3","mine":"3"}]}]}`;
 
 const SOLVE = list => `과학 문제집 사진이에요. 아래 문항을 직접 풀어서 정답만 알려 주세요. 학생이 적은 표시는 무시하고 문제만 보고 풀어요.
@@ -35,7 +38,9 @@ module.exports = async (req, res) => {
     const books = await rpc('student_books', { p_token: token }); // 로그인 확인도 같이 돼요
     if (!books.some(b => b.id === +book)) return res.status(400).json({ error: 'no_book' });
     const pics = images.map(img);
-    const read = await gemini([{ text: READ(images.length) }, ...pics]);
+    // 쪽마다 어떤 번호가 있는지 (정답은 빼고). 숙제에 쪽 범위가 적혀 있으면 그 쪽만. 13_photo_pages.sql 실행 전이면 빈 목록
+    const map = await rpc('student_page_map', { p_token: token, p_book: +book, p_hw: hw ? +hw : null }).catch(e => { console.error('page_map', e.message); return []; });
+    const read = await gemini([{ text: READ(images.length, map) }, ...pics]);
     // 쪽 번호가 안 찍힌 쪽은 단원 제목으로 정답표에서 찾아요 (12_find_page.sql, 못 찾으면 예전처럼)
     const found = new Map();
     for (const p of read.pages || []) if (p.page == null && p.section) found.set(p, await rpc('student_find_pages', { p_token: token, p_book: +book, p_section: String(p.section), p_nums: (p.items || []).filter(it => it && it.num != null).map(it => String(it.num).slice(0, 20)) }).catch(e => { console.error('find_pages', e.message); return {}; }));
