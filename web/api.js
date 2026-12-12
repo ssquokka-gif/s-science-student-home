@@ -41,24 +41,61 @@ const demo = {
   }
 };
 
+const gray = p => { for (let i = 0; i < p.length; i += 4) p[i] = p[i+1] = p[i+2] = (p[i] * 299 + p[i+1] * 587 + p[i+2] * 114) / 1000; return p; };
+const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: Math.round(w), height: Math.round(h) });
+// 사진 다듬기: 갤러리 화면을 캡처한 사진의 까만 위아래 여백을 자르고, 글자 줄이 세로로 흐르면 누운 사진으로 봐요
+// 사진의 y~y+h 부분을 긴 쪽 600 안으로 줄인 흑백 값
+function small(im, y, h){
+  const k = Math.min(1, 600 / Math.max(im.width, h)), c = canvas(im.width * k, h * k), g = c.getContext('2d');
+  g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, y, im.width, h, 0, 0, c.width, c.height);
+  const W = c.width, H = c.height, p = gray(g.getImageData(0, 0, W, H).data); return { W, H, k, at: (x, y) => p[(y * W + x) * 4] };
+}
+async function loadPhoto(file){
+  const im = await createImageBitmap(file), a = small(im, 0, im.height);
+  let top = 0, run = 0, best = 0;   // 까맣지 않은 줄이 가장 길게 이어진 곳
+  for (let y = 0; y <= a.H; y++){ let d = 0; if (y < a.H) for (let x = 0; x < a.W; x++) if (a.at(x, y) < 40) d++; if (y < a.H && d < a.W * .8){ run++; continue; } if (run > best){ best = run; top = y - run; } run = 0; }
+  if (best < a.H * .15){ top = 0; best = a.H; }
+  const y = top / a.k, h = Math.min(im.height - y, best / a.k), b = small(im, y + h * .02, h * .96), B = 60; let row = 0, col = 0;
+  // 작은 칸마다 줄 방향 밝기 변화를 비교 (글자 줄이 가로면 row 가 커요)
+  for (let y0 = 0; y0 + B <= b.H; y0 += B) for (let x0 = 0; x0 + B <= b.W; x0 += B){ const r = new Float64Array(B), q = new Float64Array(B);
+    for (let y = 0; y < B; y++) for (let x = 0; x < B; x++){ const v = b.at(x0 + x, y0 + y); r[y] += v; q[x] += v; }
+    for (let i = 1; i < B; i++){ row += (r[i] - r[i-1]) ** 2; col += (q[i] - q[i-1]) ** 2; } }
+  return { im, y, h, w: im.width, side: row < col * .85, turn: 0 };
+}
+// 다듬은 사진을 바로 세워 그려요. turn: 시계 방향 90도를 1, 반시계 90도를 -1
+function upright(o){
+  const c = o.turn ? canvas(o.h, o.w) : canvas(o.w, o.h), g = c.getContext('2d');
+  g.translate(c.width / 2, c.height / 2); g.rotate(o.turn * Math.PI / 2); g.drawImage(o.im, 0, o.y, o.w, o.h, -o.w / 2, -o.h / 2, o.w, o.h);
+  return c;
+}
 // 흐린 연필 표시가 보이게: 흑백으로 진하게 하고, 긴 쪽을 조금 겹치게 둘로 나눠 JPEG 로 (AI는 사진 크기와 상관없이 한 장을 대충 봐요)
-async function tiles(file, max){
-  const img = await createImageBitmap(file), tall = img.height >= img.width, out = [];
+function tiles(img, max){
+  const tall = img.height >= img.width, out = [];
   for (const at of [0, .45]){
     const w = tall ? img.width : img.width * .55, h = tall ? img.height * .55 : img.height, k = Math.min(1, max / Math.max(w, h));
-    const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
-    const g = c.getContext('2d'); g.drawImage(img, tall ? 0 : img.width * at, tall ? img.height * at : 0, w, h, 0, 0, c.width, c.height);
-    const d = g.getImageData(0, 0, c.width, c.height), p = d.data, n = p.length / 4, hist = new Uint32Array(256);
-    for (let i = 0; i < p.length; i += 4){ p[i] = (p[i] * 299 + p[i+1] * 587 + p[i+2] * 114) / 1000; hist[p[i]]++; }
+    const c = canvas(w * k, h * k), g = c.getContext('2d'); g.drawImage(img, tall ? 0 : img.width * at, tall ? img.height * at : 0, w, h, 0, 0, c.width, c.height);
+    const d = g.getImageData(0, 0, c.width, c.height), p = gray(d.data), n = p.length / 4, hist = new Uint32Array(256);
+    for (let i = 0; i < p.length; i += 4) hist[p[i]]++;
     let lo = 0, hi = 255; for (let s = hist[0]; s < n * .03; s += hist[++lo]); for (let s = hist[255]; s < n * .03; s += hist[--hi]);
     for (let i = 0; i < p.length; i += 4) p[i] = p[i+1] = p[i+2] = (p[i] - lo) * 255 / Math.max(1, hi - lo);
     g.putImageData(d, 0, 0); out.push(c.toDataURL('image/jpeg', 0.85).split(',')[1]);
   }
   return out;
 }
+// 누운 사진이 있으면 어느 쪽으로 세울지 AI에게 한 번 물어요. auth: { token } 또는 { jwt }
+async function pages(files, auth){
+  const list = []; for (const f of files) list.push(await loadPhoto(f));
+  const side = list.filter(o => o.side);
+  if (side.length){ side.forEach(o => o.turn = 1);   // 못 물어보면 시계 방향으로
+    try { const images = side.map(o => { const k = Math.min(1, 800 / Math.max(o.w, o.h)), c = canvas(o.w * k, o.h * k); c.getContext('2d').drawImage(o.im, 0, o.y, o.w, o.h, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .8).split(',')[1]; });
+      const r = DEMO ? null : await fetch('/api/photo-turn', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...auth, images }) });
+      if (r?.ok) (await r.json()).top.forEach((t, i) => { if (t === 'right') side[i].turn = -1; }); } catch {} }
+  return list.map(upright);
+}
 // 서버 한도가 4.5MB 라서 합쳐서 4MB 가 넘으면 더 작게
-export async function shrinkAll(files){
-  for (const max of [1600, 1100]){ const out = []; for (const f of [...files].slice(0, 4)) out.push(...await tiles(f, max)); if (max === 1100 || out.join('').length < 4e6) return out; }
+export async function shrinkAll(files, auth){
+  const list = await pages([...files].slice(0, 4), auth);
+  for (const max of [1600, 1100]){ const out = list.flatMap(c => tiles(c, max)); if (max === 1100 || out.join('').length < 4e6) return out; }
 }
 
 // ---------- 학생용 ----------
@@ -84,18 +121,23 @@ export const student = {
     const { data, error } = await sb.rpc('student_hw_grade', { p_token: tok, p_hw: id, p_answers: answers }); if (error) throw error; return data; },
   // 푼 페이지 사진 → 답 읽기 → 바로 채점 (서버 함수 /api/read-answers)
   async hwPhotoGrade(tok, id, files){
-    const images = await shrinkAll(files);
+    const images = await shrinkAll(files, { token: tok });
     if (DEMO){ await new Promise(r => setTimeout(r, 600)); return student.hwGrade(tok, id, ['3','2','4','2','5']); }
     const r = await fetch('/api/read-answers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: tok, hw: id, images }) });
     const d = await r.json().catch(() => ({ error: 'server' })); if (!r.ok) throw new Error(d.error || 'server'); return d; },
   // 문제집 정답표로 채점 (서버 함수 /api/photo-grade). hw 가 있으면 그 숙제 기록에도 남아요.
   async photoGrade(tok, book, hw, files, fix){
-    const images = await shrinkAll(files);
     if (DEMO){ await new Promise(r => setTimeout(r, 600)); const results = [['01','3',true,'bank'],['02','1',false,'bank'],['03','4',true,'bank'],['04','2',true,'ai'],['05',null,null,'bank'],['06','NaCl',true,'bank','ai'],['07','전자를 잃어 양이온이 됨',true,'bank','check']].map(([num, mine, ok, src, judge]) => ({ page: 278, num, mine, ok, src, judge }));
       if (fix){ (demo.home.fixes ||= []).push({ hw, page: 278, num: '02', ok: true, mine: '2' }); return { results: [{ page: 278, num: '02', mine: '2', ok: true }], unsolved: 0 }; }
       if (hw){ const h = demo.home.hw.list.find(x => x.id === hw); h.pg = results; h.wrong = [2]; h.wself = false; if (h.self) h.status = 'done'; } return { results, unsolved: 0 }; }
-    const r = await fetch('/api/photo-grade', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: tok, book, hw: hw || null, images, fix: !!fix }) });
-    const d = await r.json().catch(() => ({ error: 'server' })); if (!r.ok) throw new Error(d.error || 'server'); return d; },
+    // 4장씩 나눠 보내요 (8장까지). 일부만 실패하면 된 것만 보여 줘요
+    const all = [...files].slice(0, 8), parts = []; for (let i = 0; i < all.length; i += 4) parts.push(all.slice(i, i + 4));
+    const send = async part => { const images = await shrinkAll(part, { token: tok });
+      const r = await fetch('/api/photo-grade', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: tok, book, hw: hw || null, images, fix: !!fix }) });
+      const d = await r.json().catch(() => ({ error: 'server' })); if (!r.ok) throw new Error(d.error || 'server'); return d; };
+    const done = await Promise.allSettled(parts.map(send)), good = done.filter(x => x.status === 'fulfilled').map(x => x.value);
+    if (!good.length) throw done[0].reason;
+    return { results: good.flatMap(d => d.results), unsolved: good.reduce((a, d) => a + (d.unsolved || 0), 0), failed: done.length - good.length }; },
   answerUrl(path){ if (DEMO || !path) return ''; return sb.storage.from('answers').getPublicUrl(path).data.publicUrl; },
   async hwAdd(tok, what){ if (DEMO){ demo.home.hw.list.unshift({ id: Date.now(), what, unit: null, items: null, due: null, given: new Date().toISOString().slice(0,10), status: null, wrong: null, self: true, wself: true, byme: true }); return; }
     const { error } = await sb.rpc('student_hw_add', { p_token: tok, p_what: what }); if (error) throw error; },

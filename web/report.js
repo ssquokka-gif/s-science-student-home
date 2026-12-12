@@ -78,8 +78,8 @@ function lastHw(sid, d){
   const { hw, hwc, pgr } = ctx.D; if (!hw) return null;
   const list = hw.filter(h => h.given_on < d && (h.due || d) <= d).sort((a, b) => (b.due || '').localeCompare(a.due || '') || b.given_on.localeCompare(a.given_on) || b.id - a.id);
   for (const h of list){ const k = hwc.find(x => x.homework_id === h.id && x.student_id === sid); if (k?.wrong){
-    const n = h.items || h.answer_key?.length || pgr.filter(g => g.homework_id === h.id && g.student_id === sid).length || null;
-    return { h, k, n, w: k.wrong.length }; } }
+    const gs = (pgr || []).filter(g => g.homework_id === h.id && g.student_id === sid && g.ok !== null);
+    return gs.length ? { h, k, n: gs.length, w: gs.filter(g => !g.ok).length } : { h, k, n: h.items || h.answer_key?.length || null, w: k.wrong.length }; } }
   return null;
 }
 function stats(){
