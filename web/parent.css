@@ -409,3 +409,6 @@ body.pg-open{overflow:hidden}
 .pg-allow.and span{padding:14px 16px 6px;font-weight:600}
 .pg-allow.and div{display:flex;justify-content:flex-end;gap:4px;border-top:0;padding:0 8px 8px}
 .pg-allow.and em{color:#0b57d0;font-weight:700;border-radius:999px;padding:8px 14px}.pg-allow.and em.tg{border-left:0}
+/* 학원 공지 (오늘 탭 맨 위) */
+.blk.notice{border-top:0;border-left:4px solid var(--acc);margin:16px 20px;padding:16px 18px;background:color-mix(in srgb,var(--acc) 7%,transparent);border-radius:4px 12px 12px 4px}
+.blk.notice .day-tag{color:var(--acc-t);margin-bottom:4px}

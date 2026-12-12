@@ -1,6 +1,8 @@
 import { DEMO, sb, esc, kdate, todayKST, ytId, toast, shrinkAll } from './api.js';
 import { tabHTML } from './ui.js';
 import { bind, loadExtra, codePanel, micRow, rpView } from './report.js';
+import { wrView } from './wrong.js';
+import { noticePanel } from './notice.js';
 
 const $ = id => document.getElementById(id);
 let classes = [], C = null, tab = 'at', D = {};
@@ -84,12 +86,12 @@ async function load(){
 
 function tabs(){ const open = D.questions.filter(x => !x.answer).length;
   const unchecked = D.hw?.length ? D.students.filter(st => !D.hwc.some(k => k.homework_id === D.hw[0].id && k.student_id === st.id && !k.self)).length : '';
-  return [['at','출결','',false,'출결','calendar'],['rp','오늘 리포트','',false,'리포트','send'],['hk','숙제장', unchecked, false,'숙제장','note'],['bk','정답지','',false,'정답지','book'],['hw','과제 영상','',false,'과제','play'],['sc','성적','',false,'성적','chart'],['qa','질문 답하기', open || '', open>0,'질문','ask'],['up','영상·자료 올리기','',false,'올리기','upload'],['st','학생·반 설정','',false,'설정','users']]; }
+  return [['at','출결','',false,'출결','calendar'],['rp','오늘 리포트','',false,'리포트','send'],['hk','숙제장', unchecked, false,'숙제장','note'],['wr','틀린 문제','',false,'오답','redo'],['bk','정답지','',false,'정답지','book'],['hw','과제 영상','',false,'과제','play'],['sc','성적','',false,'성적','chart'],['qa','질문 답하기', open || '', open>0,'질문','ask'],['up','영상·자료 올리기','',false,'올리기','upload'],['st','학생·반 설정','',false,'설정','users']]; }
 function render(){
   $('hello').textContent = `${C.name} 관리`;
   const t = tabs(); $('menu').style.setProperty('--n', t.length);
   $('menu').innerHTML = tabHTML(t, tab);
-  $('main').innerHTML = (tab === 'at' ? codePanel() : '') + V[tab]();
+  $('main').innerHTML = (tab === 'at' ? codePanel() : '') + (tab === 'rp' ? noticePanel(C, classes, render) : '') + V[tab]();
 }
 $('menu').addEventListener('click', e => { const b = e.target.closest('.tab'); if (!b) return; tab = b.dataset.k; render(); });
 const empty = m => `<div class="empty">${m}</div>`;
@@ -306,6 +308,7 @@ function bkView(){
 
 const V = {
   hk: hkView,
+  wr: () => wrView(D, C, render),
   rp: rpView,
   bk: bkView,
   at: () => {

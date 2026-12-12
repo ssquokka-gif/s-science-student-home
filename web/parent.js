@@ -26,13 +26,14 @@ const SAMPLE = { me: { name: '김민준', class: '통합과학1' }, today: '2026
   att: [['2026-11-17','o','16:55'],['2026-11-20','o','16:50'],['2026-11-24','l','17:15'],['2026-11-27','o','16:58'],['2026-12-01','o','16:49'],['2026-12-04','o','16:57'],['2026-12-08','o','16:51'],['2026-12-11','o','16:52']].map(([day, status, at]) => ({ day, status, at })),
   month: { att: 8, lessons: 8, hwdone: 7, hwall: 8 },
   extra: { pages: '오투 통합과학 36~41쪽', next_lesson: { day: '2026-12-15', start: '17:00' }, redo: { all: 4, done: 3, last: { done: true } },
-    exams: [{ name: '2학기 기말고사', day: '2026-12-22', range: '오투 통합과학 120~180쪽, 학교 프린트 3~5' }] } };
+    exams: [{ name: '2학기 기말고사', day: '2026-12-22', range: '오투 통합과학 120~180쪽, 학교 프린트 3~5' }] },
+  notices: [{ title: '12월 24~26일 휴원', body: '크리스마스 연휴로 24~26일은 수업이 없어요. 27일부터 평소대로 해요.', at: '2026-12-11T09:00:00+09:00' }] };
 
 async function load(){
   if (DEMO || K === 'demo') return { ...SAMPLE, sample: true };
   if (!/^[0-9a-f-]{36}$/i.test(K)) throw new Error('no_key');
-  const [a, b] = await Promise.all([sb.rpc('parent_report', { p_key: K }), sb.rpc('parent_extra', { p_key: K })]);
-  if (a.error) throw a.error; a.data.extra = b.error ? null : b.data; return a.data;
+  const [a, b, c] = await Promise.all([sb.rpc('parent_report', { p_key: K }), sb.rpc('parent_extra', { p_key: K }), sb.rpc('parent_notices', { p_key: K })]);
+  if (a.error) throw a.error; a.data.extra = b.error ? null : b.data; a.data.notices = c.error ? [] : c.data || []; return a.data;
 }
 
 let R;
@@ -75,9 +76,11 @@ function nextLesson(big){
   return `<p class="nl${big ? ' big' : ''}"><span>다음 수업</span>${n === 0 ? '오늘' : n === 1 ? '내일' : `${d.getMonth()+1}월 ${d.getDate()}일`} ${WK[d.getDay()]}요일 ${hm(x.start)}</p>`;
 }
 
+// 학원 공지 (최근 2주, 15_wrong_notice.sql)
+const notices = () => (R.notices || []).map(n => `<section class="blk notice"><span class="day-tag">학원 공지 · ${new Date(n.at).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', timeZone: 'Asia/Seoul' })}</span><h2 class="h2">${esc(n.title)}</h2><p class="sub" style="white-space:pre-line">${esc(n.body)}</p></section>`).join('');
 function today(){
   const r = R.report;
-  let h = arrival();
+  let h = notices() + arrival();
   if (!r) return h + `<div class="empty"><b>아직 보낸 리포트가 없어요</b>수업이 끝나고 선생님이 확인한 뒤 숙제 결과와 다음 숙제를 보내 드려요.</div>`;
   const sc = r.hw?.score, n = sc?.n, ok = n != null ? n - sc.w : null;
   const tag = r.day !== R.today ? `<span class="day-tag">${mdw(r.day)} 리포트</span><br>` : '';
