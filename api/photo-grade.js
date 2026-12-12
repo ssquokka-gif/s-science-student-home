@@ -64,7 +64,7 @@ ${how} 문항마다 순서대로 적어요.
    빗금은 여러 보기에 있으면 모두 지운 보기예요. 이때 답은 빗금이 없는 보기, 또는 체크·동그라미처럼 다른 모양 표시가 있는 보기예요(흐려도 그것이 답). 빗금이 딱 한 보기에만 있고 다른 표시가 없으면 그 보기가 답이에요
 3) mine: 학생 답. hand가 숫자로 또렷하면 hand, 아니면 marks에서 체크나 동그라미가 닿은 번호(여러 보기에 그은 빗금은 빼요). 두 개 고르는 문제면 "1,3". ①~⑤가 없는 문제는 학생이 쓴 글이나 고른 ㄱ,ㄴ,ㄷ 그대로. (1)(2)처럼 나뉜 서술형은 쓴 글을 다 적어요. 자국이 전혀 없으면 null(풀어서 채우면 안 돼요)
 JSON만: {"items":[{"num":1,"hand":"4","marks":[{"n":4,"shape":"체크"},{"n":2,"shape":"X"}],"mine":"4"}]}`;
-const CROPS = '문항 하나씩 크게 자른 사진을 번호를 붙여 보내요. 가장자리에 옆 문항이 조금 보이면 무시해요.';
+const CROPS = '문항 하나씩 크게 자른 사진을 번호를 붙여 보내요. 가장자리에 옆 문항이 조금 보이면 무시해요. num에는 사진 앞에 붙인 번호("2-13")를 그대로 적어요.';
 // 모델이 엉뚱한 글을 보내면 다음 모델로 한 번 더. 1분에 15번 한도라 학생이 몰리면 기다렸다 다시 (서버 한도 300초 안에서)
 const lite = async (parts, models) => { for (const [i, m] of models.entries()) try { return await gemini(parts, 0, [m], models.length > 1 ? 3 : 8); } catch (e) { if (i === models.length - 1 || !String(e.code).startsWith('ai_')) throw e; } };
 const itemsOf = j => (Array.isArray(j) ? j[0]?.items || j : j?.items) || [];
@@ -97,11 +97,14 @@ async function findLite(images, map){
     const wide = p => { const w = p.items.map(x => x.box[3] - x.box[1]).sort((a, b) => a - b); return w[w.length >> 1] || 0; }, top = Math.max(0, ...out.map(wide));
     return out.filter(p => p.items.length && wide(p) >= top * .6); }));
 }
+// 모델이 "1-18"을 "18"로 줄여 적기도 해서, 번호가 하나뿐이면 그 번호로, 아니면 보낸 순서로 짝지어요
+const byId = (got, ids) => { const n = x => String(x?.num).replace(/\s|번|문항/g, ''), tail = v => key(v.split('-').pop());
+  return new Map(ids.map((d, i) => [d, got.find(x => n(x) === d) || ids.filter(o => tail(o) === tail(d)).length === 1 && got.find(x => key(n(x)) === tail(d)) || got.length === ids.length && got[i]]).filter(([, x]) => x)); };
 // 무료로 하루 20번씩 쓰는 더 좋은 모델 하나(한 번에 모든 쪽)와 가벼운 모델(쪽마다)이 따로 읽고 표로 정해요. 좋은 모델이 다 찼으면 가벼운 모델 둘로
 const STRONG = ['gemini-3-flash-preview', 'gemini-3.6-flash', 'gemini-3.8-flash'];
 async function readLite(pages){
   const id = (i, n) => `${i + 1}-${key(n)}`, crops = list => [{ text: PENCIL(CROPS) }, ...list.flatMap(([p, i]) => p.items.flatMap(x => [{ text: `문항 ${id(i, x.num)}번` }, photo(x.img)]))];
-  const read = (list, run) => run(crops(list)).then(j => new Map(itemsOf(j).map(x => [String(x?.num).replace(/\s|번|문항/g, ''), x]))).catch(e => { if (!String(e.code).startsWith('ai_')) throw e; return null; });
+  const read = (list, run) => run(crops(list)).then(j => byId(itemsOf(j), list.flatMap(([p, i]) => p.items.map(x => id(i, x.num))))).catch(e => { if (!String(e.code).startsWith('ai_')) throw e; return null; });
   const all = pages.map((p, i) => [p, i]), light = m => Promise.all(all.map(x => read([x], parts => lite(parts, [m]))));
   const late = new Promise(r => setTimeout(r, 130000, null)), [best, a] = await Promise.all([Promise.race([read(all, parts => gemini(parts, 0, STRONG, 1)), late]), light(L31)]);
   const b = best?.size ? [] : await light(L35);
@@ -167,4 +170,4 @@ module.exports = async (req, res) => {
     console.error(e); return res.status(500).json({ error: 'server' });
   }
 };
-module.exports.fitPage = fitPage; module.exports.vote = vote; module.exports.plain = plain; module.exports.clash = clash;
+module.exports.fitPage = fitPage; module.exports.vote = vote; module.exports.byId = byId; module.exports.plain = plain; module.exports.clash = clash;

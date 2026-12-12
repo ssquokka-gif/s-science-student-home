@@ -1,5 +1,5 @@
 // node test/fit-page.test.js
-const a = require('assert'), { fitPage: f, vote, plain, clash } = require('../api/photo-grade.js');
+const a = require('assert'), { fitPage: f, vote, byId, plain, clash } = require('../api/photo-grade.js');
 const r = (x, y) => Array.from({ length: y - x + 1 }, (_, i) => String(x + i));
 const m = [{ p: '71', n: r(14, 18) }, { p: '72', n: r(1, 4) }, { p: '73', n: r(1, 6) }, { p: '74', n: r(7, 13) }, { p: '75', n: r(14, 19) }];
 a.equal(f(70, ['14', '15', '16'], m), 71);      // 없는 쪽 → 가까운 쪽
@@ -14,4 +14,6 @@ a.equal(vote([x('3', '3', 4), x('4', null, 4)]), '4'); a.equal(vote([x('5', '5',
 a.equal(vote([{ mine: null, hand: null, marks: [{ n: 1, shape: 'X' }, { n: 2, shape: '빗금' }] }]), null); a.equal(vote([x('1,3', null, 3, 1)]), '1,3');
 a.equal(plain('⑤, ②'), '2,5'); a.equal(plain('3번'), '3'); a.equal(clash([{ box: [151, 8, 873, 381] }, { box: [351, 8, 706, 362] }, { box: [156, 442, 389, 946] }]), 1); a.equal(clash([{ box: [176, 11, 412, 355] }, { box: [400, 11, 608, 355] }]), 0);
 a.equal(plain('3,3'), '3'); a.equal(plain('1,2,3,4,5'), null); a.equal(plain('null'), null); a.equal(plain(' 지방 '), '지방');
+const B = (nums, ids) => ids.map(d => byId(nums.map((num, i) => ({ num, i })), ids).get(d)?.i);
+a.deepEqual(B(['1-18', '1-19'], ['1-18', '1-19']), [0, 1]); a.deepEqual(B([19, '18'], ['1-18', '1-19']), [1, 0]); a.deepEqual(B([1, 2, 1], ['1-1', '1-2', '2-1']), [0, 1, 2]); a.deepEqual(B([1, 2], ['1-1', '1-2', '2-1']), [undefined, 1, undefined]);
 console.log('ok');
