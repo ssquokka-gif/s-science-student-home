@@ -59,10 +59,10 @@ ${how} 문항마다 순서대로 적어요.
 JSON만: {"items":[{"num":1,"hand":"4","marks":[{"n":4,"shape":"체크"},{"n":2,"shape":"X"}],"mine":"4"}]}`;
 const CROPS = '문항 하나씩 크게 자른 사진을 번호를 붙여 보내요. 가장자리에 옆 문항이 조금 보이면 무시해요.';
 const GRID = nums => `책 한 쪽을 크게 자른 조각들이에요. 왼쪽 단 위→아래, 오른쪽 단 위→아래 순서이고 조금씩 겹쳐요. 이 쪽에 있는 문항: ${nums.join(', ')}번. 다른 쪽이 같이 보이면 무시해요.`;
-// 모델이 엉뚱한 글을 보내면 다음 모델로 한 번 더
-const lite = async (parts, models) => { for (const [i, m] of models.entries()) try { return await gemini(parts, 0, [m], 4); } catch (e) { if (i === models.length - 1 || !String(e.code).startsWith('ai_')) throw e; } };
+// 모델이 엉뚱한 글을 보내면 다음 모델로 한 번 더. 1분에 15번 한도라 학생이 몰리면 기다렸다 다시 (서버 한도 300초 안에서)
+const lite = async (parts, models) => { for (const [i, m] of models.entries()) try { return await gemini(parts, 0, [m], models.length > 1 ? 3 : 6); } catch (e) { if (i === models.length - 1 || !String(e.code).startsWith('ai_')) throw e; } };
 const itemsOf = j => (Array.isArray(j) ? j[0]?.items || j : j?.items) || [];
-const plain = v => { const t = circ(v, 300); if (t == null || !t || t === 'null') return null; const n = t.replace(/[\s번]/g, ''); return /^[1-9](,[1-9])*$/.test(n) ? n.split(',').sort().join(',') : t; };
+const plain = v => { const t = circ(v, 300); if (t == null || !t || t === 'null') return null; const n = t.replace(/[\s번]/g, ''); return /^[1-9](,[1-9])*$/.test(n) ? [...new Set(n.split(','))].sort().join(',') : t; };
 // 두 모델(a, b)이 같으면 그 답, 다르면 세 번째(c)와 같은 쪽, 셋 다 다르면 가장 잘 읽는 a
 const pick = (a, b, c) => { const same = (x, y) => x != null && y != null && x.replace(/\s/g, '') === y.replace(/\s/g, ''); return same(a, b) ? a : same(c, a) || same(c, b) ? c : a ?? b ?? c ?? null; };
 
@@ -75,9 +75,10 @@ async function findLite(images, map){
     for (const p of seen[i]){ const nums = [].concat(p?.nums || []).map(n => String(n).slice(0, 20)); if (!nums.length) continue;
       const page = map.length ? fitPage(+p.page || null, nums, map) : +p.seen || null, o = m.get(page) || { page, section: p.title ? String(p.title) : null, nums: [] }; o.nums.push(...nums.filter(n => !o.nums.includes(n))); m.set(page, o); }
     return [...m.values()].map(o => { const x = o.page != null && map.filter(y => on(o.page) && String(y.p) === String(on(o.page).p)).flatMap(y => y.n); return { ...o, nums: x?.length && !String(on(o.page).p).includes('~') ? [...new Set(x)] : o.nums }; }); });
-  return Promise.all(photos.map(async (ps, i) => { const out = await Promise.all(ps.map(async p => { const j = await lite([{ text: BOX(p.page, p.nums) }, photo(images[i])], [L35, L31]);
-      if (!itemsOf(j).length) console.error('box_empty', JSON.stringify(j).slice(0, 400));
-      return { ...p, items: itemsOf(j).map(x => ({ ...x, box: x.box || x.box_2d })).map(x => ({ num: String(x.num).slice(0, 20), box: (Array.isArray(x.box?.[0]) ? x.box[0] : x.box || []).map(Number) })).filter(x => x.box.length === 4 && x.box.every(Number.isFinite) && x.box[2] > x.box[0] && x.box[3] > x.box[1]) }; }));
+  return Promise.all(photos.map(async (ps, i) => { const out = await Promise.all(ps.map(async p => { const boxes = (nums, m) => lite([{ text: BOX(p.page, nums) }, photo(images[i])], m).then(itemsOf);
+      let j = await boxes(p.nums, [L35, L31]); const miss = p.nums.filter(n => !j.some(x => key(x.num) === key(n)));
+      if (miss.length) j = j.concat((await boxes(miss, [L31, L35]).catch(() => [])).filter(x => miss.some(n => key(n) === key(x.num))));   // 빠뜨린 문항만 다른 모델로 한 번 더
+      return { ...p, items: j.map(x => ({ ...x, box: x.box || x.box_2d })).map(x => ({ num: String(x.num).slice(0, 20), box: (Array.isArray(x.box?.[0]) ? x.box[0] : x.box || []).map(Number) })).filter(x => x.box.length === 4 && x.box.every(Number.isFinite) && x.box[2] > x.box[0] && x.box[3] > x.box[1]) }; }));
     // 옆에 조금 걸친 쪽은 폭이 좁아요
     const ws = out.flatMap(p => p.items.map(x => x.box[3] - x.box[1])).sort((a, b) => a - b), mid = ws[ws.length >> 1] || 0;
     return out.map(p => ({ ...p, items: p.items.filter(x => x.box[3] - x.box[1] >= mid * .6) })).filter(p => p.items.length); }));
@@ -87,7 +88,7 @@ async function readLite(pages){
     const by = j => new Map(itemsOf(j).map(x => [key(x.num), plain(x.mine)])), ask = (parts, models) => lite(parts, models).then(by).catch(e => { if (!String(e.code).startsWith('ai_')) throw e; return null; });
     const crops = [{ text: PENCIL(CROPS) }, ...p.items.flatMap(x => [{ text: `문항 ${x.num}번` }, photo(x.img)])];
     const [a, b] = await Promise.all([ask(crops, [L35]), ask(crops, [L31])]); if (!a && !b) throw Object.assign(new Error('ai_quota'), { code: 'ai_quota' });
-    const c = nums.some(n => a?.get(key(n)) == null || a.get(key(n)) !== b?.get(key(n))) && p.grid?.length ? await ask([{ text: PENCIL(GRID(nums)) }, ...p.grid.map(photo)], [L35, L31]) : null;
+    const c = nums.some(n => a?.get(key(n)) == null || a.get(key(n)) !== b?.get(key(n))) && p.grid?.length ? await ask([{ text: PENCIL(GRID(nums)) }, ...p.grid.map(photo)], Math.random() < .5 ? [L35, L31] : [L31, L35]) : null;
     return { page: p.page, section: p.section, items: nums.map(n => ({ num: n, mine: pick(a?.get(key(n)), b?.get(key(n)), c?.get(key(n))) })) }; }));
 }
 
