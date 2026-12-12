@@ -54,15 +54,16 @@ const BOX = (page, nums) => `책 한 쪽 사진이에요. ${page ? page + '쪽�
 const PENCIL = how => `문제를 푸는 일이 아니라 종이에 남은 연필 자국을 찾는 일이에요. 학생이 틀린 답을 많이 골랐으니 정답을 생각하지 말아요.
 ${how} 문항마다 순서대로 적어요.
 1) hand: 문제 글 위, 그림 옆, 빈 곳에 연필로 크게 쓴 숫자나 글자(동그라미 안 숫자 포함). 인쇄된 ①~⑤는 아니에요. 모양을 보고 그대로. 없으면 null
-2) marks: 인쇄된 보기 번호 ①②③④⑤를 하나씩 확대해 보듯 살펴서, 체크(✓)·동그라미·짧은 선이 겹치거나 닿은 번호 전부와 모양. 체크는 꺾인 아래 끝이 닿은 번호예요(긴 꼬리는 오른쪽 위로 뻗어 다른 보기에 걸칠 수 있어요). X나 빗금은 지운 보기라 "X". 없으면 []
-3) mine: 학생 답. hand가 숫자로 또렷하면 hand, 아니면 marks에서 체크나 동그라미가 닿은 번호. 두 개 고르는 문제면 "1,3". ①~⑤가 없는 문제는 학생이 쓴 글이나 고른 ㄱ,ㄴ,ㄷ 그대로. (1)(2)처럼 나뉜 서술형은 쓴 글을 다 적어요. 자국이 전혀 없으면 null(풀어서 채우면 안 돼요)
+2) marks: 인쇄된 보기 번호 ①②③④⑤를 하나씩 확대해 보듯 살펴서, 체크(✓)·동그라미·짧은 선이 겹치거나 닿은 번호 전부와 모양. 체크는 꺾인 아래 끝이 닿은 번호예요(긴 꼬리는 오른쪽 위로 뻗어 다른 보기에 걸칠 수 있어요). 번호나 보기 글에 그은 X는 지운 보기라 "X", 번호를 가로지른 곧은 빗금(/)은 "빗금". 없으면 []
+   빗금은 여러 보기에 있으면 모두 지운 보기예요. 이때 답은 빗금이 없는 보기, 또는 체크·동그라미처럼 다른 모양 표시가 있는 보기예요(흐려도 그것이 답). 빗금이 딱 한 보기에만 있고 다른 표시가 없으면 그 보기가 답이에요
+3) mine: 학생 답. hand가 숫자로 또렷하면 hand, 아니면 marks에서 체크나 동그라미가 닿은 번호(여러 보기에 그은 빗금은 빼요). 두 개 고르는 문제면 "1,3". ①~⑤가 없는 문제는 학생이 쓴 글이나 고른 ㄱ,ㄴ,ㄷ 그대로. (1)(2)처럼 나뉜 서술형은 쓴 글을 다 적어요. 자국이 전혀 없으면 null(풀어서 채우면 안 돼요)
 JSON만: {"items":[{"num":1,"hand":"4","marks":[{"n":4,"shape":"체크"},{"n":2,"shape":"X"}],"mine":"4"}]}`;
 const CROPS = '문항 하나씩 크게 자른 사진을 번호를 붙여 보내요. 가장자리에 옆 문항이 조금 보이면 무시해요.';
 const GRID = nums => `책 한 쪽을 크게 자른 조각들이에요. 왼쪽 단 위→아래, 오른쪽 단 위→아래 순서이고 조금씩 겹쳐요. 이 쪽에 있는 문항: ${nums.join(', ')}번. 다른 쪽이 같이 보이면 무시해요.`;
 // 모델이 엉뚱한 글을 보내면 다음 모델로 한 번 더. 1분에 15번 한도라 학생이 몰리면 기다렸다 다시 (서버 한도 300초 안에서)
 const lite = async (parts, models) => { for (const [i, m] of models.entries()) try { return await gemini(parts, 0, [m], models.length > 1 ? 3 : 8); } catch (e) { if (i === models.length - 1 || !String(e.code).startsWith('ai_')) throw e; } };
 const itemsOf = j => (Array.isArray(j) ? j[0]?.items || j : j?.items) || [];
-const plain = v => { const t = circ(v, 300); if (t == null || !t || t === 'null') return null; const n = t.replace(/[\s번]/g, ''); return /^[1-9](,[1-9])*$/.test(n) ? [...new Set(n.split(','))].sort().join(',') : t; };
+const plain = v => { const t = circ(v, 300); if (t == null || !t || t === 'null') return null; const n = t.replace(/[\s번]/g, ''); if (!/^[1-9](,[1-9])*$/.test(n)) return t; const s = [...new Set(n.split(','))].sort(); return s.length > 4 ? null : s.join(','); };   // 보기를 거의 다 골랐다고 읽으면 빗금을 잘못 본 것
 // 두 모델(a, b)이 같으면 그 답, 다르면 세 번째(c)와 같은 쪽, 셋 다 다르면 가장 잘 읽는 a
 const pick = (a, b, c) => { const same = (x, y) => x != null && y != null && x.replace(/\s/g, '') === y.replace(/\s/g, ''); return same(a, b) ? a : same(c, a) || same(c, b) ? c : a ?? b ?? c ?? null; };
 
