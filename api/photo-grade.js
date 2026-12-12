@@ -29,7 +29,8 @@ module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
   if (!process.env.GEMINI_API_KEY) return res.status(503).json({ error: 'no_ai_key' });
   try {
-    const { token, book, hw, images } = req.body || {};
+    const { token, book, hw, images, fix } = req.body || {};
+    const G = fix ? 'student_photo_fix' : 'student_photo_grade', J = fix ? 'student_photo_fix_judge' : 'student_photo_judge';   // fix: 틀린 문제를 고쳐 다시 찍은 사진 (한 번만)
     if (!token || !book || !Array.isArray(images) || !images.length || images.length > 4) return res.status(400).json({ error: 'bad_request' });
     const books = await rpc('student_books', { p_token: token }); // 로그인 확인도 같이 돼요
     if (!books.some(b => b.id === +book)) return res.status(400).json({ error: 'no_book' });
@@ -39,7 +40,7 @@ module.exports = async (req, res) => {
     for (const p of read.pages || []) for (const it of p.items || []) if (it && it.num != null) items.push({ page: p.page ?? null, section: p.section ?? null, num: String(it.num).slice(0, 20), mine: circ(it.mine, 300) });
     if (!items.length) return res.status(422).json({ error: 'nothing_read' });
     const args = { p_token: token, p_book: +book, p_hw: hw ? +hw : null };
-    const first = await rpc('student_photo_grade', { ...args, p_items: items });
+    const first = await rpc(G, { ...args, p_items: items });
     let results = first.results || [], judge = first.judge || [], unsolved = 0;
     const need = (first.need || []).filter(x => x.mine != null);
     if (need.length){
@@ -51,11 +52,11 @@ module.exports = async (req, res) => {
       const byKey = {}; for (const [k, v] of Object.entries(ans)) byKey[norm(k)] = circ(v);
       const solved = need.map(x => ({ ...x, ai: byKey[norm(keyOf(x))] ?? null })).filter(x => x.ai);
       unsolved = need.length - solved.length;
-      if (solved.length){ const second = await rpc('student_photo_grade', { ...args, p_items: solved }); results = results.concat(second.results || []); judge = judge.concat(second.judge || []); }
+      if (solved.length){ const second = await rpc(G, { ...args, p_items: solved }); results = results.concat(second.results || []); judge = judge.concat(second.judge || []); }
     }
     if (judge.length){ // 글자가 다른 단답·서술형: AI가 뜻으로 비교 (실패하면 '?'로 남겨요)
       let v = {}; try { v = (await gemini([{ text: JUDGE(judge) }])).v || {}; } catch (e) { if (!String(e.code).startsWith('ai_')) throw e; }
-      const done = await rpc('student_photo_judge', { p_token: token, p_items: judge.map(x => ({ id: x.id, v: ['o', 'x'].includes(String(v[x.id] ?? '').toLowerCase()) ? String(v[x.id]).toLowerCase() : null })) });
+      const done = await rpc(J, { p_token: token, p_items: judge.map(x => ({ id: x.id, v: ['o', 'x'].includes(String(v[x.id] ?? '').toLowerCase()) ? String(v[x.id]).toLowerCase() : null })) });
       results = results.concat(done || []);
     }
     return res.status(200).json({ results, unsolved });

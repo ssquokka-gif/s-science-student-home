@@ -78,13 +78,16 @@ const hwTodo = () => { const t = new Date(Date.now() - 14*864e5).toISOString().s
 const ST = { done: '다 했어요', part: '조금 했어요' };
 const TST = { done: '다 함', part: '일부', none: '안 함' };
 // 틀린 문제를 다시 풀었는지 (학부모 리포트에 나가요)
-function redoRow(h){
-  if (!Array.isArray(H.redo)) return '';
-  const n = h.ox ? h.ox.filter(o => o === false).length : h.pg?.length ? h.pg.filter(g => g.ok === false).length : (h.wrong || []).length;
-  if (!n) return '';
-  return H.redo.includes(h.id)
-    ? `<div class="row" style="align-items:center"><span class="tag yes">틀린 ${n}문제 다시 풀었어요</span><button type="button" class="ghost" data-act="hwredo" data-id="${h.id}" data-v="0" style="min-height:36px">취소</button></div>`
-    : `<div class="row"><button type="button" class="pri" data-act="hwredo" data-id="${h.id}" data-v="1">틀린 ${n}문제 다시 풀었어요</button></div>`;
+function redoRow(){ return ''; }   // '다시 풀었어요'는 마지막 사진 뒤 저절로 표시돼요 (11_fix_once.sql)
+// 틀린 문제 고쳐서 한 번 더 찍기
+function fixBlock(h){
+  if (!Array.isArray(H.fixes) || !h.pg?.length) return '';
+  const wrong = h.pg.filter(g => g.ok === false), mine = H.fixes.filter(f => f.hw === h.id);
+  if (!wrong.length) return '';
+  const done = wrong.filter(g => mine.some(f => f.num === g.num && (f.page ?? null) === (g.page ?? null)));
+  const left = wrong.length - done.length;
+  const res = done.length ? `<p class="meta" style="margin:8px 0 0">고친 문제: ${done.map(g => { const f = mine.find(x => x.num === g.num && (x.page ?? null) === (g.page ?? null)); return `${g.page ? esc(g.page) + '쪽 ' : ''}${esc(g.num)}번 ${f.ok === true ? 'O' : f.ok === false ? 'X' : '?'}`; }).join(', ')}</p>` : '';
+  return res + (left ? `<label class="camera" for="hf${h.id}"><b>틀린 ${left}문제 고쳐서 다시 찍기</b><span class="meta">한 번만 다시 채점해요. 고친 답이 보이게 찍어요.</span></label><input id="hf${h.id}" class="bcam" data-hw="${h.id}" data-book="${h.book}" data-fix="1" type="file" accept="image/*" capture="environment" multiple hidden>` : '');
 }
 function hwItem(h){
   const state = h.status ? `<span class="tag ${h.status === 'none' ? 'no' : h.status === 'done' ? 'yes' : ''}">${h.self ? '내가 표시: ' : '선생님 확인: '}${TST[h.status]}</span>` : '<span class="tag no">아직</span>';
@@ -98,7 +101,7 @@ function hwItem(h){
   const grade = h.ox ? `<div class="ox">${h.ox.map((o, i) => o === null ? '' : `<span class="${o ? 'o' : 'x'}">${i+1}<b>${o ? 'O' : 'X'}</b>${h.mine?.[i] ? `<small>${esc(h.mine[i])}</small>` : ''}</span>`).join('')}</div><p class="meta">${okN} / ${allN} 맞음. 책에 O/X를 옮겨 표시하고 틀린 문제를 다시 풀어 보세요. 작은 글씨는 읽은 내 답이에요. 잘못 읽었으면 선생님께 말해 주세요.</p>`
     : h.keytype ? `<details class="panel" style="padding:12px"><summary><b style="font-size:15px">바로 채점하기</b></summary><label class="camera" for="hc${h.id}"><b>푼 페이지 찍어서 바로 채점</b><span class="meta">문제 번호와 내 답이 다 나오게 찍어요. 여러 쪽이면 4장까지 같이 골라요.</span></label><input id="hc${h.id}" class="cam" data-hw="${h.id}" type="file" accept="image/*" capture="environment" multiple hidden>
       <p class="meta" style="margin-top:12px">사진이 안 되면 직접 쳐도 돼요. 한 번 채점하면 다시 못 내요. 모르는 문제는 0을 치거나 비워 두면 X로 들어가요.</p>${h.keytype.some(t => t === 'c') ? `<label for="hq${h.id}">객관식 답을 번호 순서대로 이어서 치기</label><input id="hq${h.id}" class="quick" data-hw="${h.id}" inputmode="numeric" autocomplete="off" placeholder="예: 3142524135" maxlength="${h.keytype.filter(t => t === 'c').length}"><p class="meta" id="hqn${h.id}">${h.keytype.filter(t => t === 'c').length}문항 중 0개 입력</p>` : ''}<details${h.keytype.some(t => t === 't') ? ' open' : ''}><summary class="meta">${h.keytype.some(t => t === 't') ? '주관식 답 넣기 / 하나씩 고치기' : '하나씩 보면서 고치기'}</summary><div class="ansin" data-hw="${h.id}">${h.keytype.map((t, i) => t === 'n' ? '' : `<div class="arow"><b>${i+1}</b>${t === 'c' ? `<div class="seg" role="group" aria-label="${i+1}번">${C5.map((c, j) => `<button type="button" class="pick" data-q="${i}" data-v="${j+1}" aria-pressed="false">${c}</button>`).join('')}</div>` : `<input data-q="${i}" aria-label="${i+1}번 답" placeholder="답">`}</div>`).join('')}</div></details><div><button class="pri" type="button" data-act="hwgrade" data-id="${h.id}">채점하기</button></div></details>` : '';
-  const bk = !h.keytype && !h.ox && h.book && (H.books || []).some(b => b.id === h.book) ? `<div class="panel" style="padding:12px">${h.pg?.length ? pgGrid(h.pg) + '<p class="meta">다른 쪽도 찍으면 이어서 채점돼요.</p>' : ''}<label class="camera" for="hb${h.id}"><b>${h.pg?.length ? '다른 쪽 찍기' : '푼 페이지 찍어서 바로 채점'}</b><span class="meta">${esc(H.books.find(b => b.id === h.book).title)} · 쪽 번호가 보이게 찍어요</span></label><input id="hb${h.id}" class="bcam" data-hw="${h.id}" data-book="${h.book}" type="file" accept="image/*" capture="environment" multiple hidden></div>` : '';
+  const bk = !h.keytype && !h.ox && h.book && (H.books || []).some(b => b.id === h.book) ? `<div class="panel" style="padding:12px">${h.pg?.length ? pgGrid(h.pg) + fixBlock(h) + '<p class="meta">다른 쪽도 찍으면 이어서 채점돼요.</p>' : ''}<label class="camera" for="hb${h.id}"><b>${h.pg?.length ? '다른 쪽 찍기' : '푼 페이지 찍어서 바로 채점'}</b><span class="meta">${esc(H.books.find(b => b.id === h.book).title)} · 쪽 번호가 보이게 찍어요</span></label><input id="hb${h.id}" class="bcam" data-hw="${h.id}" data-book="${h.book}" type="file" accept="image/*" capture="environment" multiple hidden></div>` : '';
   const url = student.answerUrl(h.anspath);
   const ans = h.photo ? ((url || h.anstext) ? `<details open><summary class="meta">정답 보기</summary>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener"><img class="ansimg" src="${esc(url)}" alt="${esc(h.what)} 정답"></a>` : ''}${h.anstext ? `<p class="anstext">${esc(h.anstext)}</p>` : ''}<p class="meta">채점하고 틀린 번호를 아래에 눌러 주세요.</p></details>` : '<p class="meta"><span class="tag yes">사진 냄</span></p>')
     : `<div class="panel" style="padding:12px"><b style="font-size:15px">${h.hasans ? '푼 숙제 사진을 올리면 정답이 열려요' : '푼 숙제 사진 올리기'}</b><input id="hp${h.id}" type="file" accept="image/*" aria-label="푼 숙제 사진"><div><button class="pri" type="button" data-act="hwph" data-id="${h.id}">사진 올리기</button></div></div>`;
@@ -173,8 +176,9 @@ document.addEventListener('change', async e => {
   const el = e.target.closest('.bcam'); if (!el || !el.files.length) return;
   const hw = +el.dataset.hw || null, book = +el.dataset.book || +($('bsel')?.value || bookId()), lab = document.querySelector(`label[for="${el.id}"]`), was = lab.querySelector('b').textContent;
   lab.classList.add('busy'); lab.querySelector('b').textContent = '읽고 채점하는 중이에요…';
-  try { const r = await student.photoGrade(tok, book, hw, el.files); const ok = r.results.filter(x => x.ok === true).length, all = r.results.filter(x => x.ok !== null).length;
-    if (!hw) lastPG = r; toast(all ? `${all}문제 중 ${ok}개 맞았어요` : '답을 읽지 못했어요. 다시 찍어 주세요'); await reload(); }
+  const fix = el.dataset.fix === '1';
+  try { const r = await student.photoGrade(tok, book, hw, el.files, fix); const ok = r.results.filter(x => x.ok === true).length, all = r.results.filter(x => x.ok !== null).length;
+    if (!hw) lastPG = r; toast(fix ? (all ? `고친 ${all}문제 중 ${ok}개 맞았어요` : '고친 답을 읽지 못했어요. 틀린 문제가 보이게 다시 찍어 주세요') : all ? `${all}문제 중 ${ok}개 맞았어요` : '답을 읽지 못했어요. 다시 찍어 주세요'); await reload(); }
   catch(err){ toast(friendly(err)); lab.classList.remove('busy'); lab.querySelector('b').textContent = was; el.value = ''; }
 });
 // 사진 고르면 바로 읽고 채점

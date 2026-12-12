@@ -19,7 +19,7 @@ const SAMPLE = { me: { name: '김민준', class: '통합과학1' }, today: '2026
   report: { day: '2026-12-11', arrive: { status: 'o', at: '16:52' },
     summary: '원소의 주기성: 같은 족 원소는 원자가 전자 수가 같아 성질이 비슷해요.\n화학 결합: 금속과 비금속은 이온 결합, 비금속끼리는 공유 결합을 해요.\n전자 배치를 그려 보고 옥텟 규칙으로 결합을 설명하는 연습을 했어요.',
     hw: { what: '오투 통합과학 30~35쪽', unit: '화학 결합', score: { n: 20, w: 2, rate: 90, wrong: [7, 15] }, avg: 74, prev: 85, status: 'done',
-      book: '오투 통합과학', detail: [{ num: '7', section: '원소의 주기성', page: 31, book: '오투 통합과학' }, { num: '15', section: '화학 결합', page: 34, book: '오투 통합과학' }] },
+      book: '오투 통합과학', detail: [{ num: '7', section: '원소의 주기성', page: 31, book: '오투 통합과학', fixed: true }, { num: '15', section: '화학 결합', page: 34, book: '오투 통합과학' }] },
     next: { what: '오투 통합과학 42~47쪽', due: '2026-12-15', unit: '화학 결합' } },
   trend: [['2026-11-20',65],['2026-11-24',72],['2026-11-27',70],['2026-12-01',80],['2026-12-04',85],['2026-12-11',90]].map(([day, rate]) => ({ day, rate })),
   units: [['물질의 규칙성',92],['지각·생명체 물질',85],['전기적 성질',78],['원소의 주기성',68],['화학 결합',61]].map(([unit, rate]) => ({ unit, rate, n: 20 })),
@@ -51,9 +51,10 @@ function arrival(){
 
 // ---------- 더 넣은 것: 다시 풀기, 시험, 이번 달 한눈에, 다음 수업 (09_parent_more.sql) ----------
 const ddays = d => Math.round((new Date(d + 'T00:00:00') - new Date(R.today + 'T00:00:00')) / 864e5);
-function redoLine(){
-  const x = R.extra?.redo?.last; if (!x) return '';
-  return `<p class="redo${x.done ? ' ok' : ''}"><i></i>${x.done ? '틀린 문제를 다시 풀었어요' : '틀린 문제는 아직 다시 풀지 않았어요'}</p>`;
+function redoLine(){   // 다시 푼 것·고쳐서 맞힌 것만 알려요. 다시 틀린 것은 따로 말하지 않아요
+  const rd = R.extra?.redo, x = rd?.last; let h = '';
+  if (x?.done) h += `<p class="redo ok"><i></i>틀린 문제를 다시 풀었어요</p>`;
+  return h;
 }
 function examBlock(){
   const E = R.extra?.exams || []; if (!E.length) return '';
@@ -91,11 +92,11 @@ function today(){
       <p class="lead">${n}문제 중 <em>${ok}문제</em>를 맞혔어요.</p>
       <div class="cmp">${r.hw.avg != null ? `<span>반 평균 <b>${r.hw.avg}%</b></span>` : ''}${r.hw.prev != null ? `<span>지난번보다 <b>${sc.rate - r.hw.prev >= 0 ? '+' : ''}${sc.rate - r.hw.prev}%p</b></span>` : ''}</div>`;
     const bk = r.hw.book || r.hw.what;   // 사진 채점이 없으면 숙제 범위(교재·쪽)를 대신 보여 줘요
-    const items = r.hw.detail?.length ? r.hw.detail.map(d => [d.num, d.section || r.hw.unit, [d.book || r.hw.book, d.page ? d.page + '쪽' : ''].filter(Boolean).join(' ')]) : sc.wrong.map(q => [q, r.hw.unit, bk]);
+    const items = r.hw.detail?.length ? r.hw.detail.map(d => [d.num, d.section || r.hw.unit, [d.book || r.hw.book, d.page ? d.page + '쪽' : ''].filter(Boolean).join(' '), d.fixed]) : sc.wrong.map(q => [q, r.hw.unit, bk]);
     h += `<section class="blk rv" style="border-top:0">${tag}<span class="lbl-s">채점한 숙제</span><h2 class="h2" style="margin-top:6px">${esc(r.hw.what)}</h2>
       <div class="tally"><div><small>전체</small><b>${n}<small>문제</small></b></div><div><small>맞음</small><b>${ok}</b></div><div class="w"><small>틀림</small><b>${sc.w}</b></div></div>
       ${items.length ? `<p class="lbl-s" style="margin-top:24px">틀린 문제 · 다시 풀어 보면 좋아요</p>
-      <ul class="wr">${items.slice(0, 12).map(([q, u, w]) => `<li><span class="q">${esc(String(q).replace(/^0+/, ''))}번</span><span class="u">${esc(w || '교재 정보 없음')}<span>${esc(u || '단원 정보 없음')}</span></span></li>`).join('')}</ul>${redoLine()}` : '<p class="redo ok" style="margin-top:18px"><i></i>모두 맞았어요</p>'}</section>`;
+      <ul class="wr">${items.slice(0, 12).map(([q, u, w, f]) => `<li><span class="q">${esc(String(q).replace(/^0+/, ''))}번</span><span class="u">${esc(w || '교재 정보 없음')}<span>${esc(u || '단원 정보 없음')}</span></span>${f === true ? '<span class="fx">고쳐서 맞힘</span>' : ''}</li>`).join('')}</ul>${redoLine()}` : '<p class="redo ok" style="margin-top:18px"><i></i>모두 맞았어요</p>'}</section>`;
   } else if (r.hw){
     h += `<section class="blk rv" style="border-top:0">${tag}<h1 class="h">${r.hw.status === 'none' ? '지난 숙제를 못 해 왔어요' : r.hw.status === 'part' ? '지난 숙제를 조금 해 왔어요' : '지난 숙제를 해 왔어요'}</h1><p class="sub">${esc(r.hw.what)}</p></section>`;
   } else h += `<section class="blk rv" style="border-top:0">${tag}<h1 class="h">오늘 수업 리포트</h1></section>`;
