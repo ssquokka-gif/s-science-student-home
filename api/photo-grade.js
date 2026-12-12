@@ -10,8 +10,9 @@ const JUDGE = list => `과학 문제 채점이에요. 문항마다 정답(해설
 ${list.map(x => `[${x.id}] ${x.essay ? '서술형' : '단답'} / 정답: ${x.key} / 학생: ${x.mine}`).join('\n')}
 JSON 하나로만 답해요: {"v":{"문항 id":"o" 또는 "x"}}`;
 
-const READ = (n, map) => `학생이 푼 과학 문제집 사진 조각 ${n}장이에요. 학생이 고르거나 적은 답만 읽어 주세요. 정답을 풀거나 추측하지 마세요.
-사진에 보이는 쪽마다 아래를 적어요. 두 쪽이 펼쳐져 찍혔으면 쪽마다 따로 적어요.
+const READ = (n, map) => `학생이 푼 과학 문제집 사진 ${n / 2}장이에요. 사진마다 조금 겹치게 둘로 나눈 조각을 '사진 1 앞 조각', '사진 1 뒤 조각'처럼 이름을 붙여 보내요. 학생이 고르거나 적은 답만 읽어 주세요. 정답을 풀거나 추측하지 마세요.
+사진에 보이는 쪽마다 아래를 적어요. 두 쪽이 펼쳐져 찍혔으면 쪽마다 따로 적어요. 책 한 쪽은 왼쪽 단과 오른쪽 단으로 되어 있으니, 사진 한 장에서 책 가운데 접힌 곳 없이 나란한 두 단은 같은 쪽이에요. 한 쪽을 둘로 나눠 적지 마세요.
+- photo: 그 쪽이 찍힌 사진 번호
 - page: 그 쪽에 인쇄된 쪽 번호(숫자). 안 보이거나 잘렸으면 ${map.length ? '아래 [정답표 쪽 목록]에서 제목과 문항 번호가 맞는 쪽을 골라 적고, 옆 쪽이나 앞뒤 사진의 번호도 참고해요. 목록이 범위(278~280)면 그 첫 숫자를 적어요. 그래도 모르면 null' : 'null'}.
 - section: 그 쪽 위아래에 인쇄된 단원 이름과 코너 제목을 모두 이어서(예: "Ⅱ. 빛과 파동 02 거울과 렌즈 중단원 기출 문제"). 같은 책에서 문항 번호가 이어지는 사진들이면 한쪽에만 보이는 제목도 합쳐서 모두 똑같이 적어요. 없으면 null.
 - items: 보이는 문항마다 {"num": 인쇄된 문항 번호 그대로(예: "01"), "seen": 그 문항에 있는 손글씨 표시를 짧게, "mine": 학생 답}
@@ -20,7 +21,7 @@ const READ = (n, map) => `학생이 푼 과학 문제집 사진 조각 ${n}장�
 - 사진에 보이는 문항은 하나도 빠뜨리지 마세요. 사진 왼쪽이 잘려 번호가 안 보이는 문항도 순서로 번호를 알아내서 꼭 적어요(예: 5~8번이 있는 쪽에서 오른쪽 단이 7, 8번이면 번호가 잘린 왼쪽 단은 위에서부터 5, 6번). 옆 장이 조금만 걸쳐 찍혀 보기가 잘린 문항은 적지 않아요. (1)(2)(3)으로 나뉜 문제는 번호 하나로 묶어 "(1) … (2) … (3) …"처럼 적어요.
 ${MARKS}${map.length ? `
 [정답표 쪽 목록]\n${map.map(x => `${x.p}쪽 ${x.s || ''} (${x.n.join(',')}번)`).join('\n')}` : ''}
-JSON 하나로만 답해요: {"pages":[{"page":278,"section":"...","items":[{"num":"01","seen":"③에 체크, 문제 옆에 3","mine":"3"}]}]}`;
+JSON 하나로만 답해요: {"pages":[{"photo":1,"page":278,"section":"...","items":[{"num":"01","seen":"③에 체크, 문제 옆에 3","mine":"3"}]}]}`;
 
 const SOLVE = list => `과학 문제집 사진이에요. 아래 문항을 직접 풀어서 정답만 알려 주세요. 학생이 적은 표시는 무시하고 문제만 보고 풀어요.
 문항: ${list.join(', ')}
@@ -47,7 +48,7 @@ module.exports = async (req, res) => {
     if (!token || !book || !Array.isArray(images) || !images.length || images.length > 8) return res.status(400).json({ error: 'bad_request' });
     const books = await rpc('student_books', { p_token: token }); // 로그인 확인도 같이 돼요
     if (!books.some(b => b.id === +book)) return res.status(400).json({ error: 'no_book' });
-    const pics = images.map(photo);
+    const pics = images.flatMap((d, i) => [{ text: `사진 ${(i >> 1) + 1} ${i % 2 ? '뒤' : '앞'} 조각` }, photo(d)]);   // 화면에서 사진마다 두 조각으로 보내요
     // 쪽마다 어떤 번호가 있는지 (정답은 빼고). 숙제에 쪽 범위가 적혀 있으면 그 쪽만. 13_photo_pages.sql 실행 전이면 빈 목록
     const map = await rpc('student_page_map', { p_token: token, p_book: +book, p_hw: hw ? +hw : null }).catch(e => { console.error('page_map', e.message); return []; });
     const read = await gemini([{ text: READ(images.length, map) }, ...pics], 0, VISION);
