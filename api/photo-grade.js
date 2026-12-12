@@ -9,7 +9,7 @@ const JUDGE = list => `과학 문제 채점이에요. 문항마다 정답(해설
 ${list.map(x => `[${x.id}] ${x.essay ? '서술형' : '단답'} / 정답: ${x.key} / 학생: ${x.mine}`).join('\n')}
 JSON 하나로만 답해요: {"v":{"문항 id":"o" 또는 "x"}}`;
 
-const READ = n => `학생이 푼 과학 문제집 사진 ${n}장이에요. 학생이 고르거나 적은 답만 읽어 주세요. 정답을 풀거나 추측하지 마세요.
+const READ = n => `학생이 푼 과학 문제집 사진 조각 ${n}장이에요. 학생이 고르거나 적은 답만 읽어 주세요. 정답을 풀거나 추측하지 마세요.
 사진에 보이는 쪽마다 아래를 적어요. 두 쪽이 펼쳐져 찍혔으면 쪽마다 따로 적어요.
 - page: 그 쪽에 인쇄된 쪽 번호(숫자). 안 보이거나 잘렸으면 null.
 - section: 그 쪽 위아래에 인쇄된 단원 이름과 코너 제목을 모두 이어서(예: "Ⅵ. 동물과 에너지 01 소화 중단원 기출 문제"). 같은 책에서 문항 번호가 이어지는 사진들이면 한쪽에만 보이는 제목도 합쳐서 모두 똑같이 적어요. 없으면 null.
@@ -31,7 +31,7 @@ module.exports = async (req, res) => {
   try {
     const { token, book, hw, images, fix } = req.body || {};
     const G = fix ? 'student_photo_fix' : 'student_photo_grade', J = fix ? 'student_photo_fix_judge' : 'student_photo_judge';   // fix: 틀린 문제를 고쳐 다시 찍은 사진 (한 번만)
-    if (!token || !book || !Array.isArray(images) || !images.length || images.length > 4) return res.status(400).json({ error: 'bad_request' });
+    if (!token || !book || !Array.isArray(images) || !images.length || images.length > 8) return res.status(400).json({ error: 'bad_request' });
     const books = await rpc('student_books', { p_token: token }); // 로그인 확인도 같이 돼요
     if (!books.some(b => b.id === +book)) return res.status(400).json({ error: 'no_book' });
     const pics = images.map(img);
@@ -39,8 +39,9 @@ module.exports = async (req, res) => {
     // 쪽 번호가 안 찍힌 쪽은 단원 제목으로 정답표에서 찾아요 (12_find_page.sql, 못 찾으면 예전처럼)
     const found = new Map();
     for (const p of read.pages || []) if (p.page == null && p.section) found.set(p, await rpc('student_find_pages', { p_token: token, p_book: +book, p_section: String(p.section), p_nums: (p.items || []).filter(it => it && it.num != null).map(it => String(it.num).slice(0, 20)) }).catch(e => { console.error('find_pages', e.message); return {}; }));
-    const items = [];
-    for (const p of read.pages || []) for (const it of p.items || []) if (it && it.num != null) items.push({ page: p.page ?? found.get(p)?.[String(it.num).slice(0, 20)] ?? null, section: p.section ?? null, num: String(it.num).slice(0, 20), mine: circ(it.mine, 300) });
+    const all = new Map();   // 나눈 사진에서 두 번 읽힌 문항은 답이 있는 쪽 하나만
+    for (const p of read.pages || []) for (const it of p.items || []) if (it && it.num != null){ const x = { page: p.page ?? found.get(p)?.[String(it.num).slice(0, 20)] ?? null, section: p.section ?? null, num: String(it.num).slice(0, 20), mine: circ(it.mine, 300) }, k = [x.page ?? x.section, x.num.replace(/^0+/, '')].join('|'); if (all.get(k)?.mine == null) all.set(k, x); }
+    const items = [...all.values()];
     if (!items.length) return res.status(422).json({ error: 'nothing_read' });
     const args = { p_token: token, p_book: +book, p_hw: hw ? +hw : null };
     const first = await rpc(G, { ...args, p_items: items });

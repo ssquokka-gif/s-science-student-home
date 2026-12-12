@@ -1,10 +1,9 @@
 // 학생이 찍은 숙제 사진에서 답을 읽어 바로 채점해요.
 // Vercel 설정 > Environment Variables 에 GEMINI_API_KEY (Google AI Studio 무료 키)를 넣어야 동작해요.
 // 정답은 이 함수도 모르고, 읽은 답을 데이터베이스(student_hw_grade)에 넘기면 거기서 채점해요.
-const { MARKS, circ } = require('./_gemini');
+const { MARKS, circ, gemini, img } = require('./_gemini');
 const SB_URL = process.env.SUPABASE_URL || 'https://vfwougpajwnuiahbfoml.supabase.co';
 const SB_KEY = process.env.SUPABASE_ANON_KEY || 'sb_publishable_cNGh9frmNX7N1r-76pxlBw_fQ_aHoV-';
-const MODEL = process.env.GEMINI_MODEL || 'gemini-flash-latest';
 
 async function rpc(name, args){
   const r = await fetch(`${SB_URL}/rest/v1/rpc/${name}`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
@@ -18,7 +17,7 @@ module.exports = async (req, res) => {
   if (!process.env.GEMINI_API_KEY) return res.status(503).json({ error: 'no_ai_key' });
   try {
     const { token, hw, images, jwt, n } = req.body || {};
-    if (!Array.isArray(images) || !images.length || images.length > 4) return res.status(400).json({ error: 'bad_request' });
+    if (!Array.isArray(images) || !images.length || images.length > 8) return res.status(400).json({ error: 'bad_request' });
     let h;
     if (jwt){ // 선생님 시험 모드: 답만 읽어 돌려주고 기록하지 않아요
       const t = await fetch(`${SB_URL}/rest/v1/rpc/is_teacher`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${jwt}`, 'Content-Type': 'application/json' }, body: '{}' });
@@ -42,15 +41,7 @@ ${MARKS}
 - 안 풀었거나 알아볼 수 없으면 null.
 - 사진의 문항 번호를 그대로 기준으로 해요.
 JSON 하나로만 답해요: {"seen": {"번호": "③에 체크, 문제 옆에 3"}, "answers": {"번호": "답" 또는 null}}`;
-    const parts = [{ text: prompt }, ...images.slice(0, 4).map(d => ({ inline_data: { mime_type: 'image/jpeg', data: String(d).replace(/^data:image\/\w+;base64,/, '') } }))];
-    const g = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
-      method: 'POST', headers: { 'x-goog-api-key': process.env.GEMINI_API_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } }) });
-    if (g.status === 429) return res.status(429).json({ error: 'ai_quota' });
-    if (!g.ok) return res.status(502).json({ error: 'ai_failed' });
-    const gj = await g.json();
-    const txt = (gj.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
-    let read = {}; try { read = JSON.parse(txt.replace(/^```json|```$/g, '').trim()).answers || {}; } catch { return res.status(502).json({ error: 'ai_unreadable' }); }
+    const read = (await gemini([{ text: prompt }, ...images.map(img)])).answers || {};
     const byNum = {}; for (const [k, v] of Object.entries(read)) { const q = parseInt(String(k).replace(/[^0-9]/g, ''), 10); if (q >= 1 && v != null) byNum[q] = v; }
     const answers = h.keytype.map((t, i) => { const v = byNum[i + 1]; return t === 'n' || v == null ? '' : circ(v); });
     if (!answers.some(Boolean)) return res.status(422).json({ error: 'nothing_read' });
@@ -58,7 +49,8 @@ JSON 하나로만 답해요: {"seen": {"번호": "③에 체크, 문제 옆에 3
     const out = await rpc('student_hw_grade', { p_token: token, p_hw: +hw, p_answers: answers });
     return res.status(200).json({ ...out, answers });
   } catch (e) {
-    const m = String(e.message || e);
+    const m = String(e.code || e.message || e);
+    if (m.startsWith('ai_')) return res.status(m === 'ai_quota' ? 429 : 502).json({ error: m });
     if (m.includes('session_expired')) return res.status(401).json({ error: 'session_expired' });
     if (m.includes('already_graded')) return res.status(409).json({ error: 'already_graded' });
     console.error(e); return res.status(500).json({ error: 'server' });
