@@ -174,6 +174,11 @@ const SV = {
   bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',
   out: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
   hand: '<svg viewBox="0 0 24 24" fill="#fff" stroke="#1d1d1f" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V10a2 2 0 0 0-4 0M14 10V9a2 2 0 0 0-4 0v1M10 9.5V4a2 2 0 0 0-4 0v10"/><path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>',
+  copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',
+  mark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-5-6 5z"/></svg>',
+  read: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6.5" cy="13" r="3.5"/><circle cx="17.5" cy="13" r="3.5"/><path d="M10 13h4"/></svg>',
+  down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
+  up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>',
   ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
 };
 async function pushState(){
@@ -213,8 +218,13 @@ function phone(new26){
   const sc = [];
   sc.push({ cap: new26 ? '<b>···</b> 누르기' : '<b>공유</b> 누르기', h: page + (new26 ? bar26 : bar18) });
   if (new26) sc.push({ cap: '<b>공유</b> 누르기', h: page + `<div class="ph-menu"><span data-t="1">${SV.share}공유</span><span>☆ 책갈피 추가</span><span>⧉ 탭 그룹</span></div>` + bar26 });
-  sc.push({ cap: '<b>홈 화면에 추가</b> 누르기', h: page + `<div class="ph-sheet"><div class="ph-apps"><i></i><i></i><i></i><i></i></div><span>복사</span><span>읽기 목록에 추가</span><span data-t="1">홈 화면에 추가 ${SV.add}</span></div>` });
-  sc.push({ cap: '<b>추가</b> 누르기', h: `<div class="ph-add"><div class="ph-top"><span>취소</span><b>홈 화면에 추가</b><span class="blue" data-t="1">추가</span></div><div class="ph-prev"><img src="/img/icon-192.png" alt=""><span>S과학 리포트</span></div></div>` });
+  const head = `<div class="ph-sh-h"><img src="/img/icon-192.png" alt=""><span>S과학 리포트</span></div><div class="ph-apps"><i></i><i></i><i></i><i></i></div>`;
+  if (new26){
+    const row = more => `<div class="ph-row"><span>${SV.copy}<small>복사</small></span><span>${SV.mark}<small>북마크</small></span><span>${SV.read}<small>읽기 목록</small></span><span ${more ? 'data-t="1"' : ''}>${more ? SV.down : SV.up}<small>${more ? '더 보기' : '간략히'}</small></span></div>`;
+    sc.push({ cap: '<b>더 보기</b> 누르기', h: page + `<div class="ph-sheet dark">${head}${row(true)}</div>` });
+    sc.push({ cap: '맨 아래 <b>홈 화면에 추가</b>', h: page + `<div class="ph-sheet dark tall">${row(false)}<div class="ph-list"><span>☆ 즐겨찾기에 추가</span><span>페이지에서 찾기</span><span data-t="1">${SV.add} 홈 화면에 추가</span></div></div>` });
+  } else sc.push({ cap: '<b>홈 화면에 추가</b> 누르기', h: page + `<div class="ph-sheet"><div class="ph-apps"><i></i><i></i><i></i><i></i></div><span>복사</span><span>읽기 목록에 추가</span><span data-t="1">홈 화면에 추가 ${SV.add}</span></div>` });
+  sc.push({ cap: '<b>추가</b> 누르기', h: `<div class="ph-add${new26 ? ' dark' : ''}"><div class="ph-top"><span>${new26 ? '✕' : '취소'}</span><b>홈 화면에 추가</b><span class="blue${new26 ? ' pill' : ''}" data-t="1">추가</span></div><div class="ph-prev"><img src="/img/icon-192.png" alt=""><span>S과학 리포트</span></div>${new26 ? '<div class="ph-tg"><span>웹 앱으로 열기</span><i></i></div>' : ''}</div>` });
   sc.push({ cap: '홈 화면에서 <b>이 그림</b> 누르기', h: `<div class="ph-home">${'<i></i>'.repeat(10)}<span class="ph-app" data-t="1"><img src="/img/icon-192.png" alt=""><small>S과학 리포트</small></span>${'<i></i>'.repeat(5)}</div>` });
   phone.sc = sc;
   return `<div class="ph" id="ph" aria-hidden="true"><div class="ph-scr" id="phs"></div><i class="pg-finger" id="phf">${SV.hand}</i></div>`;
@@ -259,7 +269,7 @@ function sheet(st, failed){
     body = `<div class="pg-bell" aria-hidden="true">${SV.bell}</div><b class="pg-t">${standalone ? '' : ''}이 버튼만 누르면 끝!</b>
       <p class="pg-s">${failed ? '알림을 켜지 못했어요. 한 번 더 눌러 주세요.' : `${R?.me?.name || '아이'} 학생이 학원에 도착하면 시각을 바로 알려 드려요. 무료예요.`}</p>
       <div class="pg-tapwrap"><button class="pg-go xl" type="button" id="pushgo">${SV.bell}<span>알림 받기</span></button><i class="pg-finger on-btn" aria-hidden="true">${SV.hand}</i></div>
-      <div class="pg-allow" aria-hidden="true"><span>알림을 보내도 될까요?</span><div><em>허용 안 함</em><em class="tg">허용</em></div><i class="pg-finger on-allow">${SV.hand}</i></div><p class="pg-cap">그다음 <b>허용</b> 누르기</p>${later}`;
+      <div class="pg-allow${isAndroid ? ' and' : ''}" aria-hidden="true"><span>${isAndroid ? '알림을 보내려고 합니다' : '알림을 보내도 될까요?'}</span><div><em>${isAndroid ? '차단' : '허용 안 함'}</em><em class="tg">허용</em></div><i class="pg-finger on-allow">${SV.hand}</i></div><p class="pg-cap">그다음 <b>허용</b> 누르기</p>${isAndroid ? '<p class="pg-tip c">허용을 두 번 물으면 두 번 다 허용</p>' : ''}${later}`;
   } else if (st === 'denied'){
     body = `<b class="pg-t">알림이 막혀 있어요</b><p class="pg-s">${isIOS ? '설정 → 알림 → S과학 리포트 → 알림 허용을 켜 주세요.' : '주소창 왼쪽 자물쇠(또는 ⋮ → 설정) → 알림 → 허용으로 바꿔 주세요.'}</p>${later.replace('나중에 할게요', '닫기')}`;
   } else if (st === 'done'){
@@ -268,7 +278,7 @@ function sheet(st, failed){
   } else { el.hidden = true; return; }
   el.innerHTML = `<div class="pg-dim" data-x></div><section class="pg-card" role="dialog" aria-modal="true" aria-labelledby="pgt">${body}</section>${arrow}`;
   el.querySelector('.pg-t').id = 'pgt'; el.hidden = false; document.body.classList.add('pg-open');
-  el.querySelectorAll('[data-x]').forEach(x => x.addEventListener('click', () => { el.hidden = true; document.body.classList.remove('pg-open'); sessionStorage.setItem('pg-x', '1'); }));
+  el.querySelectorAll('[data-x]').forEach(x => x.addEventListener('click', () => { el.hidden = true; document.body.classList.remove('pg-open'); }));
   $('#pgout')?.addEventListener('click', () => { location.href = isKakao ? `kakaotalk://web/openExternal?url=${encodeURIComponent(here())}` : outUrl(); });
   $('#pgcopy')?.addEventListener('click', e => copyLink(e.currentTarget));
   $('#pushgo')?.addEventListener('click', turnOn);
@@ -287,8 +297,17 @@ async function startPush(){
   const st = await pushState().catch(() => 'none');
   renderPush(st);
   if (st === 'kakao' && !sessionStorage.getItem('pg-kakao')){ sessionStorage.setItem('pg-kakao', '1'); location.href = `kakaotalk://web/openExternal?url=${encodeURIComponent(here())}`; }
-  if (st !== 'on' && st !== 'none' && !sessionStorage.getItem('pg-x')) setTimeout(() => sheet(st), 700);
+  if (st !== 'on' && st !== 'none') setTimeout(() => sheet(st), 700);
 }
+// '나중에 할게요'로 닫아도, 알림이 아직 안 켜졌으면 다시 열 때마다(다른 앱에 갔다 와도) 다시 보여 줘요
+let pgBack = 0;
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible' || Date.now() - pgBack < 1500) return; pgBack = Date.now();
+  const el = $('#pgs'); if (el && !el.hidden) return;
+  const st = await pushState().catch(() => 'none'); renderPush(st);
+  if (st !== 'on' && st !== 'none') sheet(st);
+});
+window.addEventListener('pageshow', e => { if (e.persisted) startPush(); });
 
 // ---------- 화면 ----------
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ e.target.classList.add('in'); e.target.querySelectorAll('.f').forEach(f => f.style.width = f.dataset.w + '%'); io.unobserve(e.target); } }), { threshold: .12 });
