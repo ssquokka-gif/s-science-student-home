@@ -154,7 +154,8 @@ export const student = {
       const { photos } = await post(under4MB(k => ({ find: true, images: list.map(c => ink(c, 0, 0, 1, 1, 2400 * k, 3)) }))), seen = new Set();
       const jobs = photos.flatMap((ps, i) => ps.map((p, n) => ({ ...p, c: list[i], n }))).sort((a, b) => a.n - b.n).map(p => ({ ...p, keep: p.items.filter(x => { const k = p.page + '|' + x.num; return p.page == null || !seen.has(k) && seen.add(k); }) })).filter(p => p.keep.length);   // 같은 문항이 두 사진에 걸치면 크게 찍힌 쪽만
       if (!jobs.length) throw new Error('nothing_read');
-      return join(await Promise.allSettled(jobs.map(p => post(under4MB(k => ({ pages: [{ page: p.page, section: p.section, items: cutItems(p.c, p.items, 1200 * k).filter((_, i) => p.keep.includes(p.items[i])), grid: [0, .44].flatMap(x => [0, .4].map(y => ink(p.c, x, y, .56, .6, 1600 * k, 3))) }] })))))); };
+      const sets = []; for (let i = 0; i < jobs.length; i += 4) sets.push(jobs.slice(i, i + 4));   // 네 쪽까지 한 번에 보내요
+      return join(await Promise.allSettled(sets.map(set => post(under4MB(k => ({ pages: set.map(p => ({ page: p.page, section: p.section, items: cutItems(p.c, p.items, 1200 * k).filter((_, i) => p.keep.includes(p.items[i])) })) })))))); };
     return join(await Promise.allSettled(parts.map(send))); },
   answerUrl(path){ if (DEMO || !path) return ''; return sb.storage.from('answers').getPublicUrl(path).data.publicUrl; },
   async hwAdd(tok, what){ if (DEMO){ demo.home.hw.list.unshift({ id: Date.now(), what, unit: null, items: null, due: null, given: new Date().toISOString().slice(0,10), status: null, wrong: null, self: true, wself: true, byme: true }); return; }
