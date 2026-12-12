@@ -27,6 +27,14 @@ async function gemini(parts, maxTokens, model){
   catch { throw Object.assign(new Error('ai_unreadable'), { code: 'ai_unreadable' }); }
 }
 const img = d => ({ inline_data: { mime_type: 'image/jpeg', data: String(d).replace(/^data:image\/\w+;base64,/, '') } });
-const circ = (v, max = 40) => v == null ? null : String(v).trim().replace(/[①②③④⑤]/g, c => '①②③④⑤'.indexOf(c) + 1).slice(0, max);
+const circ = (v, max = 40) => v == null ? null : String(v).trim().replace(/[①②③④⑤⑥⑦⑧⑨]/g, c => '①②③④⑤⑥⑦⑧⑨'.indexOf(c) + 1).slice(0, max);
 
-module.exports = { SB_URL, SB_KEY, INGEST_MODEL, rpc, isTeacher, gemini, img, circ };
+// 학생 표시 읽는 법 (read-answers, photo-grade 가 같이 써요)
+const MARKS = `- 연필이 흐려도 자세히 봐요. 문항마다 보기 번호 하나하나와 그 둘레, 문제 글 위와 옆 빈 곳을 다 살펴본 뒤에 정해요.
+- 체크(✓), 동그라미, 덧칠이 닿은 보기 번호가 학생 답이에요. 체크의 긴 꼬리가 윗줄 글자까지 올라가도 꺾인 끝이 닿은 번호가 답이에요.
+- 문제 근처에 손으로 쓴 숫자(동그라미 친 숫자 포함)도 학생 답이에요. 글자 위에 겹쳐 써 있어도 봐요. 표시한 보기와 숫자가 다르면 숫자를 답으로 해요.
+- 보기에 X나 빗금(/)을 그은 것은 지운 보기라 답이 아니에요. ㄱ·ㄴ·ㄷ 옆의 O, X는 맞는 말인지 적어 둔 것이지 답이 아니에요.
+- 뒷장이 비쳐 거꾸로 보이는 글자는 무시해요.
+- 정답일 것 같은 보기를 적지 마세요. 학생이 틀린 답을 골랐으면 틀린 그대로 적어요.`;
+
+module.exports = { MARKS, SB_URL, SB_KEY, INGEST_MODEL, rpc, isTeacher, gemini, img, circ };
