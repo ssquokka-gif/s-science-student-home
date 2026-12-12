@@ -20,6 +20,6 @@ export const icon = (name, size = 22) => `<svg class="ic" width="${size}" height
 // t: [키, 메뉴 이름, 숫자, 빨간 표시, 휴대폰용 짧은 이름, 아이콘]
 export function tabHTML(t, cur){
   return t.map(([k, nm, n, hot, sh, ic]) => `<button type="button" class="tab" data-k="${k}"${k === cur ? ' aria-current="page"' : ''}>`
-    + `<span class="tt">${icon(ic)}<span class="n${hot ? ' hot' : ''}">${esc(n ?? '')}</span></span>`
+    + `<span class="tt">${icon(ic)}<span class="n${hot ? ' hot' : ''}${n !== '' && n != null && isNaN(n) ? ' w' : ''}">${esc(n ?? '')}</span></span>`
     + `<span class="nm"><span class="lg">${nm}</span><span class="sh">${sh || nm}</span></span></button>`).join('');
 }
