@@ -114,7 +114,7 @@ function pgGrid(list){
   const ok = list.filter(r => r.ok === true).length, all = list.filter(r => r.ok !== null).length, ai = list.some(r => r.src === 'ai' || r.judge === 'ai'), chk = list.some(r => r.judge === 'check'), q = list.some(r => r.ok === null && r.judge !== 'check');
   const short = t => { t = String(t); return t.length > 7 ? t.slice(0, 6) + '…' : t; };
   return pages.map(g => `<p class="meta" style="margin:8px 0 0">${g.k === '?' ? '쪽 번호 안 보임' : esc(g.k) + '쪽'}${(d => d.length ? ` · ${d.length}문제 중 ${d.filter(r => !r.ok).length}개 틀림` : '')(g.rs.filter(r => r.ok !== null))}</p><div class="ox">${g.rs.map(r => `<span class="${r.judge === 'check' ? 'p' : r.ok === null ? 'q' : r.ok ? 'o' : 'x'}" title="${esc(r.mine || '')}">${esc(r.num)}<b>${r.judge === 'check' ? '△' : r.ok === null ? '?' : r.ok ? 'O' : 'X'}</b>${r.mine ? `<small>${esc(short(r.mine))}</small>` : ''}${r.src === 'ai' || r.judge === 'ai' || r.judge === 'check' ? '<i>AI</i>' : ''}</span>`).join('')}</div>`).join('')
-    + `<p class="meta"><b>모두 ${all}문제 중 ${all - ok}개 틀렸어요.</b> 책에 O/X를 옮겨 표시하고 틀린 문제를 다시 풀어 보세요. 작은 글씨는 읽은 내 답이에요.${ai ? ' AI 표시는 AI가 직접 풀었거나, 글자가 정답과 달라 뜻으로 판단한 거라 틀릴 수 있어요. 이상하면 선생님께 물어보세요.' : ''}${chk ? ' △는 서술형이라 선생님이 한 번 더 봐요.' : ''}${q ? ' ?는 내 답을 못 읽은 문제예요.' : ''}</p>`;
+    + `<p class="meta"><b>모두 ${all}문제 중 ${all - ok}개 틀렸어요.</b> 책에 O/X를 옮겨 표시하고 틀린 문제를 다시 풀어 보세요. 작은 글씨는 읽은 내 답이에요.${ai ? ' AI 표시는 AI가 직접 풀었거나, 글자가 정답과 달라 뜻으로 판단한 거라 틀릴 수 있어요. 이상하면 선생님께 물어보세요.' : ''}${chk ? ' △는 서술형이라 선생님이 한 번 더 봐요.' : ''}${q ? ' ?는 내 답을 또렷하게 못 읽은 문제예요. 그 문제가 보이게 다시 찍으면 새로 채점돼요.' : ''}</p>`;
 }
 const bookId = () => { const b = H.books || []; let v = 0; try { v = +localStorage.getItem(BK); } catch {} return b.some(x => x.id === v) ? v : b[0]?.id; };
 const bookCard = () => !H.books?.length ? '' : `<div class="panel" style="max-width:560px;margin-bottom:16px"><h3>문제집 사진 채점</h3>
@@ -178,7 +178,7 @@ document.addEventListener('change', async e => {
   lab.classList.add('busy'); lab.querySelector('b').textContent = '읽고 채점하는 중이에요…';
   const fix = el.dataset.fix === '1';
   try { const r = await student.photoGrade(tok, book, hw, el.files, fix); const ok = r.results.filter(x => x.ok === true).length, all = r.results.filter(x => x.ok !== null).length;
-    if (!hw) lastPG = r; toast((r.failed ? '사진 일부는 읽지 못했어요. 빠진 쪽만 다시 찍어 주세요. ' : '') + (fix ? (all ? `고친 ${all}문제 중 ${ok}개 맞았어요` : '고친 답을 읽지 못했어요. 틀린 문제가 보이게 다시 찍어 주세요') : all ? `${all}문제 중 ${ok}개 맞았어요` : '답을 읽지 못했어요. 다시 찍어 주세요')); await reload(); }
+    if (!hw) lastPG = r; toast((r.backup ? '오늘은 AI 한도가 차서 ?가 많을 수 있어요. ?는 오후 5시 뒤에 다시 찍으면 새로 채점돼요. ' : '') + (r.failed ? '사진 일부는 읽지 못했어요. 빠진 쪽만 다시 찍어 주세요. ' : '') + (fix ? (all ? `고친 ${all}문제 중 ${ok}개 맞았어요` : '고친 답을 읽지 못했어요. 틀린 문제가 보이게 다시 찍어 주세요') : all ? `${all}문제 중 ${ok}개 맞았어요` : '답을 읽지 못했어요. 다시 찍어 주세요')); await reload(); }
   catch(err){ toast(friendly(err)); lab.classList.remove('busy'); lab.querySelector('b').textContent = was; el.value = ''; }
 });
 // 사진 고르면 바로 읽고 채점

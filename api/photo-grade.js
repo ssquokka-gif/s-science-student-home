@@ -39,14 +39,15 @@ function fitPage(page, nums, map){
   return c.length === 1 || page != null && Math.abs(at(c[0]) - page) < Math.abs(at(c[1]) - page) ? at(c[0]) : page;
 }
 
-// 객관식 답은 다른 모델 하나 이상이 똑같이 읽었을 때만 믿어요
-function vote(all, others){
-  const n = v => String(v ?? '').replace(/[\s,]/g, '');
-  for (const [k, x] of all) if (/^[1-9ㄱ-ㅎ]+$/.test(n(x.mine)) || x.mine == null){
-    const v = others.map(o => n(o.get(k)?.mine)).filter(Boolean), two = v.length > 1 && v[0] === v[1] ? others.find(o => o.get(k)?.mine != null).get(k).mine : null;
-    if (x.mine == null || !v.includes(n(x.mine))) x.mine = two;
+// 예비 모델 여럿이 읽은 것 합치기: 객관식은 둘 이상이 읽었고 모두 같은 답일 때만 믿고, 아니면 null('?')
+// (예비 모델은 흐린 표시를 못 읽으면 문제를 풀어 정답을 적는 버릇이 있어서, 다수결로는 틀린 답이 맞은 걸로 나와요)
+function agree(reads){
+  const n = v => String(v ?? '').replace(/[\s,]/g, ''), out = new Map();
+  for (const r of reads) for (const [k, x] of r) if (!out.has(k)){
+    const v = reads.map(o => o.get(k)?.mine).filter(y => y != null), text = v.find(y => !/^[1-9ㄱ-ㅎ]+$/.test(n(y)));
+    out.set(k, { ...x, mine: text ?? (v.length > 1 && v.every(y => n(y) === n(v[0])) ? v[0] : null) });
   }
-  for (const o of others) for (const [k, x] of o) if (!all.has(k)) all.set(k, { ...x, mine: others.filter(p => n(p.get(k)?.mine) && n(p.get(k).mine) === n(x.mine)).length > 1 ? x.mine : null });
+  return out;
 }
 
 module.exports = async (req, res) => {
@@ -61,10 +62,7 @@ module.exports = async (req, res) => {
     const pics = images.flatMap((d, i) => [{ text: `사진 ${(i >> 1) + 1} ${i % 2 ? '뒤' : '앞'} 조각` }, photo(d)]);   // 화면에서 사진마다 두 조각으로 보내요
     // 쪽마다 어떤 번호가 있는지 (정답은 빼고). 숙제에 쪽 범위가 적혀 있으면 그 쪽만. 13_photo_pages.sql 실행 전이면 빈 목록
     const map = await rpc('student_page_map', { p_token: token, p_book: +book, p_hw: hw ? +hw : null }).catch(e => { console.error('page_map', e.message); return []; });
-    // 가끔 빈 답이 와요. 그러면 다음 모델로 한 번 더 읽어요
-    const look = async models => { const r = await gemini([{ text: READ(images.length, map) }, ...pics], 0, models), model = r.model, pages = (Array.isArray(r) ? r.flatMap(x => x?.pages || (x?.items ? [x] : [])) : r.pages) || []; return { pages, model }; };
-    let read = await look(VISION);
-    if (!read.pages.some(p => p?.items?.length)) read = await look(VISION.slice(VISION.indexOf(read.model) + 1).concat(VISION[0]));
+    const look = async models => { const r = await gemini([{ text: READ(images.length, map) }, ...pics], 0, models), pages = (Array.isArray(r) ? r.flatMap(x => x?.pages || (x?.items ? [x] : [])) : r.pages) || []; if (!pages.some(p => p?.items?.length)) throw Object.assign(new Error('empty'), { code: 'ai_empty' }); return collect(pages); };
     // 읽은 것 → 쪽을 바로잡고 { '쪽|번호': 문항 } 으로
     const collect = async pages => {
       pages = pages.filter(Boolean); const numsOf = p => (p.items || []).filter(it => it && it.num != null).map(it => String(it.num).slice(0, 20));
@@ -76,12 +74,13 @@ module.exports = async (req, res) => {
       for (const p of pages) for (const it of p.items || []) if (it && it.num != null){ const x = { page: p.page ?? found.get(p)?.[String(it.num).slice(0, 20)] ?? null, section: p.section ?? null, num: String(it.num).slice(0, 20), mine: circ(it.mine, 300) }, k = [x.page ?? x.section, key(x.num)].join('|'); if (all.get(k)?.mine == null) all.set(k, x); }
       return all;
     };
-    const all = await collect(read.pages);
-    // 가장 잘 읽는 모델의 하루 한도가 차면, 예비 모델 셋이 읽어서 둘 이상 같은 객관식 답만 채점하고 나머지는 '?'로 남겨요
-    if (read.model !== VISION[0]){
-      const at = VISION.indexOf(read.model), more = await Promise.all([VISION.slice(at + 1), [...VISION.slice(-2)].filter(m => m !== read.model)].filter(l => l.length).map(l => look(l).then(r => collect(r.pages)).catch(() => null)));
-      vote(all, more.filter(Boolean));
-    }
+    // 가장 잘 읽는 모델로 읽고(빈 답이면 한 번 더), 하루 한도가 찼으면 예비 모델 셋이 따로 읽어요
+    let all, backup = false;
+    try { all = await look(VISION.slice(0, 1)).catch(e => { if (e.code === 'ai_empty') return look(VISION.slice(0, 1)); throw e; }); }
+    catch (e) { if (!String(e.code).startsWith('ai_')) throw e; backup = true;
+      const [, a, b, c, ...lite] = VISION, reads = await Promise.allSettled([[a, b], [c, b], lite].map(l => l.filter(Boolean)).filter(l => l.length).map(look)), good = reads.filter(r => r.status === 'fulfilled').map(r => r.value);
+      if (!good.length) throw reads.find(r => r.reason)?.reason || e;
+      all = agree(good); }
     const items = [...all.values()];
     if (!items.length) return res.status(422).json({ error: 'nothing_read' });
     const args = { p_token: token, p_book: +book, p_hw: hw ? +hw : null };
@@ -91,8 +90,8 @@ module.exports = async (req, res) => {
     if (need.length){
       const keyOf = x => `${x.page ?? '?'}-${x.num}`;
       let ans = {};
-      try { ans = (await gemini([{ text: SOLVE(need.map(x => `${x.page ? x.page + '쪽 ' : ''}${x.num}번`)) }, ...pics], 0, VISION)).answers || {}; }
-      catch (e) { if (e.code !== 'ai_quota' && e.code !== 'ai_unreadable') throw e; }
+      try { ans = (await gemini([{ text: SOLVE(need.map(x => `${x.page ? x.page + '쪽 ' : ''}${x.num}번`)) }, ...pics], 0, VISION.slice(1))).answers || {}; }
+      catch (e) { if (!String(e.code).startsWith('ai_')) throw e; }
       const norm = k => String(k).replace(/\s|쪽|번/g, '').replace(/(^|-)0+(\d)/g, '$1$2');
       const byKey = {}; for (const [k, v] of Object.entries(ans)) byKey[norm(k)] = circ(v);
       const solved = need.map(x => ({ ...x, ai: byKey[norm(keyOf(x))] ?? null })).filter(x => x.ai);
@@ -104,7 +103,7 @@ module.exports = async (req, res) => {
       const done = await rpc(J, { p_token: token, p_items: judge.map(x => ({ id: x.id, v: ['o', 'x'].includes(String(v[x.id] ?? '').toLowerCase()) ? String(v[x.id]).toLowerCase() : null })) });
       results = results.concat(done || []);
     }
-    return res.status(200).json({ results, unsolved, model: read.model });
+    return res.status(200).json({ results, unsolved, backup });
   } catch (e) {
     const m = String(e.code || e.message || e);
     if (m.includes('session_expired')) return res.status(401).json({ error: 'session_expired' });
@@ -112,4 +111,4 @@ module.exports = async (req, res) => {
     console.error(e); return res.status(500).json({ error: 'server' });
   }
 };
-module.exports.fitPage = fitPage; module.exports.vote = vote;
+module.exports.fitPage = fitPage; module.exports.agree = agree;
