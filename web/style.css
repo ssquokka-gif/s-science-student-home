@@ -215,3 +215,9 @@ button,.tag,.chip,.tab .nm{overflow-wrap:normal}
 
 /* 폭 좁은 휴대폰(사파리 글자 크게): 글자 배지('오늘' 등)는 점으로 줄여 옆 칸 숫자 배지와 겹치지 않게 */
 @media (max-width:360px){ .tab .n.hot.w{font-size:0;width:10px;min-width:10px;height:10px;padding:0;top:5px;border:2px solid #fff;box-sizing:content-box} }
+/* 결석한 날 따라잡기 */
+.missed{max-width:720px;margin-bottom:32px;border-color:var(--acc);box-shadow:4px 4px 0 var(--acc)}
+.missed .mrow{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:4px 12px;margin:0;padding:8px 0;border-top:1px dashed var(--line)}
+.missed .mrow ul{margin:0;padding-left:18px}
+.linkbtn{background:none;border:0;box-shadow:none;padding:0;min-height:0;font:inherit;color:var(--blue);text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left}
+@media(max-width:480px){.missed .mrow{grid-template-columns:minmax(0,1fr)}}

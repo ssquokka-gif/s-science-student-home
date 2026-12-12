@@ -18,6 +18,7 @@ const demo = {
   students: { '통합과학1': ['김하늘','박서준','이도윤','최유나','정민재'] },
   home: {
     me: { name: '김하늘', class: '통합과학1' }, checked: false, today: '18:00', redo: [], fixes: [],
+    missed: [ { day: '2026-12-09', pages: '오투 통합과학 42~47쪽', summary: '원소의 주기적 성질: 같은 족은 원자가 전자 수가 같아 성질이 비슷해요. 주기를 따라 원자 반지름은 작아지고 이온화 에너지는 커지는 경향을 배웠어요.', hw: [ { what: '오투 48~51쪽 전부', due: '2026-12-11' } ], videos: [ { id: 1, title: '물질의 규칙성과 결합 1강' } ], materials: [ { title: '1강 판서 정리.pdf' } ] } ],
     videos: [
       { id: 1, title: '물질의 규칙성과 결합 1강', youtube: '', unit: '물질', date: '2026-12-09', seen: false },
       { id: 2, title: '원소의 주기적 성질 정리', youtube: '', unit: '물질', date: '2026-12-05', seen: true },
@@ -116,8 +117,8 @@ export const student = {
   async names(cls, pw){ if (DEMO){ if (pw !== '1234') return []; return demo.students[cls] || ['김하늘','박서준']; } const { data, error } = await sb.rpc('class_students', { p_class: cls, p_pw: pw }); if (error) throw error; return data.map(r => r.name); },
   async login(cls, pw, name){ if (DEMO){ demo.home.me = { name, class: cls }; return 'demo'; } const { data, error } = await sb.rpc('student_login', { p_class: cls, p_pw: pw, p_name: name }); if (error) throw error; return data; },
   async home(tok){ if (DEMO) return structuredClone(demo.home); const { data, error } = await sb.rpc('student_home', { p_token: tok }); if (error) throw error;
-    const [t, w, b, c, r, fx] = await Promise.all([sb.rpc('student_today', { p_token: tok }), sb.rpc('student_hw', { p_token: tok }), sb.rpc('student_books', { p_token: tok }), sb.rpc('student_need_code', { p_token: tok }), sb.rpc('student_redo', { p_token: tok }), sb.rpc('student_fixes', { p_token: tok })]);
-    data.redo = r.error ? null : r.data || []; data.fixes = fx.error ? null : fx.data || []; data.today = t.error ? undefined : t.data; data.hw = w.error ? null : w.data; data.books = b.error ? [] : b.data; data.needCode = !c.error && c.data === true; return data; },
+    const [t, w, b, c, r, fx, ms] = await Promise.all([sb.rpc('student_today', { p_token: tok }), sb.rpc('student_hw', { p_token: tok }), sb.rpc('student_books', { p_token: tok }), sb.rpc('student_need_code', { p_token: tok }), sb.rpc('student_redo', { p_token: tok }), sb.rpc('student_fixes', { p_token: tok }), sb.rpc('student_missed', { p_token: tok })]);
+    data.redo = r.error ? null : r.data || []; data.fixes = fx.error ? null : fx.data || []; data.today = t.error ? undefined : t.data; data.hw = w.error ? null : w.data; data.books = b.error ? [] : b.data; data.needCode = !c.error && c.data === true; data.missed = ms.error ? [] : ms.data || []; return data; },
   async hwRedo(tok, id, done){ if (DEMO){ const r = demo.home.redo ||= []; if (done) r.push(id); else r.splice(r.indexOf(id), 1); return; }
     const { error } = await sb.rpc('student_hw_redo', { p_token: tok, p_hw: id, p_done: done }); if (error) throw error; },
   async hwReport(tok, id, status, wrong){ if (DEMO){ const h = demo.home.hw.list.find(x => x.id === id); if (status && h.self) h.status = status; if (wrong) h.wrong = wrong; return; }
@@ -165,6 +166,7 @@ export const student = {
     const { data, error } = r.error && /function|schema cache/i.test(r.error.message) ? await sb.rpc('student_check_in', { p_token: tok }) : r; if (error) throw error;
     fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: tok }), keepalive: true }).catch(() => {});   // 학부모님께 도착 알림
     return data; },
+  async missedOk(tok, day){ if (DEMO){ demo.home.missed = demo.home.missed.filter(m => m.day !== day); return; } const { error } = await sb.rpc('student_missed_ok', { p_token: tok, p_day: day }); if (error) throw error; },
   async seen(tok, id){ if (DEMO){ demo.home.videos.find(v=>v.id===id).seen = true; return; } const { error } = await sb.rpc('student_mark_seen', { p_token: tok, p_video: id }); if (error) throw error; },
   async submit(tok, id, file, note){
     if (DEMO){ demo.home.homework.find(h=>h.id===id).done = true; return; }
