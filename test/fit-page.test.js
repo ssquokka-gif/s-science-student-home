@@ -1,0 +1,11 @@
+// node test/fit-page.test.js
+const a = require('assert'), { fitPage: f } = require('../api/photo-grade.js');
+const r = (x, y) => Array.from({ length: y - x + 1 }, (_, i) => String(x + i));
+const m = [{ p: '71', n: r(14, 18) }, { p: '72', n: r(1, 4) }, { p: '73', n: r(1, 6) }, { p: '74', n: r(7, 13) }, { p: '75', n: r(14, 19) }];
+a.equal(f(70, ['14', '15', '16'], m), 71);      // 없는 쪽 → 가까운 쪽
+a.equal(f(72, ['14', '15'], m), 71);            // 번호가 안 맞는 쪽
+a.equal(f(73, ['01', '02'], m), 73);            // 맞으면 그대로
+a.equal(f(null, ['07', '08'], m), 74);
+a.equal(f(null, ['14'], m), null);              // 두 쪽 다 되면 정하지 않아요
+a.equal(f(99, ['55'], m), 99);
+console.log('ok');
