@@ -41,11 +41,14 @@ const demo = {
   }
 };
 
-// 사진을 긴 쪽 1600px JPEG 로 줄여서 보내요 (올리는 시간과 용량 줄이기)
-async function shrink(file){
-  const img = await createImageBitmap(file); const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+// 사진을 JPEG 로 줄여서 보내요. 흐린 연필 표시가 보이게 2400px, 합쳐서 4MB 가 넘으면(서버 한도 4.5MB) 1600px
+async function shrink(file, max){
+  const img = await createImageBitmap(file); const k = Math.min(1, max / Math.max(img.width, img.height));
   const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
   c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.8).split(',')[1];
+}
+export async function shrinkAll(files){
+  for (const max of [2400, 1600]){ const out = []; for (const f of [...files].slice(0, 4)) out.push(await shrink(f, max)); if (max === 1600 || out.join('').length < 4e6) return out; }
 }
 
 // ---------- 학생용 ----------
@@ -71,15 +74,13 @@ export const student = {
     const { data, error } = await sb.rpc('student_hw_grade', { p_token: tok, p_hw: id, p_answers: answers }); if (error) throw error; return data; },
   // 푼 페이지 사진 → 답 읽기 → 바로 채점 (서버 함수 /api/read-answers)
   async hwPhotoGrade(tok, id, files){
-    const images = [];
-    for (const f of [...files].slice(0, 4)) images.push(await shrink(f));
+    const images = await shrinkAll(files);
     if (DEMO){ await new Promise(r => setTimeout(r, 600)); return student.hwGrade(tok, id, ['3','2','4','2','5']); }
     const r = await fetch('/api/read-answers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: tok, hw: id, images }) });
     const d = await r.json().catch(() => ({ error: 'server' })); if (!r.ok) throw new Error(d.error || 'server'); return d; },
   // 문제집 정답표로 채점 (서버 함수 /api/photo-grade). hw 가 있으면 그 숙제 기록에도 남아요.
   async photoGrade(tok, book, hw, files, fix){
-    const images = [];
-    for (const f of [...files].slice(0, 4)) images.push(await shrink(f));
+    const images = await shrinkAll(files);
     if (DEMO){ await new Promise(r => setTimeout(r, 600)); const results = [['01','3',true,'bank'],['02','1',false,'bank'],['03','4',true,'bank'],['04','2',true,'ai'],['05',null,null,'bank'],['06','NaCl',true,'bank','ai'],['07','전자를 잃어 양이온이 됨',true,'bank','check']].map(([num, mine, ok, src, judge]) => ({ page: 278, num, mine, ok, src, judge }));
       if (fix){ (demo.home.fixes ||= []).push({ hw, page: 278, num: '02', ok: true, mine: '2' }); return { results: [{ page: 278, num: '02', mine: '2', ok: true }], unsolved: 0 }; }
       if (hw){ const h = demo.home.hw.list.find(x => x.id === hw); h.pg = results; h.wrong = [2]; h.wself = false; if (h.self) h.status = 'done'; } return { results, unsolved: 0 }; }

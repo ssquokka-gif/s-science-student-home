@@ -1,4 +1,4 @@
-import { DEMO, sb, esc, kdate, todayKST, ytId, toast } from './api.js';
+import { DEMO, sb, esc, kdate, todayKST, ytId, toast, shrinkAll } from './api.js';
 import { tabHTML } from './ui.js';
 import { bind, loadExtra, codePanel, micRow, rpView } from './report.js';
 
@@ -372,7 +372,7 @@ document.addEventListener('click', async e => {
     if (a === 'cact'){ const c = classes.find(x => x.id === id); await q(sb.from('classes').update({ active: !c.active }).eq('id', id)); await loadClasses(); C = classes.find(x => x.id === C.id); fillClassSelect(); toast(c.active ? '반을 닫았어요. 학생 첫 화면에서 사라져요' : '반을 다시 열었어요'); }
     if (a === 'hktry'){ const fs = [...$('hkx').files].slice(0, 4); if (!fs.length){ toast('푼 페이지 사진을 골라 주세요'); return; } const h = D.hw.find(x => x.id === curHw), key = h.answer_key || [];
       $('hkxr').innerHTML = '<p class="meta">읽는 중이에요…</p>'; const { data } = await sb.auth.getSession();
-      const r = await fetch('/api/read-answers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jwt: data.session?.access_token, n: key.length || h.items || 30, images: await Promise.all(fs.map(shrinkImg)) }) });
+      const r = await fetch('/api/read-answers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jwt: data.session?.access_token, n: key.length || h.items || 30, images: await shrinkAll(fs) }) });
       const d = await r.json().catch(() => ({})); if (!r.ok){ $('hkxr').innerHTML = `<p class="err">읽지 못했어요 (${esc(d.error || r.status)})</p>`; return; }
       const nz = v => String(v ?? '').replace(/[①②③④⑤]/g, c => '①②③④⑤'.indexOf(c) + 1).replace(/\s|번/g, '').toLowerCase();
       $('hkxr').innerHTML = `<div class="ox">${d.answers.map((v, i) => { if (!v && !key[i]) return ''; const has = !!nz(key[i]), ok = has && nz(v) === nz(key[i]); return `<span class="${has ? (ok ? 'o' : 'x') : ''}">${i+1}<b>${has ? (ok ? 'O' : 'X') : '?'}</b><small>읽음 ${esc(v || '-')}${has ? ' / 정답 ' + esc(key[i]) : ''}</small></span>`; }).join('')}</div><p class="meta">AI가 읽은 답이에요. 기록은 남지 않아요.</p>`; return; }
