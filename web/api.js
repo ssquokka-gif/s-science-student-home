@@ -137,7 +137,7 @@ export const student = {
       const d = await r.json().catch(() => ({ error: 'server' })); if (!r.ok) throw new Error(d.error || 'server'); return d; };
     const done = await Promise.allSettled(parts.map(send)), good = done.filter(x => x.status === 'fulfilled').map(x => x.value);
     if (!good.length) throw done[0].reason;
-    return { results: good.flatMap(d => d.results), unsolved: good.reduce((a, d) => a + (d.unsolved || 0), 0), failed: done.length - good.length }; },
+    return { results: good.flatMap(d => d.results), unsolved: good.reduce((a, d) => a + (d.unsolved || 0), 0), failed: done.length - good.length, models: good.map(d => d.model) }; },
   answerUrl(path){ if (DEMO || !path) return ''; return sb.storage.from('answers').getPublicUrl(path).data.publicUrl; },
   async hwAdd(tok, what){ if (DEMO){ demo.home.hw.list.unshift({ id: Date.now(), what, unit: null, items: null, due: null, given: new Date().toISOString().slice(0,10), status: null, wrong: null, self: true, wself: true, byme: true }); return; }
     const { error } = await sb.rpc('student_hw_add', { p_token: tok, p_what: what }); if (error) throw error; },

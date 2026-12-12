@@ -43,7 +43,7 @@ SQL Editor 에서 `supabase/03_homework.sql` 을 한 번 Run 하면 선생님 �
 2. vercel.com → s-science-student-home → Settings → Environment Variables 에 이름 `GEMINI_API_KEY`, 값에 키를 넣고 저장해요.
 3. Deployments 에서 맨 위 배포를 Redeploy 해요.
 
-키가 없으면 사진 칸을 눌러도 '직접 쳐 주세요' 안내가 나오고, 한 줄 입력 채점은 그대로 돼요. 무료 한도는 AI Studio 의 Rate limit 화면에서 볼 수 있어요. 무료로 쓰면 구글이 보낸 사진을 서비스 개선에 쓸 수 있으니 학생 이름이 나오지 않게 찍게 해 주세요. 모델은 `GEMINI_MODEL` 로 바꿀 수 있어요(기본 gemini-flash-latest).
+키가 없으면 사진 칸을 눌러도 '직접 쳐 주세요' 안내가 나오고, 한 줄 입력 채점은 그대로 돼요. 무료 한도는 AI Studio 의 Rate limit 화면에서 볼 수 있어요. 무료로 쓰면 구글이 보낸 사진을 서비스 개선에 쓸 수 있으니 학생 이름이 나오지 않게 찍게 해 주세요. 모델은 `GEMINI_MODEL` 로 바꿀 수 있어요(기본 gemini-flash-latest). 학생 사진 채점은 `GEMINI_VISION_MODELS` 에 적힌 모델을 앞에서부터 써요. 무료 하루 한도가 모델마다 따로라서(2026년 12월 기준 좋은 모델은 하루 20번, 가벼운 모델은 500번), 한 모델의 한도가 차면 다음 모델로 넘어가요.
 
 ## 정답지 (04_answer_bank.sql)
 
