@@ -212,3 +212,6 @@ button,.tag,.chip,.tab .nm{overflow-wrap:normal}
  .hkrow{grid-template-columns:minmax(0,1fr)}
  .hkrow .seg button{flex:1}
 }
+
+/* 폭 좁은 휴대폰(사파리 글자 크게): 글자 배지('오늘' 등)는 점으로 줄여 옆 칸 숫자 배지와 겹치지 않게 */
+@media (max-width:360px){ .tab .n.hot.w{font-size:0;width:10px;min-width:10px;height:10px;padding:0;top:5px;border:2px solid #fff;box-sizing:content-box} }

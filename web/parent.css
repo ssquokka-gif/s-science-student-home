@@ -294,3 +294,6 @@ header .who b,.h,.h2,.wr .q,.cal b,.stat b,.glance b,.exam .dd b,.exam .dd stron
 .btn{background:var(--teal);color:#fff}
 .note-s{color:var(--muted)}
 .att .late i,.legend i.l{background:#e0a526}
+
+/* 폭 좁은 휴대폰: '고쳐서 맞힘' 배지를 아래 줄로 내려 교재 이름이 글자 중간에서 끊기지 않게 */
+@media (max-width:360px){ .wr li{grid-template-columns:auto minmax(0,1fr);row-gap:6px} .wr li>.fx{grid-column:2;justify-self:start} }
