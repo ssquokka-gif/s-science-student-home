@@ -17,7 +17,7 @@ const demo = {
   classes: ['중등 과학','통합과학1','화학','생명과학','물질과 에너지','화학 반응의 세계','세포와 물질대사'],
   students: { '통합과학1': ['김하늘','박서준','이도윤','최유나','정민재'] },
   home: {
-    me: { name: '김하늘', class: '통합과학1' }, checked: false, today: '18:00', redo: [],
+    me: { name: '김하늘', class: '통합과학1' }, checked: false, today: '18:00', redo: [], fixes: [],
     videos: [
       { id: 1, title: '물질의 규칙성과 결합 1강', youtube: '', unit: '물질', date: '2026-12-09', seen: false },
       { id: 2, title: '원소의 주기적 성질 정리', youtube: '', unit: '물질', date: '2026-12-05', seen: true },
@@ -54,8 +54,8 @@ export const student = {
   async names(cls, pw){ if (DEMO){ if (pw !== '1234') return []; return demo.students[cls] || ['김하늘','박서준']; } const { data, error } = await sb.rpc('class_students', { p_class: cls, p_pw: pw }); if (error) throw error; return data.map(r => r.name); },
   async login(cls, pw, name){ if (DEMO){ demo.home.me = { name, class: cls }; return 'demo'; } const { data, error } = await sb.rpc('student_login', { p_class: cls, p_pw: pw, p_name: name }); if (error) throw error; return data; },
   async home(tok){ if (DEMO) return structuredClone(demo.home); const { data, error } = await sb.rpc('student_home', { p_token: tok }); if (error) throw error;
-    const [t, w, b, c, r] = await Promise.all([sb.rpc('student_today', { p_token: tok }), sb.rpc('student_hw', { p_token: tok }), sb.rpc('student_books', { p_token: tok }), sb.rpc('student_need_code', { p_token: tok }), sb.rpc('student_redo', { p_token: tok })]);
-    data.redo = r.error ? null : r.data || []; data.today = t.error ? undefined : t.data; data.hw = w.error ? null : w.data; data.books = b.error ? [] : b.data; data.needCode = !c.error && c.data === true; return data; },
+    const [t, w, b, c, r, fx] = await Promise.all([sb.rpc('student_today', { p_token: tok }), sb.rpc('student_hw', { p_token: tok }), sb.rpc('student_books', { p_token: tok }), sb.rpc('student_need_code', { p_token: tok }), sb.rpc('student_redo', { p_token: tok }), sb.rpc('student_fixes', { p_token: tok })]);
+    data.redo = r.error ? null : r.data || []; data.fixes = fx.error ? null : fx.data || []; data.today = t.error ? undefined : t.data; data.hw = w.error ? null : w.data; data.books = b.error ? [] : b.data; data.needCode = !c.error && c.data === true; return data; },
   async hwRedo(tok, id, done){ if (DEMO){ const r = demo.home.redo ||= []; if (done) r.push(id); else r.splice(r.indexOf(id), 1); return; }
     const { error } = await sb.rpc('student_hw_redo', { p_token: tok, p_hw: id, p_done: done }); if (error) throw error; },
   async hwReport(tok, id, status, wrong){ if (DEMO){ const h = demo.home.hw.list.find(x => x.id === id); if (status && h.self) h.status = status; if (wrong) h.wrong = wrong; return; }
@@ -77,12 +77,13 @@ export const student = {
     const r = await fetch('/api/read-answers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: tok, hw: id, images }) });
     const d = await r.json().catch(() => ({ error: 'server' })); if (!r.ok) throw new Error(d.error || 'server'); return d; },
   // 문제집 정답표로 채점 (서버 함수 /api/photo-grade). hw 가 있으면 그 숙제 기록에도 남아요.
-  async photoGrade(tok, book, hw, files){
+  async photoGrade(tok, book, hw, files, fix){
     const images = [];
     for (const f of [...files].slice(0, 4)) images.push(await shrink(f));
     if (DEMO){ await new Promise(r => setTimeout(r, 600)); const results = [['01','3',true,'bank'],['02','1',false,'bank'],['03','4',true,'bank'],['04','2',true,'ai'],['05',null,null,'bank'],['06','NaCl',true,'bank','ai'],['07','전자를 잃어 양이온이 됨',true,'bank','check']].map(([num, mine, ok, src, judge]) => ({ page: 278, num, mine, ok, src, judge }));
+      if (fix){ (demo.home.fixes ||= []).push({ hw, page: 278, num: '02', ok: true, mine: '2' }); return { results: [{ page: 278, num: '02', mine: '2', ok: true }], unsolved: 0 }; }
       if (hw){ const h = demo.home.hw.list.find(x => x.id === hw); h.pg = results; h.wrong = [2]; h.wself = false; if (h.self) h.status = 'done'; } return { results, unsolved: 0 }; }
-    const r = await fetch('/api/photo-grade', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: tok, book, hw: hw || null, images }) });
+    const r = await fetch('/api/photo-grade', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: tok, book, hw: hw || null, images, fix: !!fix }) });
     const d = await r.json().catch(() => ({ error: 'server' })); if (!r.ok) throw new Error(d.error || 'server'); return d; },
   answerUrl(path){ if (DEMO || !path) return ''; return sb.storage.from('answers').getPublicUrl(path).data.publicUrl; },
   async hwAdd(tok, what){ if (DEMO){ demo.home.hw.list.unshift({ id: Date.now(), what, unit: null, items: null, due: null, given: new Date().toISOString().slice(0,10), status: null, wrong: null, self: true, wself: true, byme: true }); return; }
