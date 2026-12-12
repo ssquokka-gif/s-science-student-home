@@ -87,7 +87,9 @@ async function pages(files, auth){
   const list = []; for (const f of files) list.push(await loadPhoto(f));
   const side = list.filter(o => o.side);
   if (side.length){ side.forEach(o => o.turn = 1);   // 못 물어보면 시계 방향으로
-    try { const images = side.map(o => { const k = Math.min(1, 800 / Math.max(o.w, o.h)), c = canvas(o.w * k, o.h * k); c.getContext('2d').drawImage(o.im, 0, o.y, o.w, o.h, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .8).split(',')[1]; });
+    // 가운데를 시계·반시계 방향으로 돌려 두 장씩 보내고, 글자가 바로 선 쪽을 골라 달라고 해요
+    try { const images = side.flatMap(o => [1, -1].map(t => { const c = upright({ ...o, turn: t }), s = Math.min(700, c.width, c.height), d = canvas(s, s);
+        d.getContext('2d').drawImage(c, (c.width - s) / 2, (c.height - s) / 2, s, s, 0, 0, s, s); return d.toDataURL('image/jpeg', .8).split(',')[1]; }));
       const r = DEMO ? null : await fetch('/api/photo-turn', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...auth, images }) });
       if (r?.ok) (await r.json()).top.forEach((t, i) => { if (t === 'right') side[i].turn = -1; }); } catch {} }
   return list.map(upright);

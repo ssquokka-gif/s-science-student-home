@@ -17,7 +17,7 @@ const READ = (n, map) => `학생이 푼 과학 문제집 사진 조각 ${n}장�
 - items: 보이는 문항마다 {"num": 인쇄된 문항 번호 그대로(예: "01"), "seen": 그 문항에 있는 손글씨 표시를 짧게, "mine": 학생 답}
 - mine: 객관식은 학생이 고른 보기 번호를 숫자로(①=1, ⑥=6). 서술형은 학생이 쓴 문장을 그대로 다 적어요. 여러 개 고르는 문제면 "2,4".
   ㄱ·ㄴ·ㄷ을 적었으면 "ㄱ,ㄷ"처럼. 단답은 쓴 그대로. 안 풀었거나 알아볼 수 없으면 null.
-- 번호 글자가 잘렸어도 위아래 문항 순서로 알 수 있으면 그 번호로 적어요. 옆 장이 조금만 걸쳐 찍혀 보기가 잘린 문항은 적지 않아요. (1)(2)(3)으로 나뉜 문제는 번호 하나로 묶어 "(1) … (2) … (3) …"처럼 적어요.
+- 사진에 보이는 문항은 하나도 빠뜨리지 마세요. 사진 왼쪽이 잘려 번호가 안 보이는 문항도 순서로 번호를 알아내서 꼭 적어요(예: 14~19번이 있는 쪽에서 오른쪽 단이 17, 18, 19번이면 번호가 잘린 왼쪽 단은 위에서부터 14, 15, 16번). 옆 장이 조금만 걸쳐 찍혀 보기가 잘린 문항은 적지 않아요. (1)(2)(3)으로 나뉜 문제는 번호 하나로 묶어 "(1) … (2) … (3) …"처럼 적어요.
 ${MARKS}${map.length ? `
 [정답표 쪽 목록]\n${map.map(x => `${x.p}쪽 ${x.s || ''} (${x.n.join(',')}번)`).join('\n')}` : ''}
 JSON 하나로만 답해요: {"pages":[{"page":278,"section":"...","items":[{"num":"01","seen":"③에 체크, 문제 옆에 3","mine":"3"}]}]}`;
@@ -27,6 +27,16 @@ const SOLVE = list => `과학 문제집 사진이에요. 아래 문항을 직접
 - 객관식은 정답 보기 번호 숫자(①=1), 여러 개면 "2,4". ㄱ·ㄴ·ㄷ 고르기는 보기 번호로. 단답은 정답 글자만.
 - 그림이 잘려 있거나 자신 없으면 null.
 JSON 하나로만 답해요: {"answers":{"쪽-번호":"정답"}} (예: {"answers":{"278-01":"3"}})`;
+
+// 읽은 쪽이 정답표와 안 맞으면 문항 번호가 들어맞는 가장 가까운 쪽으로 고쳐요. (숙제에 적힌 쪽 범위 안에서만)
+const key = n => String(n ?? '').replace(/\s|번/g, '').replace(/^0+(?=\d)/, '');
+function fitPage(page, nums, map){
+  const N = nums.map(key), hit = x => N.filter(n => x.n.includes(n)).length, at = x => +String(x.p).split('~')[0], has = x => { const [a, b] = String(x.p).split('~').map(Number); return page >= a && page <= (b || a); };
+  if (!N.length || page != null && map.some(x => has(x) && hit(x) >= N.length / 2)) return page;
+  const best = Math.max(0, ...map.map(hit)); if (best < N.length / 2) return page;
+  const c = map.filter(x => hit(x) === best).sort((a, b) => Math.abs(at(a) - page) - Math.abs(at(b) - page));
+  return c.length === 1 || page != null && Math.abs(at(c[0]) - page) < Math.abs(at(c[1]) - page) ? at(c[0]) : page;
+}
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
@@ -41,6 +51,7 @@ module.exports = async (req, res) => {
     // 쪽마다 어떤 번호가 있는지 (정답은 빼고). 숙제에 쪽 범위가 적혀 있으면 그 쪽만. 13_photo_pages.sql 실행 전이면 빈 목록
     const map = await rpc('student_page_map', { p_token: token, p_book: +book, p_hw: hw ? +hw : null }).catch(e => { console.error('page_map', e.message); return []; });
     const read = await gemini([{ text: READ(images.length, map) }, ...pics], 0, VISION);
+    if (hw && map.length && map.length <= 40) for (const p of read.pages || []) p.page = fitPage(p.page == null ? null : +p.page || null, (p.items || []).filter(it => it && it.num != null).map(it => it.num), map);
     // 쪽 번호가 안 찍힌 쪽은 단원 제목으로 정답표에서 찾아요 (12_find_page.sql, 못 찾으면 예전처럼)
     const found = new Map();
     for (const p of read.pages || []) if (p.page == null && p.section) found.set(p, await rpc('student_find_pages', { p_token: token, p_book: +book, p_section: String(p.section), p_nums: (p.items || []).filter(it => it && it.num != null).map(it => String(it.num).slice(0, 20)) }).catch(e => { console.error('find_pages', e.message); return {}; }));
@@ -76,3 +87,4 @@ module.exports = async (req, res) => {
     console.error(e); return res.status(500).json({ error: 'server' });
   }
 };
+module.exports.fitPage = fitPage;

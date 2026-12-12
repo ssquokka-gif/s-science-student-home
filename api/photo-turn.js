@@ -8,10 +8,12 @@ module.exports = async (req, res) => {
     if (!Array.isArray(images) || !images.length || images.length > 8) return res.status(400).json({ error: 'bad_request' });
     if (jwt ? !await isTeacher(jwt) : !token) return res.status(401).json({ error: 'session_expired' });
     if (!jwt) await rpc('student_books', { p_token: token });   // 로그인 확인
-    const r = await gemini([{ text: `책 사진 ${images.length}장이 모두 옆으로 누워 있어요. 사진마다 인쇄된 글자의 머리(위쪽)가 사진의 왼쪽을 향하면 "left", 오른쪽을 향하면 "right"로 답해요.
-- 책 쪽의 윗부분(제목)이 사진의 왼쪽에 있고 쪽 번호가 오른쪽에 있으면 "left", 반대면 "right"예요.
-JSON 하나로만 답해요: {"top":["left"]}` }, ...images.map(img)], 0, INGEST_MODEL);
-    return res.status(200).json({ top: images.map((_, i) => r.top?.[i] === 'right' ? 'right' : 'left') });
+    if (images.length % 2) return res.status(400).json({ error: 'bad_request' });
+    // 같은 사진을 시계 방향(A), 반시계 방향(B)으로 돌린 두 장씩
+    const n = images.length / 2;
+    const r = await gemini([{ text: `한글 책 사진 ${n}장을 각각 두 방향으로 돌려 A와 B로 보여 줘요. A와 B 가운데 하나는 글자가 바로 서 있고 하나는 거꾸로(위아래가 뒤집힘) 있어요. 글자를 실제로 읽어 보고 바로 서 있는 쪽을 골라요.
+JSON 하나로만 답해요: {"v":[{"read":"바로 선 사진에서 읽은 글자 몇 개","up":"A"}]}` }, ...images.flatMap((d, i) => [{ text: `사진 ${(i >> 1) + 1} ${i % 2 ? 'B' : 'A'}` }, img(d)])], 0, [INGEST_MODEL, 'gemini-3.1-flash-lite']);
+    return res.status(200).json({ top: Array.from({ length: n }, (_, i) => r.v?.[i]?.up === 'B' ? 'right' : 'left') });
   } catch (e) {
     const m = String(e.code || e.message || e);
     if (m.includes('session_expired')) return res.status(401).json({ error: 'session_expired' });
