@@ -63,7 +63,7 @@ function render(){
   $('hello').textContent = H.me.class;
   const t = tabs(); $('menu').style.setProperty('--n', t.length);
   $('menu').innerHTML = tabHTML(t, tab);
-  $('main').innerHTML = V[tab]();
+  $('main').innerHTML = missedBlock() + V[tab]();
 }
 $('menu').addEventListener('click', e => { const b = e.target.closest('.tab'); if (!b) return; tab = b.dataset.k; render(); window.scrollTo({ top: 0 }); });
 
@@ -124,6 +124,21 @@ const bookCard = () => !H.books?.length ? '' : `<div class="panel" style="max-wi
 const hwBlock = () => H.hw === null || H.hw === undefined ? '' : `<h2>숙제</h2>${bookCard()}${hwList().length ? `<div class="list">${hwList().slice(0, 12).map(hwItem).join('')}</div>` : empty('아직 적힌 숙제가 없어요.')}
   <form class="panel" id="hwaf" style="margin-top:16px;max-width:560px"><h3>선생님이 낸 숙제가 여기 없나요?</h3><p class="meta">들은 대로 적어 두면 반 친구들과 선생님 화면에도 보여요.</p><label for="hwa">숙제 내용</label><input id="hwa" maxlength="300" placeholder="예: 워크북 10~12쪽"><div><button class="pri" type="submit">적어 두기</button></div></form>`;
 
+// 결석한 날 따라잡기: 결석으로 기록된 날 배운 내용·쪽·숙제·영상·자료를 맨 위에 모아 보여 줘요 (14_missed_day.sql)
+const WD = '일월화수목금토';
+const mday = d => `${kdate(d)}(${WD[new Date(d + 'T00:00:00+09:00').getDay()]})`;
+function missedBlock(){
+  const M = H.missed || []; if (!M.length) return '';
+  return M.map(m => `<section class="panel missed" aria-label="${mday(m.day)} 결석한 날 따라잡기"><p class="meta" style="margin:0">${mday(m.day)} 결석한 날</p><h2 style="margin:4px 0 12px">그날 배운 것 따라잡기</h2>
+    ${m.pages ? `<p class="mrow"><b>나간 진도</b><span>${esc(m.pages)}</span></p>` : ''}
+    ${m.summary ? `<div class="mrow"><b>배운 내용</b><p style="margin:0;white-space:pre-line">${esc(m.summary)}</p></div>` : ''}
+    ${m.hw.length ? `<div class="mrow"><b>그날 나온 숙제</b><ul>${m.hw.map(h => `<li>${esc(h.what)}${h.due ? ` <span class="meta">마감 ${kdate(h.due)}</span>` : ''}</li>`).join('')}</ul></div>` : ''}
+    ${m.videos.length ? `<div class="mrow"><b>수업 영상</b><ul>${m.videos.map(v => `<li><button type="button" class="linkbtn" data-act="gotab" data-k="rv">${esc(v.title)}</button></li>`).join('')}</ul></div>` : ''}
+    ${m.materials.length ? `<div class="mrow"><b>자료</b><ul>${m.materials.map(x => `<li><button type="button" class="linkbtn" data-act="gotab" data-k="lb">${esc(x.title)}</button></li>`).join('')}</ul></div>` : ''}
+    ${!m.pages && !m.summary && !m.hw.length && !m.videos.length && !m.materials.length ? '<p class="meta">아직 선생님이 그날 내용을 올리지 않았어요. 다음 수업 때 물어보세요.</p>' : ''}
+    <div class="row"><button class="pri" type="button" data-act="missok" data-day="${m.day}">다 확인했어요</button></div></section>`).join('');
+}
+
 const V = {
   ck: () => `<h2>오늘 출석</h2><div class="panel" style="max-width:560px">${H.checked
       ? '<p style="margin:0"><span class="tag yes">출석 완료</span> 오늘 출석이 선생님 표에 기록됐어요.</p>'
@@ -146,6 +161,7 @@ document.addEventListener('click', async e => {
   const a = b.dataset.act, id = +b.dataset.id;
   if (b.classList.contains('pick')){ b.parentNode.querySelectorAll('.pick').forEach(x => x.setAttribute('aria-pressed', x === b && b.getAttribute('aria-pressed') !== 'true')); return; }
   if (b.classList.contains('num')){ b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); return; }
+  if (a === 'gotab'){ tab = b.dataset.k; render(); window.scrollTo({ top: 0 }); return; }
   if (a === 'play'){ const box = b.closest('.yt'); box.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${box.dataset.yt}?autoplay=1&rel=0" title="수업 영상" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`; return; }
   b.disabled = true;
   try {
@@ -163,6 +179,7 @@ document.addEventListener('click', async e => {
       await student.hwReport(tok, id, null, nums); toast(nums.length ? `틀린 번호 ${nums.length}개를 저장했어요` : '다 맞았다고 저장했어요'); }
     if (a === 'check'){ const code = $('ckc')?.value.trim(); if (H.needCode && !/^\d{4}$/.test(code || '')){ toast('칠판에 적힌 번호 4자리를 넣어 주세요'); return; }
       const st = await student.checkIn(tok, code); toast(st === 'l' ? '지각으로 기록됐어요' : '출석했어요'); }
+    if (a === 'missok'){ await student.missedOk(tok, b.dataset.day); toast('확인했어요. 모르는 건 질문게시판에 남겨요'); }
     if (a === 'seen'){ await student.seen(tok, id); toast('복습 완료로 표시했어요'); }
     if (a === 'submit'){ const f = $('f' + id).files[0]; if (!f){ toast('올릴 사진이나 파일을 먼저 골라 주세요'); return; } if (f.size > 20e6){ toast('20MB보다 작은 파일만 올릴 수 있어요'); return; } await student.submit(tok, id, f, ''); toast('제출했어요. 선생님 표에 바로 보여요'); }
     await reload();
