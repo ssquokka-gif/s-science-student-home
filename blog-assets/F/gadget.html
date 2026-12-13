@@ -1,6 +1,6 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
-#qkF{font-family:"Noto Sans KR",sans-serif;color:#26262A;word-break:keep-all;width:100vw;margin-left:calc(50% - 50vw);padding-top:87px;background:#fff}
+#qkF{overflow-x:clip;font-family:"Noto Sans KR",sans-serif;color:#26262A;word-break:keep-all;position:relative;padding-top:87px;background:#fff}
 #qkF h1,#qkF h2,#qkF h3{font-family:inherit;color:inherit}
 @media (max-width:700px){#qkF{padding-top:110px}}
 #qkF,#qkF *{box-sizing:border-box}
@@ -29,7 +29,7 @@
 #qkF .pg .w{position:absolute;left:40px;font-size:13px;font-weight:700;color:var(--ni);letter-spacing:.1em}
 #qkF .pg h1{position:absolute;left:40px;top:128px;margin:0;font-size:48px;line-height:1.2;font-weight:900}
 #qkF .nb{position:absolute;width:250px;height:330px;background:var(--sk);border-radius:6px;box-shadow:0 20px 40px rgba(38,38,42,.2);padding:38px 32px}
-#qkF .nb b{display:block;font-size:40px;font-weight:900;letter-spacing:.06em;line-height:1.05}
+#qkF .nb b{display:block;white-space:nowrap;font-size:36px;font-weight:900;letter-spacing:.06em;line-height:1.05}
 #qkF .nb small{display:block;margin-top:16px;font-size:11px;letter-spacing:.16em;font-weight:700}
 #qkF .nb img{position:absolute;left:32px;bottom:32px;width:78px;height:78px;border-radius:50%;border:4px solid #fff}
 #qkF .pen{position:absolute;width:14px;height:240px;background:var(--ni);border-radius:3px}
@@ -133,6 +133,7 @@ function cl(x){return x<0?0:x>1?1:x}function ez(t){return t*t*(3-2*t)}
 function prog(el){var r=el.getBoundingClientRect(),st=el.querySelector('.stick'),t=parseFloat(getComputedStyle(st).top)||0;return cl((t-r.top)/(r.height-st.offsetHeight))}
 var stage=document.querySelector('.stage'),pg=document.querySelector('.pg'),nb=document.querySelector('.nb'),pen=document.querySelector('.pen'),hint=document.querySelector('.hint');
 var lns=document.querySelectorAll('#s2 .ln'),tb=document.querySelectorAll('#s3 .tab'),ks=document.querySelectorAll('#s4 .k'),last=-1;
+function fit(){var pr=R.parentNode.getBoundingClientRect(),cw=document.documentElement.clientWidth;R.style.width=cw+'px';R.style.marginLeft=(-(pr.left+scrollX))+'px'}
 function u(){
  var mob=innerWidth<=700,S=stage.parentNode,W=S.clientWidth,H=S.clientHeight;
  var p=RM?1:ez(cl(prog(document.getElementById('s1'))*1.25));
@@ -153,6 +154,6 @@ function u(){
  var t4=document.getElementById('s4').getBoundingClientRect().top,vh=innerHeight;ks.forEach(function(e,i){var a=RM?1:cl((vh-t4-150-(mob?i*260:i*90))/260);e.style.opacity=a;e.style.transform='translateY('+(46*(1-a))+'px)'});
  var cur=0;['s1','s2','s3','s4'].forEach(function(id,i){if(document.getElementById(id).getBoundingClientRect().top<vh/2)cur=i});rail.querySelectorAll('i').forEach(function(e,i){e.classList.toggle('on',i===cur)});
 }
-addEventListener('scroll',u,{passive:true});addEventListener('resize',u);u();window.__u=u;
+addEventListener('scroll',u,{passive:true});addEventListener('resize',function(){fit();last=-1;u()});fit();u();window.__u=u;
 })();
 </script>
