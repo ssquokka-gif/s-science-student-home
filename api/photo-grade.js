@@ -119,7 +119,7 @@ async function readLite(pages){
 }
 
 // 문제집을 안 고르고 찍은 사진: 쪽 번호·제목·번호를 읽어 어느 문제집인지 찾아요 (16_auto_book_nowork.sql). 점수가 높고 2등과 차이가 나야 정해요
-const sureBook = list => { const [a, b] = list; return a && a.v >= 1.4 && (!b || a.v - b.v >= .3) ? a : null; };
+const sureBook = list => { const [a, b] = list; return a && a.v >= 1.8 && (!b || a.v - b.v >= .3) ? a : null; };
 async function guessBook(token, images){
   const w = await lite([{ text: WHICH(images.length, []) }, ...images.flatMap((d, i) => [{ text: `사진 ${i + 1}` }, img(d)])], [L31, L35]);
   const shots = Array.isArray(w) ? w.flatMap(x => x?.photos || [x]) : w?.photos || [];
