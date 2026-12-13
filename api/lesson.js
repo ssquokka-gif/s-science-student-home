@@ -35,10 +35,15 @@ module.exports = async (req, res) => {
 - pages: 수업에서 나간 교재 이름과 쪽 범위 한 줄(예: "오투 통합과학 42~47쪽"). 녹음에서 쪽을 말하지 않았으면 null.${Array.isArray(b.books) && b.books.length ? ` 교재 이름은 되도록 이 목록에 있는 이름으로 적어요: ${b.books.slice(0, 40).map(String).join(', ')}` : ''}
 - units: 다룬 단원 이름 1~3개.
 - homework: 선생님이 숙제를 말했으면 "책 쪽 범위" 한 줄, 아니면 null.
-- empty: 수업 내용이 거의 없는 녹음이면 true.
-JSON 하나로만 답해요: {"lines":[],"pages":null,"units":[],"homework":null,"empty":false}`;
+- empty: 말소리가 없거나 수업 내용이 거의 없는 녹음이면 true, 그때 lines는 빈 목록.
+- heard: 선생님이 실제로 한 말 가운데 과학 내용이 담긴 문장 두 개를 들은 그대로 받아써요. 말소리가 없으면 [].
+녹음에서 실제로 들린 말만 써요. 들리지 않은 내용, 쪽, 숙제는 절대 지어내지 마요. 소리만 있고 말이 없으면 empty가 true예요.
+JSON 하나로만 답해요: {"heard":[],"lines":[],"pages":null,"units":[],"homework":null,"empty":false}`;
       const out = await geminiAny([{ text: prompt }, { file_data: { mime_type: mediaType(f.mimeType || b.mime), file_uri: f.uri } }]);
-      return send(200, out || {});
+      // 받아쓴 말이 없으면 지어낸 요약으로 보고 버려요 (말 없는 녹음에서 내용을 만들어 낸 적이 있어요)
+      const heard = [].concat(out?.heard || []).map(String).filter(x => x.replace(/\s/g, '').length >= 8);
+      if (!out || out.empty || !heard.length) return send(200, { lines: [], pages: null, units: [], homework: null, empty: true });
+      return send(200, out);
     }
     return res.status(400).json({ error: 'bad_request' });
   } catch (e) {
