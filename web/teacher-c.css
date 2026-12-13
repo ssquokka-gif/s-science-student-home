@@ -61,3 +61,6 @@ th{color:var(--muted);font-size:13px}
  .tab[aria-current=page]{background:var(--pale);color:var(--deep)}
  .who select{padding:4px 10px}
 }
+/* 18 반 링크 QR */
+.qrbox{width:180px;height:180px;background:#fff;border-radius:12px;padding:6px}
+.qrbox svg{width:100%;height:100%;display:block}

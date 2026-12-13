@@ -20,7 +20,7 @@ export function famRow(s){
       <div><b style="font-size:15px">형제 묶기</b><p class="meta" style="margin:2px 0 6px">묶으면 학부모님이 링크 하나로 형제 리포트를 다 보고, 알림도 한 번 켜면 다 받아요.</p>
         ${sib.length ? `<div class="row" style="align-items:center">${sib.map(x => `<span class="tag">${esc(x.name)} · ${esc(cls(x.class_id))}</span>`).join('')}<button class="ghost" type="button" data-f="unlink" data-id="${s.id}" style="min-height:36px">묶음에서 빼기</button></div>` : ''}
         <div class="row"><select id="fs${s.id}" style="width:auto;min-width:12em" aria-label="${esc(s.name)} 형제 고르기"><option value="">형제 고르기</option>${others.map(x => `<option value="${x.id}">${esc(x.name)} (${esc(cls(x.class_id))})</option>`).join('')}</select><button class="pri" type="button" data-f="link" data-id="${s.id}">묶기</button></div></div>
-      <div><b style="font-size:15px">휴대폰을 잃어버리거나 바꿨을 때</b><p class="meta" style="margin:2px 0 6px">학생은 새 휴대폰에서 반·비밀번호·이름으로 들어오면 기록이 그대로예요. 잃어버린 휴대폰으로는 못 들어오게 하려면 로그인을 끊어 주세요.</p>
+      <div><b style="font-size:15px">휴대폰을 잃어버리거나 바꿨을 때</b><p class="meta" style="margin:2px 0 6px">학생은 새 휴대폰에서 반 링크를 열고 이름과 자기 숫자 4개를 넣으면 기록이 그대로예요. 잃어버린 휴대폰으로는 못 들어오게 하려면 로그인을 끊어 주세요.</p>
         <div class="row"><button class="ghost" type="button" data-f="logout" data-id="${s.id}">학생 로그인 모두 끊기</button><button class="ghost" type="button" data-f="newkey" data-id="${s.id}">학부모 링크 새로 만들기</button></div></div></div></details>`;
 }
 

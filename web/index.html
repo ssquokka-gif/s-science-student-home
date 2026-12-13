@@ -21,14 +21,24 @@
   <section class="gl" data-enter>
    <div class="logo"><img src="img/logo-mark.png" alt="">S과학수학학원</div>
    <h1>과학 수강생 홈</h1>
+   <p class="gcls" id="hello0"></p>
    <p class="glead">지난 수업 영상, 이번 주 과제, 선생님께 하는 질문, 수업 자료가 반별로 모여 있어요.</p>
    <form id="gform" novalidate>
+    <div id="pickStep">
     <fieldset class="step"><legend>1. 내 반</legend><div class="blocks" id="classes"><p class="note" style="margin:0">반 목록을 불러오는 중이에요…</p></div></fieldset>
     <label for="gpw">2. 반 비밀번호</label>
     <div class="prow" style="margin-top:8px"><input id="gpw" type="password" inputmode="numeric" autocomplete="off" placeholder="선생님께 받은 번호"><button class="pri" type="submit" id="pwBtn">다음</button></div>
-    <fieldset class="step" id="nameStep" hidden style="margin-top:20px"><legend>3. 내 이름</legend><div class="blocks names" id="names"></div></fieldset>
+    </div>
+    <fieldset class="step" id="nameStep" hidden style="margin-top:20px"><legend id="nameLg">3. 내 이름</legend><div class="blocks names" id="names"></div></fieldset>
+    <div class="step pin" id="pinStep" hidden>
+     <p class="pin-who" id="pinWho"></p>
+     <label for="gpin" id="pinLg">내 숫자 4개</label>
+     <input id="gpin" class="pin-in" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-describedby="pinHelp">
+     <p class="note" id="pinHelp"></p>
+     <button type="button" class="ghost" id="notMe" hidden>내가 아니에요</button>
+    </div>
     <p class="err" id="gerr" role="alert"></p>
-    <p class="note">휴대폰을 바꿨어도 반, 비밀번호, 이름으로 다시 들어오면 기록이 그대로 있어요.</p>
+    <p class="note">휴대폰을 바꿨어도 반 링크를 열고 내 이름과 내 숫자 4개를 넣으면 기록이 그대로 있어요.</p>
     <p class="note">선생님은 <a href="teacher.html">선생님 화면</a>으로 들어가세요.</p>
    </form>
   </section>

@@ -2,43 +2,81 @@ import { DEMO, student, esc, kdate, ytId, toast, friendly } from './api.js';
 import { tabHTML, icon } from './ui.js';
 
 const $ = id => document.getElementById(id);
-const KEY = 'ss-student-token';
+const KEY = 'ss-student-token', ME = 'ss-student-me';
 let tok = null, H = null, tab = 'rv', pw = '', cls = '', lastPG = null;
+// 반 링크(QR과 같은 주소): /?j=반열쇠. 주소에 남겨 둬서 홈 화면에 붙여도 그대로 열려요
+const JK = new URLSearchParams(location.search).get('j');
+let jkey = null, pinName = '', pinNew = false;
+const getMe = () => { try { return JSON.parse(localStorage.getItem(ME) || 'null'); } catch { return null; } };
 const BK = 'ss-book';
 
 if (DEMO) $('demoBar').hidden = false;
 
 // ---------- entrance ----------
+// 처음 한 번: (반 링크 또는 반+비밀번호) → 내 이름 → 내 숫자 4개 정하기
+// 그다음부터: 이 휴대폰에선 바로 내 화면. 로그인이 끝나도 내 이름 + 숫자만
 async function showGate(){
   $('app').hidden = true; $('gate').hidden = false;
+  $('nameStep').hidden = $('pinStep').hidden = true; $('notMe').hidden = true;
+  const me = getMe();
+  if (me?.key && (!JK || JK === me.key)){ cls = me.cls; jkey = me.key; pw = ''; $('pickStep').hidden = true; return askPin(me.name, true, true); }
+  if (JK){
+    $('pickStep').hidden = true; $('nameLg').textContent = '1. 내 이름';
+    try { const r = await student.byLink(JK); cls = r.cls; jkey = JK; pw = ''; $('hello0').textContent = r.cls; showNames(r.list); }
+    catch(err){ $('gerr').textContent = friendly(err); }
+    return;
+  }
+  $('pickStep').hidden = false; $('nameLg').textContent = '3. 내 이름';
   try {
     const list = await student.classes();
     $('classes').innerHTML = list.map((c, i) => `<label><input type="radio" name="cls" value="${esc(c)}"${list.length===1?' checked':''}>${esc(c.replace(/반$/,''))}</label>`).join('') || '<p class="note" style="margin:0">아직 열린 반이 없어요. 선생님께 말해 주세요.</p>';
   } catch(e){ $('classes').innerHTML = ''; $('gerr').textContent = '반 목록을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.'; }
 }
-$('classes').addEventListener('change', () => { $('nameStep').hidden = true; $('gerr').textContent = ''; });
+let roster = [];
+function showNames(list){
+  roster = list;
+  $('names').innerHTML = list.map(n => `<label><input type="radio" name="who" value="${esc(n.name)}">${esc(n.name)}</label>`).join('');
+  $('nameStep').hidden = false; $('pinStep').hidden = true;
+}
+function askPin(name, known, mine){
+  pinName = name; pinNew = !known;
+  $('pinWho').textContent = mine ? name : ''; $('pinWho').hidden = !mine; if (mine) $('hello0').textContent = cls; $('gpin').value = ''; $('gerr').textContent = '';
+  $('pinLg').textContent = pinNew ? `${JK || mine ? '2' : '4'}. 내 숫자 4개 정하기` : '내 숫자 4개';
+  $('pinHelp').textContent = pinNew ? '나만 아는 숫자로 정해요. 새 휴대폰에서 들어올 때 써요.' : '처음에 정한 숫자예요. 잊었으면 선생님께 말해 주세요.';
+  $('notMe').hidden = !mine; $('pinStep').hidden = false;
+  $('gpin').focus();
+}
+$('classes').addEventListener('change', () => { $('nameStep').hidden = $('pinStep').hidden = true; $('gerr').textContent = ''; });
 $('gform').addEventListener('submit', async e => {
   e.preventDefault();
-  cls = document.querySelector('input[name=cls]:checked')?.value; pw = $('gpw').value.trim();
+  if (!$('pinStep').hidden) return tryPin();
+  cls = document.querySelector('input[name=cls]:checked')?.value; pw = $('gpw').value.trim(); jkey = null;
   if (!cls) { $('gerr').textContent = '반을 먼저 골라 주세요.'; return; }
   if (!pw) { $('gerr').textContent = '반 비밀번호를 넣어 주세요.'; $('gpw').focus(); return; }
   $('pwBtn').disabled = true;
   try {
-    const names = await student.names(cls, pw);
-    if (!names.length) { $('gerr').textContent = '비밀번호가 맞지 않거나 이 반에 등록된 학생이 없어요.'; return; }
-    $('gerr').textContent = '';
-    $('names').innerHTML = names.map(n => `<label><input type="radio" name="who" value="${esc(n)}">${esc(n)}</label>`).join('');
-    $('nameStep').hidden = false;
+    const list = await student.namesPin(cls, pw);
+    if (!list.length) { $('gerr').textContent = '비밀번호가 맞지 않거나 이 반에 등록된 학생이 없어요.'; return; }
+    $('gerr').textContent = ''; showNames(list);
     $('names').querySelector('input').focus();
   } catch(err){ $('gerr').textContent = friendly(err); }
   finally { $('pwBtn').disabled = false; }
 });
-$('names').addEventListener('change', async e => {
-  const name = e.target.value;
-  try { tok = await student.login(cls, pw, name); try { localStorage.setItem(KEY, tok); } catch {} $('gpw').value = ''; await enter(); }
-  catch(err){ $('gerr').textContent = friendly(err); }
-});
-$('out').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch {} tok = null; $('nameStep').hidden = true; showGate(); });
+$('names').addEventListener('change', e => { const n = roster.find(r => r.name === e.target.value); if (n) askPin(n.name, n.pin, false); });
+$('gpin').addEventListener('input', () => { $('gpin').value = $('gpin').value.replace(/\D/g, '').slice(0, 4); if ($('gpin').value.length === 4) tryPin(); });
+let pinBusy = false;
+async function tryPin(){
+  const pin = $('gpin').value; if (pin.length !== 4 || pinBusy) return;
+  pinBusy = true; $('gpin').disabled = true;
+  try {
+    tok = await student.pinLogin(cls, pw, jkey, pinName, pin);
+    try { localStorage.setItem(KEY, tok); if (jkey) localStorage.setItem(ME, JSON.stringify({ cls, name: pinName, key: jkey })); } catch {}
+    $('gpw').value = ''; $('gpin').value = ''; await enter();
+  } catch(err){ $('gerr').textContent = friendly(err); $('gpin').value = ''; }
+  finally { pinBusy = false; $('gpin').disabled = false; if (!$('gate').hidden) $('gpin').focus(); }
+}
+$('notMe').addEventListener('click', () => { try { localStorage.removeItem(ME); localStorage.removeItem(KEY); } catch {} showGate(); });
+$('out').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch {} tok = null; showGate(); });
 
 // ---------- app ----------
 async function enter(){
