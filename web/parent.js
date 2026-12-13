@@ -166,6 +166,9 @@ const isIOS = /iP(hone|ad|od)/.test(UA) || (navigator.platform === 'MacIntel' &&
 const isPad = /iPad/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isAndroid = /Android/i.test(UA);
 const isKakao = /KAKAOTALK/i.test(UA);
+const isSamsung = /SamsungBrowser/i.test(UA);
+const chromeVer = +(UA.match(/Chrome\/(\d+)/) || [])[1] || 0;
+const newChromeAsk = isAndroid && !isSamsung && chromeVer >= 155;          // 크롬 155부터: 화면 아래에 '관리 · 허용' 작은 창이 뜨고, 그냥 두면 사라져요
 const inApp = isKakao || /NAVER\(inapp|Instagram|FBAN|FBAV|FB_IAB|Line\/|DaumApps|BAND\/|everytimeApp|Whale\/.*inapp|; wv\)/i.test(UA);
 const iosSafari = isIOS && !inApp && /Safari/.test(UA) && !/CriOS|FxiOS|EdgiOS|OPiOS|Whale|YaBrowser|DuckDuckGo/i.test(UA);
 const safariVer = +(UA.match(/Version\/(\d+)/) || [])[1] || 0;          // iOS 26 사파리는 OS 번호를 18로 적어서 Version/ 으로 봐요
@@ -197,7 +200,9 @@ async function pushState(){
 async function turnOn(){
   const b = $('#pushgo'); if (b){ b.disabled = true; b.querySelector('span').textContent = '켜는 중…'; }
   try {
-    if (await Notification.requestPermission() !== 'granted') throw new Error('denied');
+    const ok = await Notification.requestPermission();
+    if (ok === 'default'){ const e = new Error('skipped'); e.skip = true; throw e; }   // 허용 창을 그냥 넘김(사라짐)
+    if (ok !== 'granted') throw new Error('denied');
     const reg = await navigator.serviceWorker.register('/sw.js'); await navigator.serviceWorker.ready;
     const { key } = await fetch('/api/push?a=key').then(r => r.json());
     const raw = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((key.length + 3) % 4)), c => c.charCodeAt(0));
@@ -205,7 +210,7 @@ async function turnOn(){
     if (!R?.sample){ const { error } = await sb.rpc('parent_subscribe', { p_key: K, p_sub: sub.toJSON() }); if (error) throw error; }
     reg.showNotification('알림이 켜졌어요', { body: `${R?.me?.name || '아이'} 학생이 학원에 도착하면 이렇게 알려 드려요.`, icon: '/img/icon-192.png', tag: 'hello' }).catch(() => {});
     renderPush('on'); sheet('done');
-  } catch (e) { console.error(e); const st = Notification.permission === 'denied' ? 'denied' : 'off'; renderPush(st, true); sheet(st, true); }
+  } catch (e) { console.error(e); const st = Notification.permission === 'denied' ? 'denied' : 'off'; renderPush(st, true); sheet(st, e.skip ? 'skip' : true); }
 }
 async function copyLink(btn){
   try { await navigator.clipboard.writeText(here()); } catch { const t = document.createElement('textarea'); t.value = here(); document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); }
@@ -271,9 +276,9 @@ function sheet(st, failed){
     body = `<b class="pg-t">아이폰을 업데이트하면 알림을 받을 수 있어요</b><p class="pg-s">설정 → 일반 → 소프트웨어 업데이트에서 최신으로 바꾼 뒤 이 아이콘을 다시 열어 주세요.</p>${later}`;
   } else if (st === 'off'){
     body = `<div class="pg-bell" aria-hidden="true">${SV.bell}</div><b class="pg-t">${standalone ? '' : ''}이 버튼만 누르면 끝!</b>
-      <p class="pg-s">${failed ? '알림을 켜지 못했어요. 한 번 더 눌러 주세요.' : `${R?.me?.name || '아이'} 학생이 학원에 도착하면 시각을 바로 알려 드려요. 무료예요.`}</p>
+      <p class="pg-s">${failed === 'skip' ? '허용 창이 그냥 사라졌어요. 한 번 더 누르고 <b>허용</b>을 눌러 주세요.' : failed ? '알림을 켜지 못했어요. 한 번 더 눌러 주세요.' : `${R?.me?.name || '아이'} 학생이 학원에 도착하면 시각을 바로 알려 드려요. 무료예요.`}</p>
       <div class="pg-tapwrap"><button class="pg-go xl" type="button" id="pushgo">${SV.bell}<span>알림 받기</span></button><i class="pg-finger on-btn" aria-hidden="true">${SV.hand}</i></div>
-      <div class="pg-allow${isAndroid ? ' and' : ''}" aria-hidden="true"><span>${isAndroid ? '알림을 보내려고 합니다' : '알림을 보내도 될까요?'}</span><div><em>${isAndroid ? '차단' : '허용 안 함'}</em><em class="tg">허용</em></div><i class="pg-finger on-allow">${SV.hand}</i></div><p class="pg-cap">그다음 <b>허용</b> 누르기</p>${isAndroid ? '<p class="pg-tip c">허용을 두 번 물으면 두 번 다 허용</p>' : ''}${later}`;
+      <div class="pg-allow${isAndroid ? ' and' : ''}${newChromeAsk ? ' bar' : ''}" aria-hidden="true"><span>${newChromeAsk ? `${location.host}에서 알림을 보내려고 합니다` : isAndroid ? '알림을 보내려고 합니다' : '알림을 보내도 될까요?'}</span><div><em>${newChromeAsk ? '관리' : isAndroid ? '차단' : '허용 안 함'}</em><em class="tg">허용</em></div><i class="pg-finger on-allow">${SV.hand}</i></div><p class="pg-cap">${newChromeAsk ? '<span>화면 아래 작은 창에서 <b>허용</b> 누르기</span>' : '그다음 <b>허용</b> 누르기'}</p>${isAndroid ? '<p class="pg-tip c">허용을 두 번 물으면 두 번 다 허용</p>' : ''}${later}`;
   } else if (st === 'denied'){
     body = `<b class="pg-t">알림이 막혀 있어요</b><p class="pg-s">${isIOS ? '설정 → 알림 → S과학 리포트 → 알림 허용을 켜 주세요.' : '주소창 왼쪽 자물쇠(또는 ⋮ → 설정) → 알림 → 허용으로 바꿔 주세요.'}</p>${later.replace('나중에 할게요', '닫기')}`;
   } else if (st === 'done'){
@@ -302,7 +307,13 @@ async function startPush(){
   renderPush(st);
   if (st === 'kakao' && !sessionStorage.getItem('pg-kakao')){ sessionStorage.setItem('pg-kakao', '1'); location.href = `kakaotalk://web/openExternal?url=${encodeURIComponent(here())}`; }
   if (st !== 'on' && st !== 'none') setTimeout(() => sheet(st), 700);
+  // 허용 창이 늦게 눌려도(새 크롬은 창을 띄운 채 넘어가요) 허용되는 순간 알림을 이어서 켜요
+  if (!watchPerm && navigator.permissions?.query) { watchPerm = true;
+    navigator.permissions.query({ name: 'notifications' }).then(ps => { ps.onchange = async () => {
+      if (ps.state === 'granted' && await pushState().catch(() => '') === 'off') turnOn();
+    }; }).catch(() => {}); }
 }
+let watchPerm = false;
 // '나중에 할게요'로 닫아도, 알림이 아직 안 켜졌으면 다시 열 때마다(다른 앱에 갔다 와도) 다시 보여 줘요
 let pgBack = 0;
 document.addEventListener('visibilitychange', async () => {
