@@ -67,13 +67,13 @@ body .bg-photo-container,body .bg-photo-overlay,body .bg-photo,.centered-top-con
 #qkF .ru{width:300px;height:30px;background:var(--ni);border-radius:3px;box-shadow:0 14px 28px rgba(38,38,42,.18);
  background-image:repeating-linear-gradient(90deg,#fff 0 1.5px,transparent 1.5px 15px);background-size:100% 10px;background-repeat:no-repeat}
 #qkF .hint{position:absolute;left:0;right:0;bottom:18px;text-align:center;font-size:11px;letter-spacing:.16em;font-weight:700}
-#qkF #s2{height:125vh}
+#qkF #s2{height:210vh}
 #qkF #s2 .stick{display:flex;align-items:center;justify-content:center;background-color:var(--aq);background-image:linear-gradient(to top,#fff 1px,transparent 1px);background-size:100% 76px}
 #qkF #s2 .lines{font-size:52px;line-height:76px;font-weight:900;letter-spacing:-.03em;color:#26262A}
 #qkF #s2 .ln{position:relative;display:table;opacity:.25;will-change:transform,opacity}
 #qkF #s2 .ln u{position:absolute;left:0;bottom:0;height:4px;background:var(--tx);width:100%;transform:scaleX(0);transform-origin:0 50%;text-decoration:none;will-change:transform}
 #qkF #s2 .gap{display:block;height:76px}
-#qkF #s3{height:210vh}
+#qkF #s3{height:170vh}
 #qkF #s3 .stick{display:flex;flex-direction:column;align-items:center;justify-content:center}
 #qkF #s3 .ttl{text-align:center;margin-bottom:34px;will-change:transform,opacity}
 #qkF #s3 .ttl small{font-size:13px;font-weight:700;letter-spacing:.24em;color:var(--ni)}
@@ -223,7 +223,7 @@ function render(y){
  pws.forEach(function(w,i){var a=RM?1:eo(cl(p*1.7-i*.12));w.style.opacity=(.1+.9*a).toFixed(3);T(w,-60*(1-a),0)});
  nimg.style.transform='rotate('+(-220*(1-e)).toFixed(2)+'deg) scale('+(.7+.3*e).toFixed(3)+')';
  hint.style.opacity=(1-p*3).toFixed(2);
- var q=RM?1:prog('s2',y);lns.forEach(function(s,i){var a=RM?1:eo(cl((q*1.15-i/lns.length)*lns.length*1.25));s.style.opacity=(.25+.75*a).toFixed(3);
+ var q=RM?1:prog('s2',y);lns.forEach(function(s,i){var a=RM?1:eo(cl((q*1.08-.02-i/lns.length)*lns.length));s.style.opacity=(.25+.75*a).toFixed(3);
   if(mob)T(s,0,26*(1-a));else T(s,-110*(1-a),0);s.querySelector('u').style.transform='scaleX('+a.toFixed(4)+')'});
  var r=prog('s3',y),k=Math.min(C.length-1,Math.floor(r*C.length)),sp=RM?1:cl(r*C.length-k);
  if(k!==last){last=k;tb.forEach(function(e,i){e.classList.toggle('on',i===k)});var c=C[k];qleaf.innerHTML='<small>'+c[0]+'. INDEX 0'+(k+1)+'</small><h2>'+c[1]+'</h2><p>'+c[2]+'</p>'+svg(c[3]);cn.textContent='0'+(k+1)+' / 0'+C.length;
