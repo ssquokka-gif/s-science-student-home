@@ -275,6 +275,7 @@ header .who b,.h,.h2,.wr .q,.cal b,.stat b,.glance b,.exam .dd b,.exam .dd stron
 .wr .q{font-size:22px;color:var(--acc-t)}
 .wr .fx{color:var(--teal);border-color:var(--teal);background:var(--mint)}
 .redo,.redo.ok{color:var(--teal)}
+.redo.nw{margin:14px 20px 0}
 /* 오늘 배운 내용: 민트 상자 */
 .quote{background:var(--mint);color:var(--ink);margin:8px 20px 0;border-radius:16px;padding:20px 18px}
 .quote .lbl{color:var(--teal);letter-spacing:.02em;font-size:15px;font-weight:800;margin-bottom:8px}
