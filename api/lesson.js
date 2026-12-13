@@ -42,7 +42,7 @@ JSON 하나로만 답해요: {"heard":[],"lines":[],"pages":null,"units":[],"hom
       const out = await geminiAny([{ text: prompt }, { file_data: { mime_type: mediaType(f.mimeType || b.mime), file_uri: f.uri } }]);
       // 받아쓴 말이 없으면 지어낸 요약으로 보고 버려요 (말 없는 녹음에서 내용을 만들어 낸 적이 있어요)
       const heard = [].concat(out?.heard || []).map(String).filter(x => x.replace(/\s/g, '').length >= 8);
-      if (!out || out.empty || !heard.length) return send(200, { lines: [], pages: null, units: [], homework: null, empty: true });
+      if (!out || !heard.length || out.empty && !out.lines?.length) return send(200, { lines: [], pages: null, units: [], homework: null, empty: true, heard, said_empty: !!out?.empty });
       return send(200, out);
     }
     return res.status(400).json({ error: 'bad_request' });
