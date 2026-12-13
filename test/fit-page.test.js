@@ -1,5 +1,5 @@
 // node test/fit-page.test.js
-const a = require('assert'), { fitPage: f, vote, byId, plain, clash } = require('../api/photo-grade.js');
+const a = require('assert'), { fitPage: f, vote, byId, plain, clash, worked, sureBook } = require('../api/photo-grade.js');
 const r = (x, y) => Array.from({ length: y - x + 1 }, (_, i) => String(x + i));
 const m = [{ p: '71', n: r(14, 18) }, { p: '72', n: r(1, 4) }, { p: '73', n: r(1, 6) }, { p: '74', n: r(7, 13) }, { p: '75', n: r(14, 19) }];
 a.equal(f(70, ['14', '15', '16'], m), 71);      // 없는 쪽 → 가까운 쪽
@@ -16,4 +16,8 @@ a.equal(plain('⑤, ②'), '2,5'); a.equal(plain('3번'), '3'); a.equal(clash([{
 a.equal(plain('3,3'), '3'); a.equal(plain('1,2,3,4,5'), null); a.equal(plain('null'), null); a.equal(plain(' 지방 '), '지방');
 const B = (nums, ids) => ids.map(d => byId(nums.map((num, i) => ({ num, i })), ids).get(d)?.i);
 a.deepEqual(B(['1-18', '1-19'], ['1-18', '1-19']), [0, 1]); a.deepEqual(B([19, '18'], ['1-18', '1-19']), [1, 0]); a.deepEqual(B([1, 2, 1], ['1-1', '1-2', '2-1']), [0, 1, 2]); a.deepEqual(B([1, 2], ['1-1', '1-2', '2-1']), [undefined, 1, undefined]);
+// 풀이 흔적: 하나라도 봤으면 있는 것, 아무도 말이 없으면 모름
+a.equal(worked([{ work: false }, { work: true }]), true); a.equal(worked([{ work: false }, undefined]), false); a.equal(worked([{}, undefined]), null);
+// 문제집 찾기: 2등과 차이가 나야 정해요
+a.equal(sureBook([{ id: 1, v: 3 }, { id: 2, v: 2 }]).id, 1); a.equal(sureBook([{ id: 1, v: 2.1 }, { id: 2, v: 2 }]), null); a.equal(sureBook([{ id: 1, v: 1 }]), null); a.equal(sureBook([]), null);
 console.log('ok');

@@ -91,6 +91,7 @@ function today(){
       <div><b>${ok}<small>/${n}</small></b><span>맞은 문제</span></div>
       <div><b class="${up == null ? '' : up >= 0 ? 'up' : 'dn'}">${up == null ? '-' : (up >= 0 ? '+' : '') + up}<small>${up == null ? '' : '%'}</small></b><span>지난번보다</span></div></div>
       ${r.hw.avg != null ? `<div class="vs" aria-hidden="true"><div class="bar"><span>${esc(R.me.name.slice(-2))}</span><span class="t"><i class="f" data-w="${sc.rate}"></i></span><b>${sc.rate}%</b></div><div class="bar avg"><span>반 평균</span><span class="t"><i class="f" data-w="${r.hw.avg}"></i></span><b>${r.hw.avg}%</b></div></div>` : ''}`;
+    if (sc.nowork) h += `<p class="redo"><i></i>풀이 과정 없이 ${sc.rate}% 맞혔습니다. 확인 부탁드립니다.</p>`;
     const bk = r.hw.book || r.hw.what;   // 사진 채점이 없으면 숙제 범위(교재·쪽)를 대신 보여 줘요
     const items = r.hw.detail?.length ? r.hw.detail.map(d => [d.num, d.section || r.hw.unit, [d.book || r.hw.book, d.page ? d.page + '쪽' : ''].filter(Boolean).join(' '), d.fixed]) : sc.wrong.map(q => [q, r.hw.unit, bk]);
     h += `<section class="blk rv wrs" style="border-top:0">
