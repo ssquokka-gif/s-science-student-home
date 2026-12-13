@@ -225,3 +225,17 @@ button,.tag,.chip,.tab .nm{overflow-wrap:normal}
 #ntc summary{cursor:pointer;list-style-position:outside}
 #ntc[open] summary{margin-bottom:4px}
 @media(max-width:600px){.wu{display:none}}
+/* 움직임 다듬기 (Emil Kowalski 애니메이션 기준): 모양은 그대로, 누를 때 느낌만 */
+:root{--ease-out:cubic-bezier(.23,1,.32,1)}
+button,.blocks label{transition-timing-function:var(--ease-out)}
+/* 휴대폰은 손가락을 떼도 hover가 남아 버튼이 떠 있는 채로 멈춰 보여요 → 마우스일 때만 들썩 */
+@media (hover:none){
+ button:hover:not(:active):not(:disabled),.tab:hover:not(:active){transform:none}
+ .blocks label:hover:not(:has(input:checked)){transform:none;box-shadow:0 3px 0 var(--ink)}
+}
+/* 사진 채점 칸: 누르면 살짝 눌림 */
+.camera{transition:transform .14s var(--ease-out),background .14s}
+.camera:active{transform:scale(.98)}
+/* 알림: 아래에서 살짝 올라오며 나타나고, 같은 곳으로 사라짐 */
+.toast{transform:translate(-50%,8px);transition:opacity .2s var(--ease-out),transform .25s var(--ease-out)}
+.toast.on{transform:translate(-50%,0)}
