@@ -239,3 +239,13 @@ button,.blocks label{transition-timing-function:var(--ease-out)}
 /* 알림: 아래에서 살짝 올라오며 나타나고, 같은 곳으로 사라짐 */
 .toast{transform:translate(-50%,8px);transition:opacity .2s var(--ease-out),transform .25s var(--ease-out)}
 .toast.on{transform:translate(-50%,0)}
+/* 선생님 '오늘 마무리' */
+.dayend{margin-bottom:20px;border-color:var(--acc)}
+.dayend.ok{border-color:var(--line)}
+.dayend .left{color:var(--acc)}
+.dayend ul{list-style:none;margin:6px 0 0;padding:0}
+.dayend li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.dayend li>div{display:grid;gap:2px;min-width:0}
+.dayend li.bad>div>b::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);margin-right:8px;vertical-align:middle}
+.dayend li button{flex:none;min-height:40px;white-space:nowrap}
+@media(max-width:600px){.dayend li{flex-direction:column;align-items:stretch}}

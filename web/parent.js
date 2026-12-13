@@ -27,14 +27,15 @@ const SAMPLE = { me: { name: '김민준', class: '통합과학1' }, today: '2026
   month: { att: 8, lessons: 8, hwdone: 7, hwall: 8 },
   extra: { pages: '오투 통합과학 36~41쪽', next_lesson: { day: '2026-12-15', start: '17:00' }, redo: { all: 4, done: 3, last: { done: true } },
     exams: [{ name: '2학기 기말고사', day: '2026-12-22', range: '오투 통합과학 120~180쪽, 학교 프린트 3~5' }] },
+  sibs: [{ name: '김민준', class: '통합과학1', key: 'demo', me: true }, { name: '김서연', class: '중등 과학', key: 'demo', me: false }],
   notices: [{ title: '12월 24~26일 휴원', body: '크리스마스 연휴로 24~26일은 수업이 없어요. 27일부터 평소대로 해요.', at: '2026-12-11T09:00:00+09:00' }] };
 
 async function load(){
   if (DEMO || K === 'demo') return { ...SAMPLE, sample: true };
   if (!/^[0-9a-f-]{36}$/i.test(K)) throw new Error('no_key');
-  const [a, b, c] = await Promise.all([sb.rpc('parent_report', { p_key: K }), sb.rpc('parent_extra', { p_key: K }), sb.rpc('parent_notices', { p_key: K })]);
+  const [a, b, c, f] = await Promise.all([sb.rpc('parent_report', { p_key: K }), sb.rpc('parent_extra', { p_key: K }), sb.rpc('parent_notices', { p_key: K }), sb.rpc('parent_siblings', { p_key: K })]);
   if (a.error) throw a.error; sb.rpc('parent_seen', { p_key: K }).then(() => {}, () => {});   // 선생님 화면에 '리포트 봄' (16_plan_alerts.sql)
-  a.data.extra = b.error ? null : b.data; a.data.notices = c.error ? [] : c.data || []; return a.data;
+  a.data.extra = b.error ? null : b.data; a.data.notices = c.error ? [] : c.data || []; a.data.sibs = f.error ? [] : f.data || []; return a.data;
 }
 
 let R;
@@ -42,6 +43,10 @@ function header(){
   $('#nm').textContent = `${R.me.name} 학생`; $('#cl').textContent = `${R.me.class} · 학부모님 화면`;
   $('#dt').textContent = md(R.today) + ' ' + WK[new Date(R.today + 'T00:00:00').getDay()]; $('#dt').setAttribute('datetime', R.today);
   document.title = `${R.me.name} 학생 리포트`;
+  // 형제: 링크 하나로 바꿔 보기 (17_family_phone.sql)
+  if ((R.sibs || []).length > 1 && !document.querySelector('.sibs')){
+    document.querySelector('header').insertAdjacentHTML('afterend', `<div class="sibs" role="tablist" aria-label="형제 고르기">${R.sibs.map(x => `<a role="tab" href="/parent?k=${encodeURIComponent(x.key)}"${x.me ? ' aria-selected="true"' : ''}>${esc(x.name)}<small>${esc(x.class)}</small></a>`).join('')}</div>`);
+  }
 }
 
 function arrival(){
