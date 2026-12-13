@@ -32,7 +32,7 @@
       ]
     },
     {
-      "source": "/((?!$|index$|index\\.html$|robots\\.txt$|sitemap\\.xml$).+)",
+      "source": "/(.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",
