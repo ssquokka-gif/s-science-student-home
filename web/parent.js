@@ -6,7 +6,7 @@ const K = new URLSearchParams(location.search).get('k') || '';
 const WK = ['일','월','화','수','목','금','토'];
 const md = d => { const x = new Date(d + 'T00:00:00'); return `${x.getMonth()+1}월 ${x.getDate()}일`; };
 const mdw = d => { const x = new Date(d + 'T00:00:00'); return `${x.getMonth()+1}월 ${x.getDate()}일 ${WK[x.getDay()]}요일`; };
-const ampm = t => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}시 ${m}분`; };
+const ampm = t => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}시${m ? ` ${m}분` : ''}`; };
 const hm = t => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${String(m).padStart(2, '0')}`; };
 const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const IC = {

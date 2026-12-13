@@ -36,6 +36,30 @@ async function gemini(parts, maxTokens, model, tries = 2){
   try { return JSON.parse(txt.replace(/^\s*```(json)?|```\s*$/g, '').trim()); }
   catch { throw Object.assign(new Error('ai_unreadable'), { code: 'ai_unreadable' }); }
 }
+// 하루 무료 횟수가 찬 모델은 건너뛰고 다음 모델로 (녹음 요약·숙제 말하기·정답 사진 읽기). 긴 녹음도 기다리게 시간 제한은 두지 않아요
+const BACKUP = (process.env.GEMINI_BACKUP_MODELS || 'gemini-3.5-flash-lite,gemini-3.1-flash-lite').split(',').map(s => s.trim()).filter(Boolean);
+async function geminiAny(parts, maxTokens, models = [MODEL, ...BACKUP, INGEST_MODEL]){
+  let last;
+  for (const m of [...new Set(models)]) try { return await gemini(parts, maxTokens, m); } catch (e) { if (!String(e.code).startsWith('ai_')) throw e; last = e; console.error('geminiAny', m, e.code); }
+  throw last;
+}
+// 구글이 받는 음성·영상 형식 이름으로 (윈도우 크롬은 m4a를 audio/x-m4a, 아이폰은 audio/mp4로 알려 줘요)
+function mediaType(t, name){
+  const ext = String(name || '').split('.').pop().toLowerCase();
+  t = String(t || '').toLowerCase().split(';')[0].trim();
+  const by = { 'audio/x-m4a': 'audio/m4a', 'audio/mp4': 'audio/m4a', 'audio/x-mp4': 'audio/m4a', 'audio/mp4a-latm': 'audio/m4a', 'audio/x-wav': 'audio/wav', 'audio/wave': 'audio/wav', 'audio/vnd.wave': 'audio/wav',
+    'audio/x-mp3': 'audio/mp3', 'audio/mpeg3': 'audio/mp3', 'audio/x-mpeg': 'audio/mpeg', 'audio/x-aac': 'audio/aac', 'audio/x-flac': 'audio/flac', 'audio/x-aiff': 'audio/aiff', 'video/quicktime': 'video/mov', 'audio/3gpp': 'video/3gpp', 'audio/amr': 'audio/amr' };
+  if (by[t]) return by[t];
+  if (/^(audio|video)\/[\w.+-]+$/.test(t)) return t;
+  return { m4a: 'audio/m4a', mp3: 'audio/mp3', wav: 'audio/wav', aac: 'audio/aac', ogg: 'audio/ogg', flac: 'audio/flac', webm: 'audio/webm', mp4: 'video/mp4', mov: 'video/mov', '3gp': 'video/3gpp' }[ext] || 'audio/mpeg';
+}
+// 오래 걸리는 일(사진 채점·녹음 요약): 10초가 넘으면 빈칸을 10초마다 보내 휴대폰 브라우저가 기다리다 끊지 않게 해요.
+// 그때부터는 상태가 200으로 나가니 오류는 본문의 error 로 알려요 (화면은 error 가 있으면 실패로 봐요)
+function keepAlive(res){
+  let on = false;
+  const t = setInterval(() => { try { if (!on){ on = true; res.statusCode = 200; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); } res.write(' '); } catch {} }, 10000);
+  return (code, obj) => { clearInterval(t); if (!on) return res.status(code).json(obj); res.end(JSON.stringify(code >= 400 ? { ...obj, error: obj?.error || 'server' } : obj)); };
+}
 const img = d => ({ inline_data: { mime_type: 'image/jpeg', data: String(d).replace(/^data:image\/\w+;base64,/, '') } });
 // 학생 사진은 가장 선명하게 읽어요
 const photo = d => ({ ...img(d), mediaResolution: { level: 'MEDIA_RESOLUTION_ULTRA_HIGH' } });
@@ -51,4 +75,4 @@ const MARKS = `- 사진 한 장을 조금 겹치게 둘로 나눠 진하게 바�
 - 뒷장이 비쳐 거꾸로 보이는 글자는 무시해요.
 - 정답일 것 같은 보기를 적지 마세요. 학생이 틀린 답을 골랐으면 틀린 그대로 적어요.`;
 
-module.exports = { MARKS, VISION, photo, SB_URL, SB_KEY, INGEST_MODEL, rpc, isTeacher, gemini, img, circ };
+module.exports = { keepAlive, geminiAny, mediaType, MARKS, VISION, photo, SB_URL, SB_KEY, INGEST_MODEL, rpc, isTeacher, gemini, img, circ };

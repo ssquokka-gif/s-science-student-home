@@ -2,7 +2,7 @@
 // 선생님 로그인 토큰을 확인한 뒤에만 동작해요. GEMINI_API_KEY 가 필요해요.
 const SB_URL = process.env.SUPABASE_URL || 'https://vfwougpajwnuiahbfoml.supabase.co';
 const SB_KEY = process.env.SUPABASE_ANON_KEY || 'sb_publishable_cNGh9frmNX7N1r-76pxlBw_fQ_aHoV-';
-const MODEL = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+const { geminiAny } = require('./_gemini');
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
@@ -17,13 +17,7 @@ module.exports = async (req, res) => {
 - 사진에 있는 문항 번호를 그대로 써요(01은 1). 해설 문장은 빼요.
 JSON 하나로만 답해요: {"answers": {"번호": "정답"}}`;
     const parts = [{ text: prompt }, ...images.map(d => ({ inline_data: { mime_type: 'image/jpeg', data: String(d).replace(/^data:image\/\w+;base64,/, '') } }))];
-    const g = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
-      method: 'POST', headers: { 'x-goog-api-key': process.env.GEMINI_API_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } }) });
-    if (g.status === 429) return res.status(429).json({ error: 'ai_quota' });
-    if (!g.ok) return res.status(502).json({ error: 'ai_failed' });
-    const txt = ((await g.json()).candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
-    let a; try { a = JSON.parse(txt.replace(/^```json|```$/g, '').trim()).answers || {}; } catch { return res.status(502).json({ error: 'ai_unreadable' }); }
+    let a; try { a = (await geminiAny(parts)).answers || {}; } catch (e) { if (!e.code) throw e; return res.status(e.code === 'ai_quota' ? 429 : 502).json({ error: e.code }); }
     const C = ['', '①', '②', '③', '④', '⑤'];
     const text = Object.keys(a).map(k => [parseInt(String(k).replace(/[^0-9]/g, ''), 10), a[k]]).filter(([n, v]) => n >= 1 && n <= 200 && v != null).sort((x, y) => x[0] - y[0])
       .map(([n, raw]) => { const v = String(raw).trim().replace(/[①②③④⑤]/g, c => '①②③④⑤'.indexOf(c) + 1).slice(0, 40); return `${n}-${/^[1-5]$/.test(v) ? C[+v] : v.replace(/\s+/g, '')}`; }).join(' ');

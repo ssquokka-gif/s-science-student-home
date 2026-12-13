@@ -4,7 +4,7 @@ import { sb, esc, kdate, todayKST, toast } from './api.js';
 const $ = id => document.getElementById(id);
 const jwt = async () => (await sb.auth.getSession()).data.session?.access_token;
 const post = async (url, body) => { const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  const d = await r.json().catch(() => ({ error: 'server' })); if (!r.ok) throw Object.assign(new Error(d.error || 'server'), { d }); return d; };
+  const d = await r.json().catch(() => ({ error: 'server' })); if (!r.ok || d.error) throw Object.assign(new Error(d.error || 'server'), { d }); return d; };
 const aiErr = e => { const m = String(e.message); return m === 'ai_quota' ? '오늘 무료 AI 횟수가 다 찼어요. 내일 다시 하거나 직접 적어 주세요.' : m === 'no_ai_key' ? 'AI 키가 아직 없어요.' : m === 'nothing_heard' ? '말을 알아듣지 못했어요. 조금 더 크게, 천천히 다시 말해 주세요.' : m === 'ai_slow' ? '파일이 길어서 아직 정리 중이에요. 1~2분 뒤 다시 눌러 주세요.' : 'AI가 처리하지 못했어요. 다시 해 주세요.'; };
 
 let ctx = null;   // { C, D, load, render, books, units, nextLesson }

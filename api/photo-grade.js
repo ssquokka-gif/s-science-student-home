@@ -1,6 +1,6 @@
 // 학생이 찍은 문제집 페이지 → 쪽·번호·학생 답 읽기 → 정답표(answer_bank)로 바로 O/X.
 // 정답표에 없는 문항만 AI가 직접 풀어서 매기고 'AI'로 표시해요. 정답은 학생에게 보내지 않아요.
-const { rpc, gemini, img, photo, circ, MARKS, VISION, INGEST_MODEL } = require('./_gemini');
+const { rpc, gemini, img, photo, circ, MARKS, VISION, INGEST_MODEL, keepAlive } = require('./_gemini');
 
 const JUDGE = list => `과학 문제 채점이에요. 문항마다 정답(해설)과 학생 답을 비교해 뜻이 맞는지만 판단해 주세요.
 - 표기만 다르면 맞음: 화학식과 이름(NaCl = 염화 나트륨), 단위 표기, 띄어쓰기, 같은 뜻의 다른 말.
@@ -116,6 +116,7 @@ async function readLite(pages){
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
   if (!process.env.GEMINI_API_KEY) return res.status(503).json({ error: 'no_ai_key' });
+  let send = (code, obj) => res.status(code).json(obj);
   try {
     const { token, book, hw, images, fix, find, pages: given } = req.body || {};
     const G = fix ? 'student_photo_fix' : 'student_photo_grade', J = fix ? 'student_photo_fix_judge' : 'student_photo_judge';   // fix: 틀린 문제를 고쳐 다시 찍은 사진 (한 번만)
@@ -123,10 +124,11 @@ module.exports = async (req, res) => {
     if (!token || !book || !okPages && (!Array.isArray(images) || !images.length || images.length > (find ? 4 : 8))) return res.status(400).json({ error: 'bad_request' });
     const books = await rpc('student_books', { p_token: token }); // 로그인 확인도 같이 돼요
     if (!books.some(b => b.id === +book)) return res.status(400).json({ error: 'no_book' });
+    send = keepAlive(res);
     const pics = okPages ? given.flatMap(p => p.items.flatMap(x => [{ text: `${p.page ? p.page + '쪽 ' : ''}${x.num}번` }, photo(x.img)])) : images.flatMap((d, i) => [{ text: `사진 ${(i >> 1) + 1} ${i % 2 ? '뒤' : '앞'} 조각` }, photo(d)]);   // 화면에서 사진마다 두 조각으로 보내요
     // 쪽마다 어떤 번호가 있는지 (정답은 빼고). 숙제에 쪽 범위가 적혀 있으면 그 쪽만. 13_photo_pages.sql 실행 전이면 빈 목록
     const map = await rpc('student_page_map', { p_token: token, p_book: +book, p_hw: hw ? +hw : null }).catch(e => { console.error('page_map', e.message); return []; });
-    if (find) return res.status(200).json({ photos: await findLite(images, map) });
+    if (find) return send(200, { photos: await findLite(images, map) });
     const look = async () => { const r = await gemini([{ text: READ(images.length, map) }, ...pics], 0, VISION.slice(0, 1)), pages = (Array.isArray(r) ? r.flatMap(x => x?.pages || (x?.items ? [x] : [])) : r.pages) || []; if (!pages.some(p => p?.items?.length)) throw Object.assign(new Error('empty'), { code: 'ai_empty' }); return collect(pages); };
     // 읽은 것 → 쪽을 바로잡고 { '쪽|번호': 문항 } 으로
     const collect = async pages => {
@@ -142,7 +144,7 @@ module.exports = async (req, res) => {
     // 가장 잘 읽는 모델로 읽어요(빈 답이면 한 번 더). 한도가 차면 화면이 사진을 잘라서(okPages) 다시 보내요. 같은 긴 글로 다른 모델에 물으면 정답을 지어내니(56~72%) 넘기지 마세요
     const all = okPages ? await collect(await readLite(given.map(p => ({ ...p, page: +p.page || null, items: p.items.map(x => ({ num: String(x.num).slice(0, 20), img: x.img })) })))) : await look().catch(e => { if (e.code === 'ai_empty') return look(); throw e; });
     const items = [...all.values()];
-    if (!items.length) return res.status(422).json({ error: 'nothing_read' });
+    if (!items.length) return send(422, { error: 'nothing_read' });
     const args = { p_token: token, p_book: +book, p_hw: hw ? +hw : null };
     const first = await rpc(G, { ...args, p_items: items });
     let results = first.results || [], judge = first.judge || [], unsolved = 0;
@@ -163,12 +165,12 @@ module.exports = async (req, res) => {
       const done = await rpc(J, { p_token: token, p_items: judge.map(x => ({ id: x.id, v: ['o', 'x'].includes(String(v[x.id] ?? '').toLowerCase()) ? String(v[x.id]).toLowerCase() : null })) });
       results = results.concat(done || []);
     }
-    return res.status(200).json({ results, unsolved });
+    return send(200, { results, unsolved });
   } catch (e) {
     const m = String(e.code || e.message || e);
-    if (m.includes('session_expired')) return res.status(401).json({ error: 'session_expired' });
-    if (m.startsWith('ai_')) return res.status(m === 'ai_quota' ? 429 : 502).json({ error: m });
-    console.error(e); return res.status(500).json({ error: 'server' });
+    if (m.includes('session_expired')) return send(401, { error: 'session_expired' });
+    if (m.startsWith('ai_')) return send(m === 'ai_quota' ? 429 : 502, { error: m });
+    console.error(e); return send(500, { error: 'server' });
   }
 };
 module.exports.fitPage = fitPage; module.exports.vote = vote; module.exports.byId = byId; module.exports.plain = plain; module.exports.clash = clash;

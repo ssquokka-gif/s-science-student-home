@@ -1,6 +1,6 @@
 // 선생님이 수업 끝에 말한 숙제(짧은 녹음)를 알아듣고 책·범위·마감으로 나눠 돌려줘요. 저장은 선생님이 확인한 뒤 화면에서 해요.
 // 영어·과학 용어가 섞여도 알아듣게, 등록된 문제집 이름과 다음 수업 날을 같이 알려 줘요.
-const { isTeacher, gemini } = require('./_gemini');
+const { isTeacher, geminiAny, mediaType } = require('./_gemini');
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
@@ -23,7 +23,7 @@ module.exports = async (req, res) => {
 - due: 마감 날짜 YYYY-MM-DD. "다음 시간까지"나 말이 없으면 다음 수업 날, 요일을 말했으면 오늘 뒤 가장 가까운 그 요일.
 - unsure: 잘 안 들려서 선생님이 꼭 확인해야 할 부분이 있으면 짧게, 없으면 null.
 JSON 하나로만 답해요: {"heard":"","book":null,"what":"","unit":null,"items":null,"due":null,"unsure":null}`;
-    const out = await gemini([{ text: prompt }, { inline_data: { mime_type: /^audio\/[\w.+-]+$/.test(mime || '') ? mime : 'audio/wav', data: String(audio).replace(/^data:[^,]+,/, '') } }]);
+    const out = await geminiAny([{ text: prompt }, { inline_data: { mime_type: /^audio\//.test(mime || '') ? mediaType(mime) : 'audio/wav', data: String(audio).replace(/^data:[^,]+,/, '') } }]);
     if (!out || !out.what) return res.status(422).json({ error: 'nothing_heard', heard: out?.heard || '' });
     return res.status(200).json(out);
   } catch (e) {
