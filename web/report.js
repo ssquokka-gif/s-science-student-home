@@ -1,5 +1,6 @@
 // 선생님 화면의 '오늘 리포트' 탭, 칠판 출석 번호, 숙제 말하기(녹음 → AI가 알아듣기), 수업 녹음 요약.
 import { sb, esc, kdate, todayKST, toast } from './api.js';
+import { planLine, planReset, loadViews, viewCell } from './plan.js';
 
 const $ = id => document.getElementById(id);
 const jwt = async () => (await sb.auth.getSession()).data.session?.access_token;
@@ -13,12 +14,12 @@ export function bind(x){ ctx = x; }
 // ---------- 데이터 (07_parents.sql 실행 전이면 조용히 비어 있음) ----------
 export async function loadExtra(cid, ids){
   const since = new Date(Date.now() - 21 * 864e5).toISOString().slice(0, 10);
-  const [code, reps, subs, exams] = await Promise.all([
+  const [code, reps, subs, exams, views] = await Promise.all([
     sb.from('class_codes').select('code').eq('class_id', cid).eq('day', todayKST()).maybeSingle(),
     sb.from('daily_reports').select('*').eq('class_id', cid).gte('day', since),
     ids.length ? sb.from('push_subs').select('student_id').in('student_id', ids) : { data: [] },
-    sb.from('exams').select('*').eq('class_id', cid).gte('day', todayKST()).order('day')]);
-  return { ready: !reps.error, code: code.data?.code || null, reps: reps.data || [], subs: subs.data || [], exams: exams.error ? null : exams.data || [] };
+    sb.from('exams').select('*').eq('class_id', cid).gte('day', todayKST()).order('day'), loadViews(ids).catch(() => null)]);
+  return { ready: !reps.error, code: code.data?.code || null, reps: reps.data || [], subs: subs.data || [], exams: exams.error ? null : exams.data || [], views };
 }
 
 // ---------- 칠판 출석 번호 (출결 탭 위) ----------
@@ -110,10 +111,11 @@ export function rpView(){
     return `<tr><td>${s.school ? `<small class="meta" style="display:block;line-height:1.1">${esc(s.school)}</small>` : ''}${esc(s.name)}</td><td class="c">${a ? (a.status === 'x' ? '<span class="tag no">결석</span>' : `${new Date(a.at).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Seoul' })}${a.status === 'l' ? ' <span class="tag mid">지각</span>' : ''}`) : '<span class="meta">-</span>'}</td>
       <td>${r ? (r.n ? `<b>${r.n - r.w}/${r.n}</b> <span class="meta">${esc(r.h.what.slice(0, 16))}</span>${!r.nw ? '' : r.k.work_ok ? '<br><span class="meta">풀이 없음 문구는 뺐어요</span> ' + wk(s.id, r.h.id, false, '다시 넣기') : `<br><span class="tag no">풀이 과정 안 보임</span> <span class="meta">학부모님께 "풀이 과정 없이 ${Math.round((r.n - r.w) / r.n * 100)}% 맞혔습니다. 확인 부탁드립니다"가 같이 가요.</span> ` + wk(s.id, r.h.id, true, '이 문구 빼기')}` : `<span class="meta">${r.k.status === 'none' ? '안 함' : '했음'}</span>`) : '<span class="meta">채점 없음</span>'}</td>
       <td class="c">${subN(s.id) ? `<span class="tag yes">켬 ${subN(s.id)}</span>` : '<span class="meta">안 켬</span>'}</td>
+      <td>${viewCell(X.views, s.id, rep?.sent_at)}</td>
       <td><button type="button" class="ghost" data-x="share" data-sid="${s.id}" style="min-height:36px;padding:0 10px">${subN(s.id) ? '링크' : '카톡으로 보내기'}</button></td></tr>`; }).join('');
   return `<div class="row" style="justify-content:space-between;align-items:end"><h2 style="margin:0">${kdate(day)} 리포트</h2><label class="meta" style="display:flex;gap:8px;align-items:center">날짜 <input type="date" id="rpd" value="${day}" max="${todayKST()}" style="width:auto"></label></div>
     <p class="meta">도착 알림은 학생이 출석하는 순간 바로 가요. 아래를 확인하고 '보내기'를 누르면 숙제 결과, 다음 숙제, 오늘 배운 내용이 학부모님께 한 번에 가요. 채점이 틀렸으면 숙제장이나 정답지 탭에서 먼저 고쳐 주세요.</p>
-    ${D.students.length ? `<div class="scroll"><table><thead><tr><th>학생</th><th class="c">도착</th><th>지난 숙제 결과</th><th class="c">휴대폰 알림</th><th>학부모 링크</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="empty">학생 명단을 먼저 넣어 주세요.</div>'}
+    ${D.students.length ? `<div class="scroll"><table><thead><tr><th>학생</th><th class="c">도착</th><th>지난 숙제 결과</th><th class="c">휴대폰 알림</th><th>리포트 봄 <span class="meta" style="font-weight:400">(선생님만)</span></th><th>학부모 링크</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="empty">학생 명단을 먼저 넣어 주세요.</div>'}
     <div class="split" style="margin-top:20px">
      <div class="panel"><h3>다음 숙제</h3>${nx ? `<p style="margin:0;font-weight:700">${esc(nx.what)}</p><p class="meta">${nx.due ? '마감 ' + kdate(nx.due) : ''}${nx.unit ? ' · ' + esc(nx.unit) : ''}</p>` : `<p class="meta">이날 낸 숙제가 없어요. 숙제장 탭에서 '말로 숙제 내기'로 넣으면 여기 같이 가요.</p>`}
       <h3 style="margin-top:16px">오늘 배운 내용 <span class="meta" style="font-weight:400">(비워 두면 빼고 보내요)</span></h3>
@@ -135,9 +137,9 @@ function examPanel(){
   if (!E) return `<div class="panel" style="margin-top:20px"><h3>시험 일정</h3><p class="meta">시험 날짜를 넣으려면 supabase/09_parent_more.sql 을 한 번 실행해 주세요.</p></div>`;
   const dd = d => { const n = Math.round((new Date(d + 'T00:00:00') - new Date(todayKST() + 'T00:00:00')) / 864e5); return n ? 'D-' + n : 'D-day'; };
   return `<div class="panel" style="margin-top:20px"><h3>시험 일정 <span class="meta" style="font-weight:400">학부모님 화면에 D-day와 범위가 나가요</span></h3>
-    ${E.length ? `<div class="list" style="margin:10px 0">${E.map(e => `<div class="row" style="justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:8px 0"><div><b>${esc(e.name)}</b> <span class="tag mid">${dd(e.day)}</span><p class="meta" style="margin:2px 0 0">${kdate(e.day)}${e.range ? ' · ' + esc(e.range) : ''}</p></div><button type="button" class="ghost" data-x="exdel" data-id="${e.id}" style="min-height:36px">지우기</button></div>`).join('')}</div>` : '<p class="meta">아직 넣은 시험이 없어요.</p>'}
+    ${E.length ? `<div class="list" style="margin:10px 0">${E.map(e => `<div class="row" style="justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:8px 0"><div><b>${esc(e.name)}</b> <span class="tag mid">${dd(e.day)}</span><p class="meta" style="margin:2px 0 0">${kdate(e.day)}${e.range ? ' · ' + esc(e.range) : ''}${e.page_to ? ` · 끝 ${e.page_to}쪽` : ''}</p>${planLine(e)}</div><button type="button" class="ghost" data-x="exdel" data-id="${e.id}" style="min-height:36px">지우기</button></div>`).join('')}</div>` : '<p class="meta">아직 넣은 시험이 없어요.</p>'}
     <div class="split" style="gap:8px;margin-top:8px"><div><label for="exn">시험 이름</label><input id="exn" placeholder="예: 2학기 기말고사"></div><div><label for="exd">날짜</label><input id="exd" type="date" min="${todayKST()}"></div></div>
-    <label for="exr">시험 범위</label><input id="exr" placeholder="예: 오투 120~180쪽, 학교 프린트 3~5">
+    <div class="split" style="gap:8px"><div><label for="exr">시험 범위</label><input id="exr" placeholder="예: 오투 120~180쪽, 학교 프린트 3~5"></div><div><label for="exp">범위 끝 쪽 <span class="meta" style="font-weight:400">(남은 수업마다 몇 쪽인지 계산)</span></label><input id="exp" inputmode="numeric" placeholder="예: 180"></div></div>
     <div class="row"><button type="button" class="pri" data-x="exadd">시험 넣기</button></div></div>`;
 }
 
@@ -158,6 +160,9 @@ async function summarize(b){
     if (r.empty || !r.lines?.length){ st.textContent = '수업 내용을 거의 찾지 못했어요. 다른 파일인지 확인해 주세요.'; return; }
     $('rps').value = r.lines.join('\n'); if (r.pages && $('rpp') && !$('rpp').value) $('rpp').value = r.pages; await saveSummary(true);
     st.textContent = `정리했어요. 아래 '보내기' 전에 한 번 읽어 봐 주세요.${r.homework ? ` 녹음에서 들은 숙제: ${r.homework}` : ''}`;
+    // 말습관 메모 (시험 삼아, 선생님만 봐요. 학부모님께는 안 가요)
+    const hb = [].concat(r.habits || []).map(String).filter(Boolean).slice(0, 3);
+    if (hb.length) st.insertAdjacentHTML('beforeend', `<details style="margin-top:8px"><summary>말습관 메모 (선생님만)</summary><ul style="margin:4px 0 0;padding-left:18px">${hb.map(h => `<li>${esc(h)}</li>`).join('')}</ul></details>`);
   } catch (e) { st.textContent = e.message === 'upload' ? '파일을 올리지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.' : aiErr(e); }
   finally { b.disabled = false; }
 }
@@ -202,9 +207,9 @@ document.addEventListener('click', async e => {
     if (x === 'sumsave') return saveSummary(false);
     if (x === 'send') return send(b);
     if (x === 'share') return share(+b.dataset.sid);
-    if (x === 'exadd'){ const name = $('exn').value.trim(), d = $('exd').value, range = $('exr').value.trim() || null;
+    if (x === 'exadd'){ const name = $('exn').value.trim(), d = $('exd').value, range = $('exr').value.trim() || null, pto = parseInt($('exp')?.value) || parseInt((range || '').match(/(\d+)\s*쪽/)?.[1]) || null;
       if (!name || !d){ toast('시험 이름과 날짜를 넣어 주세요'); return; }
-      b.disabled = true; const { error } = await sb.from('exams').insert({ class_id: ctx.C.id, name, day: d, range }); if (error) throw error;
+      b.disabled = true; let { error } = await sb.from('exams').insert({ class_id: ctx.C.id, name, day: d, range, ...(pto ? { page_to: pto } : {}) }); if (error && pto) ({ error } = await sb.from('exams').insert({ class_id: ctx.C.id, name, day: d, range })); if (error) throw error; planReset(ctx.C.id);
       ctx.D.X = await loadExtra(ctx.C.id, ctx.D.students.map(s => s.id)); ctx.render(); toast('시험을 넣었어요'); }
     if (x === 'workok'){ b.disabled = true; const v = !!b.dataset.v, { error } = await sb.from('hw_checks').update({ work_ok: v }).eq('homework_id', +b.dataset.hid).eq('student_id', +b.dataset.sid); if (error) throw error;
       ctx.D.hwc.find(k => k.homework_id === +b.dataset.hid && k.student_id === +b.dataset.sid).work_ok = v; ctx.render(); toast(v ? '문구를 뺐어요' : '문구를 다시 넣었어요'); }

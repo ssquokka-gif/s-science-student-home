@@ -3,6 +3,9 @@ import { tabHTML } from './ui.js';
 import { bind, loadExtra, codePanel, micRow, rpView } from './report.js';
 import { wrView } from './wrong.js';
 import { noticePanel } from './notice.js';
+import { bindPlan, dayPanel, watchPanel, examEve } from './plan.js';
+import { bindFamily, famRow } from './family.js';
+import { dayEnd } from './dayend.js';
 
 const $ = id => document.getElementById(id);
 let classes = [], C = null, tab = 'at', D = {};
@@ -46,6 +49,7 @@ async function start(){
   if (!C) { $('lerr').innerHTML = '반 목록을 읽지 못했어요. 인터넷 연결을 확인해 주세요. <button type="button" id="retry">다시 시도</button>'; $('retry').onclick = start; return; }
   fillClassSelect();
   $('gate').hidden = true; $('app').hidden = false; await load();
+  examEve().catch(() => {});
 }
 async function loadClasses(){
   for (const cols of ['id,name,schedule,next_schedule,next_from,active', 'id,name,schedule,next_schedule,next_from', 'id,name']){   // SQL 실행 전이어도 열리게
@@ -91,7 +95,8 @@ function render(){
   $('hello').textContent = `${C.name} 관리`;
   const t = tabs(); $('menu').style.setProperty('--n', t.length);
   $('menu').innerHTML = tabHTML(t, tab);
-  $('main').innerHTML = (tab === 'at' ? codePanel() : '') + (tab === 'rp' ? noticePanel(C, classes, render) : '') + V[tab]();
+  bindPlan(C, D, render); if (tab === 'st') bindFamily(classes, render, load);
+  $('main').innerHTML = (tab === 'at' || tab === 'rp' ? dayEnd(C, D) : '') + (tab === 'at' ? codePanel() + watchPanel() + dayPanel() : '') + (tab === 'rp' ? noticePanel(C, classes, render) : '') + V[tab]();
 }
 $('menu').addEventListener('click', e => { const b = e.target.closest('.tab'); if (!b) return; tab = b.dataset.k; render(); });
 const empty = m => `<div class="empty">${m}</div>`;
@@ -353,7 +358,7 @@ const V = {
       <label for="xt">시작 시간 (휴강이면 비워 두기)</label><input id="xt" type="time"><div><button class="pri" type="submit">그날만 바꾸기</button></div>
       ${D.changes.length ? `<div class="list" style="margin-top:12px">${D.changes.map(x => `<div class="row" style="justify-content:space-between"><span>${kdate(x.day)} · ${x.start ? String(x.start).slice(0,5) + ' 시작' : '휴강'}</span><button class="ghost" type="button" data-act="delx" data-day="${x.day}">취소</button></div>`).join('')}</div>` : ''}</form></div>
     <h2 style="margin-top:32px">명단 (${D.students.length}명)</h2>${D.all.length ? `<div class="list">${D.all.map(s => `<div class="item"><div class="row" style="justify-content:space-between"><b>${s.school ? `<small class="meta" style="display:block;font-weight:400">${esc(s.school)}</small>` : ''}${esc(s.name)}</b><span class="row" style="gap:6px">${'school' in s ? `<input id="sc${s.id}" value="${esc(s.school || '')}" placeholder="학교 (예: OO중)" style="width:9em;min-height:40px"><button class="ghost" type="button" data-act="school" data-id="${s.id}">저장</button>` : ''}<button class="ghost" type="button" data-act="toggle" data-id="${s.id}">${s.active ? '그만둠으로 바꾸기' : '다시 다님'}</button></span></div>
-      <details><summary class="meta">${s.schedule ? '따로: ' + esc(sched(s.schedule)) : '반 시간표대로'} · 바꾸기</summary>${weekForm('s' + s.id, s.schedule || C.schedule, s.name)}<div class="row"><button class="pri" type="button" data-act="ssave" data-id="${s.id}">이 학생만 저장</button>${s.schedule ? `<button class="ghost" type="button" data-act="sreset" data-id="${s.id}">반 시간표 따르기</button>` : ''}</div></details></div>`).join('')}</div>` : empty('아직 학생이 없어요.')}`
+      <details><summary class="meta">${s.schedule ? '따로: ' + esc(sched(s.schedule)) : '반 시간표대로'} · 바꾸기</summary>${weekForm('s' + s.id, s.schedule || C.schedule, s.name)}<div class="row"><button class="pri" type="button" data-act="ssave" data-id="${s.id}">이 학생만 저장</button>${s.schedule ? `<button class="ghost" type="button" data-act="sreset" data-id="${s.id}">반 시간표 따르기</button>` : ''}</div></details>${famRow(s)}</div>`).join('')}</div>` : empty('아직 학생이 없어요.')}`
 };
 
 document.addEventListener('click', async e => {

@@ -27,13 +27,15 @@ const SAMPLE = { me: { name: '김민준', class: '통합과학1' }, today: '2026
   month: { att: 8, lessons: 8, hwdone: 7, hwall: 8 },
   extra: { pages: '오투 통합과학 36~41쪽', next_lesson: { day: '2026-12-15', start: '17:00' }, redo: { all: 4, done: 3, last: { done: true } },
     exams: [{ name: '2학기 기말고사', day: '2026-12-22', range: '오투 통합과학 120~180쪽, 학교 프린트 3~5' }] },
+  sibs: [{ name: '김민준', class: '통합과학1', key: 'demo', me: true }, { name: '김서연', class: '중등 과학', key: 'demo', me: false }],
   notices: [{ title: '12월 24~26일 휴원', body: '크리스마스 연휴로 24~26일은 수업이 없어요. 27일부터 평소대로 해요.', at: '2026-12-11T09:00:00+09:00' }] };
 
 async function load(){
   if (DEMO || K === 'demo') return { ...SAMPLE, sample: true };
   if (!/^[0-9a-f-]{36}$/i.test(K)) throw new Error('no_key');
-  const [a, b, c] = await Promise.all([sb.rpc('parent_report', { p_key: K }), sb.rpc('parent_extra', { p_key: K }), sb.rpc('parent_notices', { p_key: K })]);
-  if (a.error) throw a.error; a.data.extra = b.error ? null : b.data; a.data.notices = c.error ? [] : c.data || []; return a.data;
+  const [a, b, c, f] = await Promise.all([sb.rpc('parent_report', { p_key: K }), sb.rpc('parent_extra', { p_key: K }), sb.rpc('parent_notices', { p_key: K }), sb.rpc('parent_siblings', { p_key: K })]);
+  if (a.error) throw a.error; sb.rpc('parent_seen', { p_key: K }).then(() => {}, () => {});   // 선생님 화면에 '리포트 봄' (16_plan_alerts.sql)
+  a.data.extra = b.error ? null : b.data; a.data.notices = c.error ? [] : c.data || []; a.data.sibs = f.error ? [] : f.data || []; return a.data;
 }
 
 let R;
@@ -41,6 +43,10 @@ function header(){
   $('#nm').textContent = `${R.me.name} 학생`; $('#cl').textContent = `${R.me.class} · 학부모님 화면`;
   $('#dt').textContent = md(R.today) + ' ' + WK[new Date(R.today + 'T00:00:00').getDay()]; $('#dt').setAttribute('datetime', R.today);
   document.title = `${R.me.name} 학생 리포트`;
+  // 형제: 링크 하나로 바꿔 보기 (17_family_phone.sql)
+  if ((R.sibs || []).length > 1 && !document.querySelector('.sibs')){
+    document.querySelector('header').insertAdjacentHTML('afterend', `<div class="sibs" role="tablist" aria-label="형제 고르기">${R.sibs.map(x => `<a role="tab" href="/parent?k=${encodeURIComponent(x.key)}"${x.me ? ' aria-selected="true"' : ''}>${esc(x.name)}<small>${esc(x.class)}</small></a>`).join('')}</div>`);
+  }
 }
 
 function arrival(){
@@ -166,6 +172,9 @@ const isIOS = /iP(hone|ad|od)/.test(UA) || (navigator.platform === 'MacIntel' &&
 const isPad = /iPad/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isAndroid = /Android/i.test(UA);
 const isKakao = /KAKAOTALK/i.test(UA);
+const isSamsung = /SamsungBrowser/i.test(UA);
+const chromeVer = +(UA.match(/Chrome\/(\d+)/) || [])[1] || 0;
+const newChromeAsk = isAndroid && !isSamsung && chromeVer >= 155;          // 크롬 155부터: 화면 아래에 '관리 · 허용' 작은 창이 뜨고, 그냥 두면 사라져요
 const inApp = isKakao || /NAVER\(inapp|Instagram|FBAN|FBAV|FB_IAB|Line\/|DaumApps|BAND\/|everytimeApp|Whale\/.*inapp|; wv\)/i.test(UA);
 const iosSafari = isIOS && !inApp && /Safari/.test(UA) && !/CriOS|FxiOS|EdgiOS|OPiOS|Whale|YaBrowser|DuckDuckGo/i.test(UA);
 const safariVer = +(UA.match(/Version\/(\d+)/) || [])[1] || 0;          // iOS 26 사파리는 OS 번호를 18로 적어서 Version/ 으로 봐요
@@ -197,7 +206,9 @@ async function pushState(){
 async function turnOn(){
   const b = $('#pushgo'); if (b){ b.disabled = true; b.querySelector('span').textContent = '켜는 중…'; }
   try {
-    if (await Notification.requestPermission() !== 'granted') throw new Error('denied');
+    const ok = await Notification.requestPermission();
+    if (ok === 'default'){ const e = new Error('skipped'); e.skip = true; throw e; }   // 허용 창을 그냥 넘김(사라짐)
+    if (ok !== 'granted') throw new Error('denied');
     const reg = await navigator.serviceWorker.register('/sw.js'); await navigator.serviceWorker.ready;
     const { key } = await fetch('/api/push?a=key').then(r => r.json());
     const raw = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((key.length + 3) % 4)), c => c.charCodeAt(0));
@@ -205,7 +216,7 @@ async function turnOn(){
     if (!R?.sample){ const { error } = await sb.rpc('parent_subscribe', { p_key: K, p_sub: sub.toJSON() }); if (error) throw error; }
     reg.showNotification('알림이 켜졌어요', { body: `${R?.me?.name || '아이'} 학생이 학원에 도착하면 이렇게 알려 드려요.`, icon: '/img/icon-192.png', tag: 'hello' }).catch(() => {});
     renderPush('on'); sheet('done');
-  } catch (e) { console.error(e); const st = Notification.permission === 'denied' ? 'denied' : 'off'; renderPush(st, true); sheet(st, true); }
+  } catch (e) { console.error(e); const st = Notification.permission === 'denied' ? 'denied' : 'off'; renderPush(st, true); sheet(st, e.skip ? 'skip' : true); }
 }
 async function copyLink(btn){
   try { await navigator.clipboard.writeText(here()); } catch { const t = document.createElement('textarea'); t.value = here(); document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); }
@@ -271,9 +282,9 @@ function sheet(st, failed){
     body = `<b class="pg-t">아이폰을 업데이트하면 알림을 받을 수 있어요</b><p class="pg-s">설정 → 일반 → 소프트웨어 업데이트에서 최신으로 바꾼 뒤 이 아이콘을 다시 열어 주세요.</p>${later}`;
   } else if (st === 'off'){
     body = `<div class="pg-bell" aria-hidden="true">${SV.bell}</div><b class="pg-t">${standalone ? '' : ''}이 버튼만 누르면 끝!</b>
-      <p class="pg-s">${failed ? '알림을 켜지 못했어요. 한 번 더 눌러 주세요.' : `${R?.me?.name || '아이'} 학생이 학원에 도착하면 시각을 바로 알려 드려요. 무료예요.`}</p>
+      <p class="pg-s">${failed === 'skip' ? '허용 창이 그냥 사라졌어요. 한 번 더 누르고 <b>허용</b>을 눌러 주세요.' : failed ? '알림을 켜지 못했어요. 한 번 더 눌러 주세요.' : `${R?.me?.name || '아이'} 학생이 학원에 도착하면 시각을 바로 알려 드려요. 무료예요.`}</p>
       <div class="pg-tapwrap"><button class="pg-go xl" type="button" id="pushgo">${SV.bell}<span>알림 받기</span></button><i class="pg-finger on-btn" aria-hidden="true">${SV.hand}</i></div>
-      <div class="pg-allow${isAndroid ? ' and' : ''}" aria-hidden="true"><span>${isAndroid ? '알림을 보내려고 합니다' : '알림을 보내도 될까요?'}</span><div><em>${isAndroid ? '차단' : '허용 안 함'}</em><em class="tg">허용</em></div><i class="pg-finger on-allow">${SV.hand}</i></div><p class="pg-cap">그다음 <b>허용</b> 누르기</p>${isAndroid ? '<p class="pg-tip c">허용을 두 번 물으면 두 번 다 허용</p>' : ''}${later}`;
+      <div class="pg-allow${isAndroid ? ' and' : ''}${newChromeAsk ? ' bar' : ''}" aria-hidden="true"><span>${newChromeAsk ? `${location.host}에서 알림을 보내려고 합니다` : isAndroid ? '알림을 보내려고 합니다' : '알림을 보내도 될까요?'}</span><div><em>${newChromeAsk ? '관리' : isAndroid ? '차단' : '허용 안 함'}</em><em class="tg">허용</em></div><i class="pg-finger on-allow">${SV.hand}</i></div><p class="pg-cap">${newChromeAsk ? '<span>화면 아래 작은 창에서 <b>허용</b> 누르기</span>' : '그다음 <b>허용</b> 누르기'}</p>${isAndroid ? '<p class="pg-tip c">허용을 두 번 물으면 두 번 다 허용</p>' : ''}${later}`;
   } else if (st === 'denied'){
     body = `<b class="pg-t">알림이 막혀 있어요</b><p class="pg-s">${isIOS ? '설정 → 알림 → S과학 리포트 → 알림 허용을 켜 주세요.' : '주소창 왼쪽 자물쇠(또는 ⋮ → 설정) → 알림 → 허용으로 바꿔 주세요.'}</p>${later.replace('나중에 할게요', '닫기')}`;
   } else if (st === 'done'){
@@ -302,7 +313,13 @@ async function startPush(){
   renderPush(st);
   if (st === 'kakao' && !sessionStorage.getItem('pg-kakao')){ sessionStorage.setItem('pg-kakao', '1'); location.href = `kakaotalk://web/openExternal?url=${encodeURIComponent(here())}`; }
   if (st !== 'on' && st !== 'none') setTimeout(() => sheet(st), 700);
+  // 허용 창이 늦게 눌려도(새 크롬은 창을 띄운 채 넘어가요) 허용되는 순간 알림을 이어서 켜요
+  if (!watchPerm && navigator.permissions?.query) { watchPerm = true;
+    navigator.permissions.query({ name: 'notifications' }).then(ps => { ps.onchange = async () => {
+      if (ps.state === 'granted' && await pushState().catch(() => '') === 'off') turnOn();
+    }; }).catch(() => {}); }
 }
+let watchPerm = false;
 // '나중에 할게요'로 닫아도, 알림이 아직 안 켜졌으면 다시 열 때마다(다른 앱에 갔다 와도) 다시 보여 줘요
 let pgBack = 0;
 document.addEventListener('visibilitychange', async () => {

@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="img/logo-mark.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="style.css">
 <script src="config.js"></script>
 </head>
@@ -28,6 +28,7 @@
     <div class="prow" style="margin-top:8px"><input id="gpw" type="password" inputmode="numeric" autocomplete="off" placeholder="선생님께 받은 번호"><button class="pri" type="submit" id="pwBtn">다음</button></div>
     <fieldset class="step" id="nameStep" hidden style="margin-top:20px"><legend>3. 내 이름</legend><div class="blocks names" id="names"></div></fieldset>
     <p class="err" id="gerr" role="alert"></p>
+    <p class="note">휴대폰을 바꿨어도 반, 비밀번호, 이름으로 다시 들어오면 기록이 그대로 있어요.</p>
     <p class="note">선생님은 <a href="teacher.html">선생님 화면</a>으로 들어가세요.</p>
    </form>
   </section>

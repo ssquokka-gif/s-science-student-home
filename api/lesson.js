@@ -36,9 +36,10 @@ module.exports = async (req, res) => {
 - units: 다룬 단원 이름 1~3개.
 - homework: 선생님이 숙제를 말했으면 "책 쪽 범위" 한 줄, 아니면 null.
 - empty: 말소리가 없거나 수업 내용이 거의 없는 녹음이면 true, 그때 lines는 빈 목록.
+- habits: 선생님 혼자 보는 말습관 메모 0~3개. 자주 반복한 군말(예: "'자'를 자주 써요(대략 40번)"), 말이 너무 빨라지거나 끊기는 대목, 학생이 헷갈릴 만한 표현을 짧게. 실제로 들린 것만, 없으면 [].
 - heard: 선생님이 실제로 한 말 가운데 과학 내용이 담긴 문장 두 개를 들은 그대로 받아써요. 말소리가 없으면 [].
 녹음에서 실제로 들린 말만 써요. 들리지 않은 내용, 쪽, 숙제는 절대 지어내지 마요. 소리만 있고 말이 없으면 empty가 true예요.
-JSON 하나로만 답해요: {"heard":[],"lines":[],"pages":null,"units":[],"homework":null,"empty":false}`;
+JSON 하나로만 답해요: {"heard":[],"lines":[],"pages":null,"units":[],"homework":null,"habits":[],"empty":false}`;
       const out = await geminiAny([{ text: prompt }, { file_data: { mime_type: mediaType(f.mimeType || b.mime), file_uri: f.uri } }]);
       // 받아쓴 말이 없으면 지어낸 요약으로 보고 버려요 (말 없는 녹음에서 내용을 만들어 낸 적이 있어요)
       const heard = [].concat(out?.heard || []).map(String).filter(x => x.replace(/\s/g, '').length >= 8);
