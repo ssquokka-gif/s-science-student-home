@@ -3,6 +3,7 @@ import { tabHTML } from './ui.js';
 import { bind, loadExtra, codePanel, micRow, rpView } from './report.js';
 import { wrView } from './wrong.js';
 import { noticePanel } from './notice.js';
+import { bindPlan, dayPanel, watchPanel, examEve } from './plan.js';
 
 const $ = id => document.getElementById(id);
 let classes = [], C = null, tab = 'at', D = {};
@@ -46,6 +47,7 @@ async function start(){
   if (!C) { $('lerr').innerHTML = '반 목록을 읽지 못했어요. 인터넷 연결을 확인해 주세요. <button type="button" id="retry">다시 시도</button>'; $('retry').onclick = start; return; }
   fillClassSelect();
   $('gate').hidden = true; $('app').hidden = false; await load();
+  examEve().catch(() => {});
 }
 async function loadClasses(){
   for (const cols of ['id,name,schedule,next_schedule,next_from,active', 'id,name,schedule,next_schedule,next_from', 'id,name']){   // SQL 실행 전이어도 열리게
@@ -91,7 +93,8 @@ function render(){
   $('hello').textContent = `${C.name} 관리`;
   const t = tabs(); $('menu').style.setProperty('--n', t.length);
   $('menu').innerHTML = tabHTML(t, tab);
-  $('main').innerHTML = (tab === 'at' ? codePanel() : '') + (tab === 'rp' ? noticePanel(C, classes, render) : '') + V[tab]();
+  bindPlan(C, D, render);
+  $('main').innerHTML = (tab === 'at' ? codePanel() + watchPanel() + dayPanel() : '') + (tab === 'rp' ? noticePanel(C, classes, render) : '') + V[tab]();
 }
 $('menu').addEventListener('click', e => { const b = e.target.closest('.tab'); if (!b) return; tab = b.dataset.k; render(); });
 const empty = m => `<div class="empty">${m}</div>`;
