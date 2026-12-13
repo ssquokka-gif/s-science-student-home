@@ -213,6 +213,7 @@ body .bg-photo-container,body .bg-photo-overlay,body .bg-photo,.centered-top-con
 @media (max-width:700px){.post-body{font-size:16px!important}.post-body h2{font-size:19px}.post-title{font-size:23px!important}}
 #qkF .hd .lk{position:absolute;left:40px;display:flex;gap:18px}#qkF .hd .lk .ig{position:static}
 @media (max-width:700px){#qkF .hd nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));justify-items:center;max-width:360px;margin:0 auto;column-gap:8px;row-gap:7px;font-size:12px;letter-spacing:.02em;padding:0 12px 10px;text-align:center;white-space:nowrap}}@media (max-width:300px){#qkF .hd nav{column-gap:4px;font-size:11px}}
+#qkF #s4{max-width:var(--bw,960px)}@media (max-width:700px){#qkF #s4{padding-left:0;padding-right:0}}
 </style>
 <div id="qkF">
 <header class="hd"><div class="r1"><span class="lk"><a class="ig" href="https://www.instagram.com/s_s_quokka/" target="_blank" rel="noopener">INSTAGRAM ↗</a><a class="ig nv" href="https://blog.naver.com/s_quokka_" target="_blank" rel="noopener">NAVER BLOG ↗</a></span><span class="wm">QUOKKA·T</span><a class="all" href="#qk-posts">전체 글</a></div>
@@ -255,7 +256,7 @@ var stage=$('#s1 .stage'),big=$('#s1 .big'),head=$('#s1 .head'),hint=$('#s1 .hin
 var pws=$$('.pg .w'),nimg=$('.nb img'),lns=$$('#s2 .ln'),tb=$$('#s3 .qtab'),bk=$('#s3 .qbook'),ttl=$('#s3 .ttl'),cn=$('#s3 .cn'),tri=$('#s3 .tr i'),ks=$$('#s4 .k');
 var f1=$('#s2 .f1'),gn=$('#s3 .gn');
 var SEC={},mob=false,last=-1,sy=scrollY,ty=scrollY,running=false;
-function fit(){var pr=R.parentNode.getBoundingClientRect(),cw=document.documentElement.clientWidth;R.style.width=cw+'px';R.style.marginLeft=(-(pr.left+scrollX))+'px'}
+function fit(){var pr=R.parentNode.getBoundingClientRect(),cw=document.documentElement.clientWidth;R.style.width=cw+'px';R.style.marginLeft=(-(pr.left+scrollX))+'px';R.style.setProperty('--bw',pr.width+'px')}
 
 function lay(){
  if(typeof fit==='function')fit();
