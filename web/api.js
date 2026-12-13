@@ -10,7 +10,7 @@ export const kdate = d => { if (!d) return ''; const x = new Date(d); return `${
 export const todayKST = () => new Date(Date.now() + 9*3600e3).toISOString().slice(0,10);
 export function ytId(url){ const m = String(url).match(/(?:youtu\.be\/|v=|embed\/|shorts\/|live\/)([\w-]{11})/); return m ? m[1] : ''; }
 export function toast(msg){ let t = document.getElementById('toast'); if(!t){ t = document.createElement('div'); t.id='toast'; t.className='toast'; t.setAttribute('role','status'); document.body.append(t); } t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(()=>t.classList.remove('on'), 2200); }
-export function friendly(e){ const m = String(e?.message || e); if (m.includes('too_many_tries')) return '여러 번 틀려서 잠깐 막혔어요. 10분 뒤에 다시 해 주세요.'; if (m.includes('bad_link')) return '이 반 링크는 쓸 수 없어요. 선생님께 새 링크를 받아 주세요.'; if (m.includes('wrong_pin')) return '숫자가 맞지 않아요. 잊었으면 선생님께 \'숫자 지우기\'를 부탁해 주세요.'; if (m.includes('login_failed')) return '반, 비밀번호, 이름 중 하나가 맞지 않아요. 다시 확인하세요.'; if (m.includes('session_expired')) return '로그인이 끝났어요. 다시 들어와 주세요.'; if (m.includes('no_ai_key')) return '사진 채점이 아직 준비되지 않았어요. 아래에 답을 직접 쳐 주세요.'; if (m.includes('ai_quota')) return '오늘 무료 사진 채점 횟수가 다 찼어요. 오후 5시가 지나면 다시 찍을 수 있어요. 급하면 답을 직접 쳐 주세요.'; if (m.includes('nothing_read')) return '답을 읽지 못했어요. 밝은 곳에서 페이지가 다 나오게 다시 찍어 주세요.'; if (m.includes('ai_')) return '사진을 읽지 못했어요. 다시 찍거나 아래에 답을 직접 쳐 주세요.'; if (m.includes('already_graded')) return '이미 채점한 숙제예요.'; if (m.includes('bad_code')) return '출석 번호가 맞지 않아요. 칠판의 번호를 다시 보고 넣어 주세요.'; if (m.includes('no_book')) return '이 문제집은 아직 정답이 안 들어갔어요. 선생님께 말해 주세요.'; if (m.includes('too_many')) return '오늘은 숙제를 이미 여러 개 적었어요.'; if (m.includes('too_short')) return '숙제 내용을 조금 더 적어 주세요.'; if (m.includes('Invalid login')) return '이메일이나 비밀번호가 맞지 않아요.'; return '저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'; }
+export function friendly(e){ const m = String(e?.message || e); if (m.includes('too_many_tries')) return '여러 번 틀려서 잠깐 막혔어요. 10분 뒤에 다시 해 주세요.'; if (m.includes('bad_link')) return '이 반 링크는 쓸 수 없어요. 선생님께 새 링크를 받아 주세요.'; if (m.includes('wrong_pin')) return '숫자가 맞지 않아요. 잊었으면 선생님께 \'숫자 지우기\'를 부탁해 주세요.'; if (m.includes('login_failed')) return '반, 비밀번호, 이름 중 하나가 맞지 않아요. 다시 확인하세요.'; if (m.includes('session_expired')) return '로그인이 끝났어요. 다시 들어와 주세요.'; if (m.includes('no_ai_key')) return '사진 채점이 아직 준비되지 않았어요. 아래에 답을 직접 쳐 주세요.'; if (m.includes('ai_quota')) return '오늘 무료 사진 채점 횟수가 다 찼어요. 오후 5시가 지나면 다시 찍을 수 있어요. 급하면 답을 직접 쳐 주세요.'; if (m.includes('nothing_read')) return '답을 읽지 못했어요. 밝은 곳에서 페이지가 다 나오게 다시 찍어 주세요.'; if (m.includes('ai_')) return '사진을 읽지 못했어요. 다시 찍거나 아래에 답을 직접 쳐 주세요.'; if (m.includes('already_graded')) return '이미 채점한 숙제예요.'; if (m.includes('bad_code')) return '출석 번호가 맞지 않아요. 칠판의 번호를 다시 보고 넣어 주세요.'; if (m.includes('pick_book')) return '어떤 문제집인지 확실하지 않아요. 아래에서 문제집을 골라 주세요.'; if (m.includes('no_book')) return '이 문제집은 아직 정답이 안 들어갔어요. 선생님께 말해 주세요.'; if (m.includes('too_many')) return '오늘은 숙제를 이미 여러 개 적었어요.'; if (m.includes('too_short')) return '숙제 내용을 조금 더 적어 주세요.'; if (m.includes('Invalid login')) return '이메일이나 비밀번호가 맞지 않아요.'; return '저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'; }
 
 // ---------- 예시 데이터 (시안 모드) ----------
 const demo = {
@@ -148,7 +148,7 @@ export const student = {
     const r = await fetch('/api/read-answers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: tok, hw: id, images }) });
     const d = await r.json().catch(() => ({ error: 'server' })); if (!r.ok) throw new Error(d.error || 'server'); return d; },
   // 문제집 정답표로 채점 (서버 함수 /api/photo-grade). hw 가 있으면 그 숙제 기록에도 남아요.
-  async photoGrade(tok, book, hw, files, fix){
+  async photoGrade(tok, book, hw, files, fix){   // book 이 0이면 사진을 보고 문제집부터 찾아요
     if (DEMO){ await new Promise(r => setTimeout(r, 600)); const results = [['01','3',true,'bank'],['02','1',false,'bank'],['03','4',true,'bank'],['04','2',true,'ai'],['05',null,null,'bank'],['06','NaCl',true,'bank','ai'],['07','전자를 잃어 양이온이 됨',true,'bank','check']].map(([num, mine, ok, src, judge]) => ({ page: 278, num, mine, ok, src, judge }));
       if (fix){ (demo.home.fixes ||= []).push({ hw, page: 278, num: '02', ok: true, mine: '2' }); return { results: [{ page: 278, num: '02', mine: '2', ok: true }], unsolved: 0 }; }
       if (hw){ const h = demo.home.hw.list.find(x => x.id === hw); h.pg = results; h.wrong = [2]; h.wself = false; if (h.self) h.status = 'done'; } return { results, unsolved: 0 }; }
@@ -158,7 +158,11 @@ export const student = {
       const d = await r.json().catch(() => ({ error: 'server' })); if (!r.ok || d.error) throw new Error(d.error || 'server'); return d; };
     const join = (done, good = done.filter(x => x.status === 'fulfilled').map(x => x.value)) => { if (!good.length) throw done[0].reason;
       return { results: good.flatMap(d => d.results), unsolved: good.reduce((a, d) => a + (d.unsolved || 0), 0), failed: done.length - good.length + good.reduce((a, d) => a + (d.failed || 0), 0), quota: done.some(x => /ai_quota/.test(x.reason?.message)) || good.some(d => d.quota) }; };
-    const send = async part => { const list = await pages(part, { token: tok });
+    const lists = []; for (const part of parts) lists.push(await pages(part, { token: tok }));
+    let found = null;
+    if (!book){ const g = await post(under4MB(k => ({ guess: true, images: lists[0].map(c => ink(c, 0, 0, 1, 1, 1600 * k, 3)) }))).catch(e => { if (/session_expired/.test(e.message)) throw e; return {}; });
+      if (!g.book) throw Object.assign(new Error('pick_book'), { list: g.list || [] }); book = g.book.id; found = g.book; }
+    const send = async list => {
       try { return await post({ images: pack(list) }); } catch (e) { if (!/ai_|^server$/.test(e.message)) throw e; }
       // 큰 모델의 하루 횟수가 찼으면: 문항마다 잘라서 가벼운 모델로
       const { photos } = await post(under4MB(k => ({ find: true, images: list.map(c => ink(c, 0, 0, 1, 1, 2400 * k, 3)) }))), seen = new Set();
@@ -166,7 +170,7 @@ export const student = {
       if (!jobs.length) throw new Error('nothing_read');
       const sets = []; for (let i = 0; i < jobs.length; i += 4) sets.push(jobs.slice(i, i + 4));   // 네 쪽까지 한 번에 보내요
       return join(await Promise.allSettled(sets.map(set => post(under4MB(k => ({ pages: set.map(p => ({ page: p.page, section: p.section, items: cutItems(p.c, p.items, 1200 * k).filter((_, i) => p.keep.includes(p.items[i])) })) })))))); };
-    return join(await Promise.allSettled(parts.map(send))); },
+    return { ...join(await Promise.allSettled(lists.map(send))), found }; },
   answerUrl(path){ if (DEMO || !path) return ''; return sb.storage.from('answers').getPublicUrl(path).data.publicUrl; },
   async hwAdd(tok, what){ if (DEMO){ demo.home.hw.list.unshift({ id: Date.now(), what, unit: null, items: null, due: null, given: new Date().toISOString().slice(0,10), status: null, wrong: null, self: true, wself: true, byme: true }); return; }
     const { error } = await sb.rpc('student_hw_add', { p_token: tok, p_what: what }); if (error) throw error; },
