@@ -192,7 +192,7 @@ document.addEventListener('change', e => { if (e.target.id === 'bsel'){ try { lo
 document.addEventListener('change', async e => {
   const el = e.target.closest('.bcam'); if (!el || !el.files.length) return;
   const hw = +el.dataset.hw || null, book = +el.dataset.book || +($('bsel')?.value || bookId()), lab = document.querySelector(`label[for="${el.id}"]`), was = lab.querySelector('b').textContent;
-  lab.classList.add('busy'); lab.querySelector('b').textContent = '읽고 채점하는 중이에요…';
+  lab.classList.add('busy'); lab.querySelector('b').textContent = '읽고 채점하는 중이에요… 1~3분 걸리니 화면을 켜 두세요';
   const fix = el.dataset.fix === '1';
   try { const r = await student.photoGrade(tok, book, hw, el.files, fix); const ok = r.results.filter(x => x.ok === true).length, all = r.results.filter(x => x.ok !== null).length;
     if (!hw) lastPG = r; toast((r.quota ? '무료 채점 횟수가 차서 사진 일부는 채점하지 못했어요. 빠진 쪽은 오후 5시가 지나서 다시 찍어 주세요. ' : r.failed ? '사진 일부는 읽지 못했어요. 빠진 쪽만 다시 찍어 주세요. ' : '') + (fix ? (all ? `고친 ${all}문제 중 ${ok}개 맞았어요` : '고친 답을 읽지 못했어요. 틀린 문제가 보이게 다시 찍어 주세요') : all ? `${all}문제 중 ${ok}개 맞았어요` : '답을 읽지 못했어요. 다시 찍어 주세요')); await reload(); }
@@ -201,7 +201,7 @@ document.addEventListener('change', async e => {
 // 사진 고르면 바로 읽고 채점
 document.addEventListener('change', async e => {
   const el = e.target.closest('.cam'); if (!el || !el.files.length) return;
-  const id = +el.dataset.hw, lab = document.querySelector(`label[for="${el.id}"]`); lab.classList.add('busy'); lab.querySelector('b').textContent = '읽고 채점하는 중이에요…';
+  const id = +el.dataset.hw, lab = document.querySelector(`label[for="${el.id}"]`); lab.classList.add('busy'); lab.querySelector('b').textContent = '읽고 채점하는 중이에요… 1~3분 걸리니 화면을 켜 두세요';
   try { const r = await student.hwPhotoGrade(tok, id, el.files); toast(`${r.ox.filter(o => o === true).length}개 맞았어요`); await reload(); }
   catch(err){ toast(friendly(err)); lab.classList.remove('busy'); lab.querySelector('b').textContent = '푼 페이지 찍어서 바로 채점'; el.value = ''; }
 });

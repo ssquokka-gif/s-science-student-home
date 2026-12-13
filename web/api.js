@@ -146,7 +146,7 @@ export const student = {
     // 4장씩 나눠 보내요 (8장까지). 일부만 실패하면 된 것만 보여 줘요
     const all = [...files].slice(0, 8), parts = []; for (let i = 0; i < all.length; i += 4) parts.push(all.slice(i, i + 4));
     const post = async body => { const r = await fetch('/api/photo-grade', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: tok, book, hw: hw || null, fix: !!fix, ...body }) });
-      const d = await r.json().catch(() => ({ error: 'server' })); if (!r.ok) throw new Error(d.error || 'server'); return d; };
+      const d = await r.json().catch(() => ({ error: 'server' })); if (!r.ok || d.error) throw new Error(d.error || 'server'); return d; };
     const join = (done, good = done.filter(x => x.status === 'fulfilled').map(x => x.value)) => { if (!good.length) throw done[0].reason;
       return { results: good.flatMap(d => d.results), unsolved: good.reduce((a, d) => a + (d.unsolved || 0), 0), failed: done.length - good.length + good.reduce((a, d) => a + (d.failed || 0), 0), quota: done.some(x => /ai_quota/.test(x.reason?.message)) || good.some(d => d.quota) }; };
     const send = async part => { const list = await pages(part, { token: tok });

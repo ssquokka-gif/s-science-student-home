@@ -219,5 +219,5 @@ button,.tag,.chip,.tab .nm{overflow-wrap:normal}
 .missed{max-width:720px;margin-bottom:32px;border-color:var(--acc);box-shadow:4px 4px 0 var(--acc)}
 .missed .mrow{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:4px 12px;margin:0;padding:8px 0;border-top:1px dashed var(--line)}
 .missed .mrow ul{margin:0;padding-left:18px}
-.linkbtn{background:none;border:0;box-shadow:none;padding:0;min-height:0;font:inherit;color:var(--blue);text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left}
+.linkbtn{background:none;border:0;box-shadow:none;padding:0;min-height:0;font:inherit;color:var(--blue);text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left;vertical-align:top;max-width:100%}
 @media(max-width:480px){.missed .mrow{grid-template-columns:minmax(0,1fr)}}
