@@ -42,15 +42,15 @@
 #qkF #s2 .gap{display:block;height:56px}
 #qkF #s3{height:330vh}
 #qkF #s3 .stick{display:flex;align-items:center;justify-content:center;gap:0}
-#qkF #s3 .book{position:relative;width:620px;height:420px;background:var(--aq);border-radius:10px;padding:34px}
-#qkF #s3 .leaf{width:100%;height:100%;background:#fff;padding:40px 44px;background-image:linear-gradient(to top,var(--ss) 1px,transparent 1px);background-size:100% 32px}
-#qkF #s3 .leaf small{font-size:12px;font-weight:700;letter-spacing:.14em;color:var(--ni)}
-#qkF #s3 .leaf h2{margin:16px 0 10px;font-size:44px;font-weight:900;line-height:1.15}
-#qkF #s3 .leaf p{margin:0;font-size:17px;line-height:32px;color:#434447;max-width:360px}
-#qkF #s3 .leaf svg{position:absolute;right:70px;bottom:62px;width:110px;height:110px}
-#qkF #s3 .tabs{display:flex;flex-direction:column;gap:8px;margin-left:-6px}
-#qkF #s3 .tab{width:190px;height:58px;display:flex;align-items:center;padding:0 22px;border:1px solid var(--ss);border-left:0;border-radius:0 10px 10px 0;background:#fff;font-weight:700;font-size:16px}
-#qkF #s3 .tab.on{background:var(--sk);border-color:var(--sk);width:214px}
+#qkF #s3 .qbook{position:relative;width:620px;height:420px;background:var(--aq);border-radius:10px;padding:34px}
+#qkF #s3 .qleaf{width:100%;height:100%;background:#fff;padding:40px 44px;background-image:linear-gradient(to top,var(--ss) 1px,transparent 1px);background-size:100% 32px}
+#qkF #s3 .qleaf small{font-size:12px;font-weight:700;letter-spacing:.14em;color:var(--ni)}
+#qkF #s3 .qleaf h2{margin:16px 0 10px;font-size:44px;font-weight:900;line-height:1.15}
+#qkF #s3 .qleaf p{margin:0;font-size:17px;line-height:32px;color:#434447;max-width:360px}
+#qkF #s3 .qleaf svg{position:absolute;right:70px;bottom:62px;width:110px;height:110px}
+#qkF #s3 .qtabs{display:flex;flex-direction:column;gap:8px;margin-left:-6px}
+#qkF #s3 .qtab{width:190px;height:58px;display:flex;align-items:center;padding:0 22px;border:1px solid var(--ss);border-left:0;border-radius:0 10px 10px 0;background:#fff;font-weight:700;font-size:16px}
+#qkF #s3 .qtab.on{background:var(--sk);border-color:var(--sk);width:214px}
 #qkF #s3 h3{position:absolute;top:40px;left:0;right:0;text-align:center;margin:0;font-size:12px;letter-spacing:.2em;font-weight:700;color:#434447}
 #qkF #s4{padding:100px 0 10px;max-width:960px;margin:0 auto}
 #qkF #s4 .t{font-size:12px;letter-spacing:.2em;font-weight:700;color:#434447}
@@ -82,14 +82,14 @@
 #qkF #s2 .stick{background-size:100% 44px}
 #qkF #s2 .gap{height:44px}
 #qkF #s3 .stick{flex-direction:column;justify-content:center}
-#qkF #s3 .book{width:calc(100% - 40px);height:300px;padding:18px}
-#qkF #s3 .leaf{padding:24px}
-#qkF #s3 .leaf h2{font-size:30px}
-#qkF #s3 .leaf p{font-size:15px}
-#qkF #s3 .leaf svg{right:34px;bottom:34px;width:70px;height:70px}
-#qkF #s3 .tabs{flex-direction:row;flex-wrap:wrap;justify-content:center;margin:14px 16px 0;gap:6px}
-#qkF #s3 .tab{width:auto;height:40px;font-size:13px;padding:0 12px;border:1px solid var(--ss);border-radius:8px}
-#qkF #s3 .tab.on{width:auto}
+#qkF #s3 .qbook{width:calc(100% - 40px);height:300px;padding:18px}
+#qkF #s3 .qleaf{padding:24px}
+#qkF #s3 .qleaf h2{font-size:30px}
+#qkF #s3 .qleaf p{font-size:15px}
+#qkF #s3 .qleaf svg{right:34px;bottom:34px;width:70px;height:70px}
+#qkF #s3 .qtabs{flex-direction:row;flex-wrap:wrap;justify-content:center;margin:14px 16px 0;gap:6px}
+#qkF #s3 .qtab{width:auto;height:40px;font-size:13px;padding:0 12px;border:1px solid var(--ss);border-radius:8px}
+#qkF #s3 .qtab.on{width:auto}
 #qkF #s4{padding:60px 20px 0}
 #qkF #s4 .grid{grid-template-columns:1fr}
 #qkF .sub{grid-template-columns:1fr}
@@ -110,7 +110,7 @@
 <section id="s2" class="pin"><div class="stick"><div class="lines">
  <span class="ln">교실에서 매일 쓰는 도구,<u></u></span><span class="ln">수업하며 알게 된 작은 요령,<u></u></span><span class="ln">공부법과 입시 소식.<u></u></span><span class="gap"></span>
  <span class="ln">과학 강사 쿼카T가 직접 겪은 것만<u></u></span><span class="ln">이 노트에 적습니다.<u></u></span></div></div></section>
-<section id="s3" class="pin"><div class="stick"><h3>INDEX · 어떤 글을 찾으세요?</h3><div class="book"><div class="leaf"></div></div><div class="tabs"></div></div></section>
+<section id="s3" class="pin"><div class="stick"><h3>INDEX · 어떤 글을 찾으세요?</h3><div class="qbook"><div class="qleaf"></div></div><div class="qtabs"></div></div></section>
 <section id="s4" class="qk-head"><div class="t">RECENT NOTES</div><h2 id="qk-posts">최근 글</h2></section>
 </div>
 <script>
@@ -123,8 +123,8 @@ book:'<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0
 cap:'<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>'};
 function svg(k,s){return '<svg viewBox="0 0 24 24" '+(s?'width="'+s+'" height="'+s+'" ':'')+'fill="none" stroke="#26262A" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">'+I[k]+'</svg>'}
 var C=[['MON','쿼카쌤 일상','과학 강사로 사는 하루, 교실 밖 이야기를 적습니다.','coffee'],['TUE','추천 학용품','교실에서 직접 쓰는 도구만 고릅니다. 제휴 링크는 글마다 밝힙니다.','pencil'],['WED','학원 강사 꿀팁','수업 준비, 판서, 질문 받는 요령을 정리합니다.','bulb'],['THU','교육 꿀팁','공부 순서와 습관, 오답 정리법을 다룹니다.','book'],['FRI','입시 정보','바뀌는 입시 소식을 알기 쉽게 정리합니다.','cap']];
-var tabs=document.querySelector('#s3 .tabs'),leaf=document.querySelector('#s3 .leaf');
-C.forEach(function(c){tabs.insertAdjacentHTML('beforeend','<div class="tab">'+c[1]+'</div>')});
+var qtabs=document.querySelector('#s3 .qtabs'),qleaf=document.querySelector('#s3 .qleaf');
+C.forEach(function(c){qtabs.insertAdjacentHTML('beforeend','<div class="qtab">'+c[1]+'</div>')});
 var P=[['교육 꿀팁','시험 2주 전 오답 노트 정리하는 순서','book'],['추천 학용품','수업 준비에 쓰는 형광펜, 이렇게 고릅니다','pencil'],['학원 강사 꿀팁','칠판 판서가 깔끔해지는 작은 습관','bulb']];
 
 var rail=document.querySelector('.rail');for(var i=0;i<4;i++)rail.insertAdjacentHTML('beforeend','<i></i>');
@@ -132,7 +132,7 @@ var RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function cl(x){return x<0?0:x>1?1:x}function ez(t){return t*t*(3-2*t)}
 function prog(el){var r=el.getBoundingClientRect(),st=el.querySelector('.stick'),t=parseFloat(getComputedStyle(st).top)||0;return cl((t-r.top)/(r.height-st.offsetHeight))}
 var stage=document.querySelector('.stage'),pg=document.querySelector('.pg'),nb=document.querySelector('.nb'),pen=document.querySelector('.pen'),hint=document.querySelector('.hint');
-var lns=document.querySelectorAll('#s2 .ln'),tb=document.querySelectorAll('#s3 .tab'),ks=document.querySelectorAll('#s4 .k'),last=-1;
+var lns=document.querySelectorAll('#s2 .ln'),tb=document.querySelectorAll('#s3 .qtab'),ks=document.querySelectorAll('#s4 .k'),last=-1;
 function fit(){var pr=R.parentNode.getBoundingClientRect(),cw=document.documentElement.clientWidth;R.style.width=cw+'px';R.style.marginLeft=(-(pr.left+scrollX))+'px'}
 function u(){
  var mob=innerWidth<=700,S=stage.parentNode,W=S.clientWidth,H=S.clientHeight;
@@ -149,8 +149,8 @@ function u(){
  var st2=document.querySelector('#s2 .stick'),lb=document.querySelector('#s2 .lines'),lh=parseFloat(getComputedStyle(lb).lineHeight);st2.style.backgroundPositionY=((lb.offsetTop%lh)+lh)%lh+'px';
  var q=prog(document.getElementById('s2'));lns.forEach(function(s,i){var a=RM?1:cl((q*1.12-i/lns.length)*lns.length*1.3);s.style.opacity=.3+.7*a;s.firstElementChild&&0;s.querySelector('u').style.width=(a*100)+'%'});
  var r=prog(document.getElementById('s3'));var k=Math.min(C.length-1,Math.floor(r*C.length));
- if(k!==last){last=k;tb.forEach(function(e,i){e.classList.toggle('on',i===k)});var c=C[k];leaf.innerHTML='<small>'+c[0]+'. INDEX 0'+(k+1)+'</small><h2>'+c[1]+'</h2><p>'+c[2]+'</p>'+svg(c[3])}
- var pp=leaf.querySelector('p');if(pp){var lh3=parseFloat(getComputedStyle(pp).lineHeight),off=pp.getBoundingClientRect().top-leaf.getBoundingClientRect().top;leaf.style.backgroundPositionY=(((off%lh3)+lh3)%lh3)+'px'}
+ if(k!==last){last=k;tb.forEach(function(e,i){e.classList.toggle('on',i===k)});var c=C[k];qleaf.innerHTML='<small>'+c[0]+'. INDEX 0'+(k+1)+'</small><h2>'+c[1]+'</h2><p>'+c[2]+'</p>'+svg(c[3])}
+ var pp=qleaf.querySelector('p');if(pp){var lh3=parseFloat(getComputedStyle(pp).lineHeight),off=pp.getBoundingClientRect().top-qleaf.getBoundingClientRect().top;qleaf.style.backgroundPositionY=(((off%lh3)+lh3)%lh3)+'px'}
  var t4=document.getElementById('s4').getBoundingClientRect().top,vh=innerHeight;ks.forEach(function(e,i){var a=RM?1:cl((vh-t4-150-(mob?i*260:i*90))/260);e.style.opacity=a;e.style.transform='translateY('+(46*(1-a))+'px)'});
  var cur=0;['s1','s2','s3','s4'].forEach(function(id,i){if(document.getElementById(id).getBoundingClientRect().top<vh/2)cur=i});rail.querySelectorAll('i').forEach(function(e,i){e.classList.toggle('on',i===cur)});
 }
