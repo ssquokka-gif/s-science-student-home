@@ -73,14 +73,17 @@ async function mic(b){
 }
 
 // ---------- 오늘 리포트 ----------
+// 풀이 과정 없이 (거의) 다 맞은 숙제. 기준은 16_auto_book_nowork.sql 의 _hw_score 와 같아요
+export function noWork(gs){ const w = gs.filter(g => !g.ok).length, seen = gs.filter(g => typeof g.work === 'boolean'); return gs.length >= 5 && w <= gs.length * .1 && seen.length >= gs.length * .8 && seen.filter(g => g.work).length <= seen.length * .1; }
 let day = null;
+const wk = (sid, hid, off, t) => `<button type="button" class="ghost" data-x="workok" data-sid="${sid}" data-hid="${hid}" data-v="${off ? 1 : ''}" style="min-height:36px;padding:0 10px">${t}</button>`;
 const parentUrl = s => `${location.origin}/parent?k=${s.parent_key}`;
 function lastHw(sid, d){
   const { hw, hwc, pgr } = ctx.D; if (!hw) return null;
   const list = hw.filter(h => h.given_on < d && (h.due || d) <= d).sort((a, b) => (b.due || '').localeCompare(a.due || '') || b.given_on.localeCompare(a.given_on) || b.id - a.id);
   for (const h of list){ const k = hwc.find(x => x.homework_id === h.id && x.student_id === sid); if (k?.wrong){
     const gs = (pgr || []).filter(g => g.homework_id === h.id && g.student_id === sid && g.ok !== null);
-    return gs.length ? { h, k, n: gs.length, w: gs.filter(g => !g.ok).length } : { h, k, n: h.items || h.answer_key?.length || null, w: k.wrong.length }; } }
+    return gs.length ? { h, k, n: gs.length, w: gs.filter(g => !g.ok).length, nw: noWork(gs) } : { h, k, n: h.items || h.answer_key?.length || null, w: k.wrong.length }; } }
   return null;
 }
 function stats(){
@@ -106,7 +109,7 @@ export function rpView(){
   const subN = sid => X.subs.filter(s => s.student_id === sid).length;
   const rows = D.students.map(s => { const a = D.att.find(x => x.student_id === s.id && x.day === day), r = lastHw(s.id, day);
     return `<tr><td>${s.school ? `<small class="meta" style="display:block;line-height:1.1">${esc(s.school)}</small>` : ''}${esc(s.name)}</td><td class="c">${a ? (a.status === 'x' ? '<span class="tag no">결석</span>' : `${new Date(a.at).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Seoul' })}${a.status === 'l' ? ' <span class="tag mid">지각</span>' : ''}`) : '<span class="meta">-</span>'}</td>
-      <td>${r ? (r.n ? `<b>${r.n - r.w}/${r.n}</b> <span class="meta">${esc(r.h.what.slice(0, 16))}</span>` : `<span class="meta">${r.k.status === 'none' ? '안 함' : '했음'}</span>`) : '<span class="meta">채점 없음</span>'}</td>
+      <td>${r ? (r.n ? `<b>${r.n - r.w}/${r.n}</b> <span class="meta">${esc(r.h.what.slice(0, 16))}</span>${!r.nw ? '' : r.k.work_ok ? '<br><span class="meta">풀이 없음 문구는 뺐어요</span> ' + wk(s.id, r.h.id, false, '다시 넣기') : `<br><span class="tag no">풀이 과정 안 보임</span> <span class="meta">학부모님께 "풀이 과정 없이 ${Math.round((r.n - r.w) / r.n * 100)}% 맞혔습니다. 확인 부탁드립니다"가 같이 가요.</span> ` + wk(s.id, r.h.id, true, '이 문구 빼기')}` : `<span class="meta">${r.k.status === 'none' ? '안 함' : '했음'}</span>`) : '<span class="meta">채점 없음</span>'}</td>
       <td class="c">${subN(s.id) ? `<span class="tag yes">켬 ${subN(s.id)}</span>` : '<span class="meta">안 켬</span>'}</td>
       <td>${viewCell(X.views, s.id, rep?.sent_at)}</td>
       <td><button type="button" class="ghost" data-x="share" data-sid="${s.id}" style="min-height:36px;padding:0 10px">${subN(s.id) ? '링크' : '카톡으로 보내기'}</button></td></tr>`; }).join('');
@@ -208,6 +211,8 @@ document.addEventListener('click', async e => {
       if (!name || !d){ toast('시험 이름과 날짜를 넣어 주세요'); return; }
       b.disabled = true; let { error } = await sb.from('exams').insert({ class_id: ctx.C.id, name, day: d, range, ...(pto ? { page_to: pto } : {}) }); if (error && pto) ({ error } = await sb.from('exams').insert({ class_id: ctx.C.id, name, day: d, range })); if (error) throw error; planReset(ctx.C.id);
       ctx.D.X = await loadExtra(ctx.C.id, ctx.D.students.map(s => s.id)); ctx.render(); toast('시험을 넣었어요'); }
+    if (x === 'workok'){ b.disabled = true; const v = !!b.dataset.v, { error } = await sb.from('hw_checks').update({ work_ok: v }).eq('homework_id', +b.dataset.hid).eq('student_id', +b.dataset.sid); if (error) throw error;
+      ctx.D.hwc.find(k => k.homework_id === +b.dataset.hid && k.student_id === +b.dataset.sid).work_ok = v; ctx.render(); toast(v ? '문구를 뺐어요' : '문구를 다시 넣었어요'); }
     if (x === 'exdel'){ b.disabled = true; const { error } = await sb.from('exams').delete().eq('id', +b.dataset.id); if (error) throw error;
       ctx.D.X.exams = ctx.D.X.exams.filter(e => e.id !== +b.dataset.id); ctx.render(); toast('지웠어요'); }
   } catch (err) { console.error(err); toast('저장하지 못했어요. 다시 눌러 주세요.'); b.disabled = false; }

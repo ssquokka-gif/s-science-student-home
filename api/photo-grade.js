@@ -10,18 +10,20 @@ const JUDGE = list => `과학 문제 채점이에요. 문항마다 정답(해설
 ${list.map(x => `[${x.id}] ${x.essay ? '서술형' : '단답'} / 정답: ${x.key} / 학생: ${x.mine}`).join('\n')}
 JSON 하나로만 답해요: {"v":{"문항 id":"o" 또는 "x"}}`;
 
+const WORK = '답 표시 하나(고른 번호의 체크·동그라미, 답으로 쓴 숫자) 말고 문제를 푼 흔적이 있는지. 계산식, 밑줄, 그림이나 표에 그은 선, 지운 보기(X·빗금), ㄱ·ㄴ·ㄷ 옆 O/X, 메모가 하나라도 있으면 true, 하나도 없으면 false';
 const READ = (n, map) => `학생이 푼 과학 문제집 사진 ${n / 2}장이에요. 사진마다 조금 겹치게 둘로 나눈 조각을 '사진 1 앞 조각', '사진 1 뒤 조각'처럼 이름을 붙여 보내요. 학생이 고르거나 적은 답만 읽어 주세요. 정답을 풀거나 추측하지 마세요.
 사진에 보이는 쪽마다 아래를 적어요. 두 쪽이 펼쳐져 찍혔으면 쪽마다 따로 적어요. 책 한 쪽은 왼쪽 단과 오른쪽 단으로 되어 있으니, 사진 한 장에서 책 가운데 접힌 곳 없이 나란한 두 단은 같은 쪽이에요. 한 쪽을 둘로 나눠 적지 마세요.
 - photo: 그 쪽이 찍힌 사진 번호
 - page: 그 쪽에 인쇄된 쪽 번호(숫자). 안 보이거나 잘렸으면 ${map.length ? '아래 [정답표 쪽 목록]에서 제목과 문항 번호가 맞는 쪽을 골라 적고, 옆 쪽이나 앞뒤 사진의 번호도 참고해요. 목록이 범위(278~280)면 그 첫 숫자를 적어요. 그래도 모르면 null' : 'null'}.
 - section: 그 쪽 위아래에 인쇄된 단원 이름과 코너 제목을 모두 이어서(예: "Ⅱ. 빛과 파동 02 거울과 렌즈 중단원 기출 문제"). 같은 책에서 문항 번호가 이어지는 사진들이면 한쪽에만 보이는 제목도 합쳐서 모두 똑같이 적어요. 없으면 null.
-- items: 보이는 문항마다 {"num": 인쇄된 문항 번호 그대로(예: "01"), "seen": 그 문항에 있는 손글씨 표시를 짧게, "mine": 학생 답}
+- items: 보이는 문항마다 {"num": 인쇄된 문항 번호 그대로(예: "01"), "seen": 그 문항에 있는 손글씨 표시를 짧게, "mine": 학생 답, "work": 풀이 흔적이 있으면 true, 없으면 false}
 - mine: 객관식은 학생이 고른 보기 번호를 숫자로(①=1, ⑥=6). 서술형은 학생이 쓴 문장을 그대로 다 적어요. 여러 개 고르는 문제면 "2,4".
   ㄱ·ㄴ·ㄷ을 적었으면 "ㄱ,ㄷ"처럼. 단답은 쓴 그대로. 안 풀었거나 알아볼 수 없으면 null.
 - 사진에 보이는 문항은 하나도 빠뜨리지 마세요. 사진 왼쪽이 잘려 번호가 안 보이는 문항도 순서로 번호를 알아내서 꼭 적어요(예: 5~8번이 있는 쪽에서 오른쪽 단이 7, 8번이면 번호가 잘린 왼쪽 단은 위에서부터 5, 6번). 옆 장이 조금만 걸쳐 찍혀 보기가 잘린 문항은 적지 않아요. (1)(2)(3)으로 나뉜 문제는 번호 하나로 묶어 "(1) … (2) … (3) …"처럼 적어요.
+- work: ${WORK}
 ${MARKS}${map.length ? `
 [정답표 쪽 목록]\n${map.map(x => `${x.p}쪽 ${x.s || ''} (${x.n.join(',')}번)`).join('\n')}` : ''}
-JSON 하나로만 답해요: {"pages":[{"photo":1,"page":278,"section":"...","items":[{"num":"01","seen":"③에 체크, 문제 옆에 3","mine":"3"}]}]}`;
+JSON 하나로만 답해요: {"pages":[{"photo":1,"page":278,"section":"...","items":[{"num":"01","seen":"③에 체크, 문제 옆에 3","mine":"3","work":true}]}]}`;
 
 const SOLVE = list => `과학 문제집 사진이에요. 아래 문항을 직접 풀어서 정답만 알려 주세요. 학생이 적은 표시는 무시하고 문제만 보고 풀어요.
 문항: ${list.join(', ')}
@@ -63,12 +65,15 @@ ${how} 문항마다 순서대로 적어요.
 2) marks: 인쇄된 보기 번호 ①②③④⑤를 하나씩 확대해 보듯 살펴서, 체크(✓)·동그라미·짧은 선이 겹치거나 닿은 번호 전부와 모양. 체크는 꺾인 아래 끝이 닿은 번호예요(긴 꼬리는 오른쪽 위로 뻗어 다른 보기에 걸칠 수 있어요). 번호나 보기 글에 그은 X는 지운 보기라 "X", 번호를 가로지른 곧은 빗금(/)은 "빗금". 없으면 []
    빗금은 여러 보기에 있으면 모두 지운 보기예요. 이때 답은 빗금이 없는 보기, 또는 체크·동그라미처럼 다른 모양 표시가 있는 보기예요(흐려도 그것이 답). 빗금이 딱 한 보기에만 있고 다른 표시가 없으면 그 보기가 답이에요
 3) mine: 학생 답. hand가 숫자로 또렷하면 hand, 아니면 marks에서 체크나 동그라미가 닿은 번호(여러 보기에 그은 빗금은 빼요). 두 개 고르는 문제면 "1,3". ①~⑤가 없는 문제는 학생이 쓴 글이나 고른 ㄱ,ㄴ,ㄷ 그대로. (1)(2)처럼 나뉜 서술형은 쓴 글을 다 적어요. 자국이 전혀 없으면 null(풀어서 채우면 안 돼요)
-JSON만: {"items":[{"num":1,"hand":"4","marks":[{"n":4,"shape":"체크"},{"n":2,"shape":"X"}],"mine":"4"}]}`;
+4) work: ${WORK}
+JSON만: {"items":[{"num":1,"hand":"4","marks":[{"n":4,"shape":"체크"},{"n":2,"shape":"X"}],"mine":"4","work":true}]}`;
 const CROPS = '문항 하나씩 크게 자른 사진을 번호를 붙여 보내요. 가장자리에 옆 문항이 조금 보이면 무시해요. num에는 사진 앞에 붙인 번호("2-13")를 그대로 적어요.';
 // 모델이 엉뚱한 글을 보내면 다음 모델로 한 번 더. 1분에 15번 한도라 학생이 몰리면 기다렸다 다시 (서버 한도 300초 안에서)
 const lite = async (parts, models, tries = models.length > 1 ? 3 : 8) => { for (const [i, m] of models.entries()) try { return await gemini(parts, 0, [m], tries); } catch (e) { if (i === models.length - 1 || !String(e.code).startsWith('ai_')) throw e; } };
 const itemsOf = j => (Array.isArray(j) ? j[0]?.items || j : j?.items) || [];
 const plain = v => { const t = circ(v, 300); if (t == null || !t || t === 'null') return null; const n = t.replace(/[\s번]/g, ''); if (!/^[1-9](,[1-9])*$/.test(n)) return t; const s = [...new Set(n.split(','))].sort(); return s.length > 4 ? null : s.join(','); };   // 보기를 거의 다 골랐다고 읽으면 빗금을 잘못 본 것
+// 풀이 흔적: 한 모델이라도 봤으면 있는 것 (베꼈다고 잘못 의심하지 않게), 아무도 말이 없으면 모름
+const worked = reads => { const w = reads.filter(x => typeof x?.work === 'boolean'); return w.length ? w.some(x => x.work) : null; };
 // 읽은 모델마다 정한 답에 1표, 손글씨·체크에 0.5표씩. 첫 번째(가장 잘 읽는 모델)는 1.5배. 표가 같으면 더 많은 모델이 본 답
 const vote = reads => { const n = new Map(), add = (v, w, i) => { if (v == null) return; const k = v.replace(/\s/g, ''), o = n.get(k) || { v, w: 0, by: new Set() }; o.w += w; o.by.add(i); n.set(k, o); }, digit = v => /^[1-9](,[1-9])*$/.test(v ?? '') ? v : null;
   reads.forEach((x, i) => { if (!x) return; const w = i ? 1 : 1.5; add(plain(x.mine), w, i); add(digit(plain(x.hand)), w / 2, i); add(digit(plain([].concat(x.marks || []).filter(y => y?.n != null && !/x|빗금|지운/i.test(y.shape || '')).map(y => y.n).join(','))), w / 2, i); });
@@ -110,7 +115,18 @@ async function readLite(pages){
   const b = best?.size ? [] : await light([L35, L31]);
   if (!best?.size && ![...a, ...b].some(x => x?.size)) throw Object.assign(new Error('ai_quota'), { code: 'ai_quota' });
   return all.map(([p, i]) => { const by = [best, b[i], a[i]].filter(x => x?.size);
-    return { page: p.page, section: p.section, items: p.items.map(x => ({ num: x.num, mine: vote(by.map(m => m.get(id(i, x.num)))) })) }; });
+    return { page: p.page, section: p.section, items: p.items.map(x => { const r = by.map(m => m.get(id(i, x.num))); return { num: x.num, mine: vote(r), work: worked(r) }; }) }; });
+}
+
+// 문제집을 안 고르고 찍은 사진: 쪽 번호·제목·번호를 읽어 어느 문제집인지 찾아요 (16_auto_book_nowork.sql). 점수가 높고 2등과 차이가 나야 정해요
+const sureBook = list => { const [a, b] = list; return a && a.v >= 1.8 && (!b || a.v - b.v >= .3) ? a : null; };
+async function guessBook(token, images){
+  const w = await lite([{ text: WHICH(images.length, []) }, ...images.flatMap((d, i) => [{ text: `사진 ${i + 1}` }, img(d)])], [L31, L35]);
+  const shots = Array.isArray(w) ? w.flatMap(x => x?.photos || [x]) : w?.photos || [];
+  const seen = shots.flatMap(s => s?.pages || []).map(p => ({ page: +p?.seen || null, section: p?.title ? String(p.title).slice(0, 200) : '', nums: [].concat(p?.nums || []).map(n => String(n).slice(0, 20)) })).filter(p => p.nums.length);
+  if (!seen.length) throw Object.assign(new Error('empty'), { code: 'nothing_read' });
+  const list = await rpc('student_find_book', { p_token: token, p_pages: seen });
+  return { book: sureBook(list), list, seen };
 }
 
 module.exports = async (req, res) => {
@@ -118,11 +134,12 @@ module.exports = async (req, res) => {
   if (!process.env.GEMINI_API_KEY) return res.status(503).json({ error: 'no_ai_key' });
   let send = (code, obj) => res.status(code).json(obj);
   try {
-    const { token, book, hw, images, fix, find, pages: given } = req.body || {};
+    const { token, book, hw, images, fix, find, guess, pages: given } = req.body || {};
     const G = fix ? 'student_photo_fix' : 'student_photo_grade', J = fix ? 'student_photo_fix_judge' : 'student_photo_judge';   // fix: 틀린 문제를 고쳐 다시 찍은 사진 (한 번만)
     const okPages = Array.isArray(given) && given.length && given.length <= 4 && given.every(p => Array.isArray(p?.items) && p.items.length && p.items.length <= 40 && p.items.every(x => x?.num != null && typeof x.img === 'string'));
-    if (!token || !book || !okPages && (!Array.isArray(images) || !images.length || images.length > (find ? 4 : 8))) return res.status(400).json({ error: 'bad_request' });
+    if (!token || !book && !guess || !okPages && (!Array.isArray(images) || !images.length || images.length > (find ? 4 : 8))) return res.status(400).json({ error: 'bad_request' });
     const books = await rpc('student_books', { p_token: token }); // 로그인 확인도 같이 돼요
+    if (guess){ send = keepAlive(res); return send(200, await guessBook(token, images)); }
     if (!books.some(b => b.id === +book)) return res.status(400).json({ error: 'no_book' });
     send = keepAlive(res);
     const pics = okPages ? given.flatMap(p => p.items.flatMap(x => [{ text: `${p.page ? p.page + '쪽 ' : ''}${x.num}번` }, photo(x.img)])) : images.flatMap((d, i) => [{ text: `사진 ${(i >> 1) + 1} ${i % 2 ? '뒤' : '앞'} 조각` }, photo(d)]);   // 화면에서 사진마다 두 조각으로 보내요
@@ -138,7 +155,7 @@ module.exports = async (req, res) => {
       const found = new Map();
       for (const p of pages) if (p.page == null && p.section) found.set(p, await rpc('student_find_pages', { p_token: token, p_book: +book, p_section: String(p.section), p_nums: numsOf(p) }).catch(e => { console.error('find_pages', e.message); return {}; }));
       const all = new Map();   // 나눈 사진에서 두 번 읽힌 문항은 답이 있는 쪽 하나만
-      for (const p of pages) for (const it of p.items || []) if (it && it.num != null){ const x = { page: p.page ?? found.get(p)?.[String(it.num).slice(0, 20)] ?? null, section: p.section ?? null, num: String(it.num).slice(0, 20), mine: circ(it.mine, 300) }, k = [x.page ?? x.section, key(x.num)].join('|'); if (all.get(k)?.mine == null) all.set(k, x); }
+      for (const p of pages) for (const it of p.items || []) if (it && it.num != null){ const x = { page: p.page ?? found.get(p)?.[String(it.num).slice(0, 20)] ?? null, section: p.section ?? null, num: String(it.num).slice(0, 20), mine: circ(it.mine, 300), work: typeof it.work === 'boolean' ? it.work : null }, k = [x.page ?? x.section, key(x.num)].join('|'); if (all.get(k)?.mine == null) all.set(k, x); }
       return all;
     };
     // 가장 잘 읽는 모델로 읽어요(빈 답이면 한 번 더). 한도가 차면 화면이 사진을 잘라서(okPages) 다시 보내요. 같은 긴 글로 다른 모델에 물으면 정답을 지어내니(56~72%) 넘기지 마세요
@@ -147,6 +164,8 @@ module.exports = async (req, res) => {
     if (!items.length) return send(422, { error: 'nothing_read' });
     const args = { p_token: token, p_book: +book, p_hw: hw ? +hw : null };
     const first = await rpc(G, { ...args, p_items: items });
+    const saveWork = () => fix ? null : rpc('student_photo_work', { p_token: token, p_book: +book, p_items: items.filter(x => x.work != null).map(({ page, num, work }) => ({ page, num, work })) }).catch(e => console.error('work', e.message));   // 16_auto_book_nowork.sql
+    await saveWork();
     let results = first.results || [], judge = first.judge || [], unsolved = 0;
     const need = (first.need || []).filter(x => x.mine != null);
     if (need.length){
@@ -158,7 +177,7 @@ module.exports = async (req, res) => {
       const byKey = {}; for (const [k, v] of Object.entries(ans)) byKey[norm(k)] = circ(v);
       const solved = need.map(x => ({ ...x, ai: byKey[norm(keyOf(x))] ?? null })).filter(x => x.ai);
       unsolved = need.length - solved.length;
-      if (solved.length){ const second = await rpc(G, { ...args, p_items: solved }); results = results.concat(second.results || []); judge = judge.concat(second.judge || []); }
+      if (solved.length){ const second = await rpc(G, { ...args, p_items: solved }); results = results.concat(second.results || []); judge = judge.concat(second.judge || []); await saveWork(); }
     }
     if (judge.length){ // 글자가 다른 단답·서술형: AI가 뜻으로 비교 (실패하면 '?'로 남겨요)
       let v = {}; try { v = (await gemini([{ text: JUDGE(judge) }], 0, ['gemini-3.1-flash-lite', INGEST_MODEL])).v || {}; } catch (e) { if (!String(e.code).startsWith('ai_')) throw e; }
@@ -169,8 +188,9 @@ module.exports = async (req, res) => {
   } catch (e) {
     const m = String(e.code || e.message || e);
     if (m.includes('session_expired')) return send(401, { error: 'session_expired' });
+    if (m === 'nothing_read') return send(422, { error: m });
     if (m.startsWith('ai_')) return send(m === 'ai_quota' ? 429 : 502, { error: m });
     console.error(e); return send(500, { error: 'server' });
   }
 };
-module.exports.fitPage = fitPage; module.exports.vote = vote; module.exports.byId = byId; module.exports.plain = plain; module.exports.clash = clash;
+module.exports.fitPage = fitPage; module.exports.vote = vote; module.exports.byId = byId; module.exports.plain = plain; module.exports.clash = clash; module.exports.worked = worked; module.exports.sureBook = sureBook;
