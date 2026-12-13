@@ -48,7 +48,7 @@ body .bg-photo-container,body .bg-photo-overlay,body .bg-photo,.centered-top-con
 #qkF #s1 .head h1{margin:12px 0 0;font-size:60px;line-height:1.15;font-weight:900;letter-spacing:-.03em}
 #qkF #s1 .head p{margin:14px 0 0;font-size:18px;font-weight:500;color:#434447}
 #qkF .mv{position:absolute;will-change:transform;backface-visibility:hidden}
-#qkF .pg{width:520px;height:330px;background:#fff;box-shadow:0 30px 60px rgba(38,38,42,.18);padding:26px 30px;
+#qkF .pg{width:540px;height:330px;background:#fff;box-shadow:0 30px 60px rgba(38,38,42,.18);padding:26px 30px;
  background-image:linear-gradient(var(--ss) 1px,transparent 1px),linear-gradient(90deg,var(--ss) 1px,transparent 1px);background-size:26px 26px}
 #qkF .pg .ti{display:inline-block;background:#fff;font-size:12px;font-weight:700;letter-spacing:.2em;color:#434447;padding:2px 6px;margin:0 0 10px -6px}
 #qkF .pg .w{display:flex;align-items:center;gap:14px;height:50px;will-change:transform,opacity}
@@ -85,7 +85,6 @@ body .bg-photo-container,body .bg-photo-overlay,body .bg-photo,.centered-top-con
 #qkF #s2 .f2 b{display:block;font-size:16px;font-weight:900}
 #qkF #s2 .f2 small{font-size:12px;color:#434447;font-weight:500}
 #qkF #s2 .f3{position:absolute;right:13%;bottom:14%;width:300px;height:26px;background:var(--ni);border-radius:3px;box-shadow:0 14px 28px rgba(38,38,42,.18);background-image:repeating-linear-gradient(90deg,#fff 0 1.5px,transparent 1.5px 15px);background-size:100% 10px;background-repeat:no-repeat;will-change:transform}
-#qkF #s3 .stick{background:#fff;background-image:radial-gradient(var(--ss) 1.2px,transparent 1.2px);background-size:28px 28px}
 #qkF #s3 .row,#qkF #s3 .ttl,#qkF #s3 .ct{position:relative;z-index:2}
 #qkF #s3 .gn{position:absolute;left:calc(50% - 720px);top:50%;margin-top:-170px;font-size:300px;line-height:1;font-weight:900;color:var(--aq);opacity:.55;letter-spacing:-.04em;will-change:transform}
 #qkF #s3 .sn{position:absolute;left:calc(50% - 480px);top:calc(50% - 150px);width:170px;height:170px;background:var(--ss);border-radius:6px;box-shadow:0 20px 40px rgba(38,38,42,.14);z-index:1;will-change:transform}
@@ -95,7 +94,19 @@ body .bg-photo-container,body .bg-photo-overlay,body .bg-photo,.centered-top-con
 @media (max-width:1200px){#qkF #s3 .gn,#qkF #s3 .sk{display:none}
 #qkF #s2 .f1{right:4%}
 #qkF #s2 .f2{left:4%}
-}#qkF #s3{height:170vh}
+}#qkF #s1 .cta{display:flex;justify-content:center;gap:10px;margin-top:22px}
+#qkF #s1 .cta a{display:inline-flex;align-items:center;height:48px;padding:0 24px;border-radius:24px;font-size:16px;font-weight:900;transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+#qkF #s1 .cta a:hover{transform:translateY(-2px)}
+#qkF #s1 .cta a:active{transform:scale(.97)}
+#qkF #s1 .cta .b1{background:var(--sk);color:var(--tx)}
+#qkF #s1 .cta .b2{background:#fff;color:var(--tx)}
+#qkF .pg .w{color:inherit;text-decoration:none}
+#qkF .pg .w em{font-style:normal;background:#fff;padding:2px 6px;font-size:14px;font-weight:500;color:#434447}
+#qkF .pg .w:hover b{text-decoration:underline;text-underline-offset:4px}
+#qkF #s3 .qtab{color:var(--tx);text-decoration:none}
+#qkF #s3 .qtab:hover{border-color:var(--ni)}
+#qkF #s3 .go{position:relative;z-index:2;display:inline-flex;margin-top:22px;height:42px;align-items:center;padding:0 18px;border-radius:21px;background:var(--tx);color:#fff;font-size:14px;font-weight:900;text-decoration:none}
+#qkF #s3{height:170vh}
 #qkF #s3 .stick{display:flex;flex-direction:column;align-items:center;justify-content:center}
 #qkF #s3 .ttl{text-align:center;margin-bottom:34px;will-change:transform,opacity}
 #qkF #s3 .ttl small{font-size:13px;font-weight:700;letter-spacing:.24em;color:var(--ni)}
@@ -127,7 +138,11 @@ body .bg-photo-container,body .bg-photo-overlay,body .bg-photo,.centered-top-con
 #qkF .sub div{padding:44px 60px;font-size:26px;font-weight:900}
 #qkF .sub div:last-child{background:var(--aq);font-size:17px}
 #qkF footer{background:var(--tx);color:#fff;padding:26px 60px;font-size:13px;letter-spacing:.04em;display:flex;justify-content:space-between}
-@media (max-width:700px){#qkF #s2 .rg,#qkF #s2 .f2,#qkF #s2 .f3{display:none}
+@media (max-width:700px){#qkF #s1 .cta{margin-top:14px}
+#qkF #s1 .cta a{height:42px;padding:0 16px;font-size:14px}
+#qkF .pg .w em{display:none}
+#qkF #s3 .go{margin-top:12px;height:36px;font-size:13px}
+#qkF #s2 .rg,#qkF #s2 .f2,#qkF #s2 .f3{display:none}
 #qkF #s2 .f1{width:92px;height:92px;padding:10px;right:14px;top:4%}
 #qkF #s2 .f1 b{font-size:10px}
 #qkF #s2 .f1 svg{width:28px;height:28px}
@@ -185,18 +200,14 @@ body .bg-photo-container,body .bg-photo-overlay,body .bg-photo,.centered-top-con
 <div class="rail"></div>
 <section id="s1" class="pin"><div class="stick"><div class="stage">
  <div class="big">EDUCATION</div>
- <div class="head"><small>SCIENCE · CLASSROOM NOTES</small><h1>과학 강사 쿼카T의 수업 노트</h1><p>교실에서 쓰는 도구와 요령, 공부법과 입시 소식을 적습니다.</p></div>
- <div class="mv nt a" data-k="na"><svg viewBox="0 0 24 24" fill="none" stroke="#26262A" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg><b>과학 수업</b></div>
- <div class="mv ru" data-k="ru"></div>
- <div class="mv pg" data-k="pg"><span class="ti">INDEX · 다섯 칸</span><div class="w"><i>MON</i><b>쿼카쌤 일상</b></div><div class="w"><i>TUE</i><b>추천 학용품</b></div><div class="w"><i>WED</i><b>학원 강사 꿀팁</b></div><div class="w"><i>THU</i><b>교육 꿀팁</b></div><div class="w"><i>FRI</i><b>입시 정보</b></div></div>
- <div class="mv pen" data-k="pen"></div>
+ <div class="head"><small>SCIENCE · CLASSROOM NOTES</small><h1>과학 강사 쿼카T의 수업 노트</h1><p>학용품 추천, 공부법, 입시 소식. 과학 강사 쿼카T가 직접 써서 올립니다.</p><div class="cta"><a class="b1" href="/search/label/추천 학용품">추천 학용품 보기 →</a><a class="b2" href="#qk-posts">최근 글 보기</a></div></div>
+ <div class="mv pg" data-k="pg"><span class="ti">INDEX · 다섯 칸</span><a class="w" href="/search/label/쿼카쌤 일상"><i>MON</i><b>쿼카쌤 일상</b><em>교실 밖 하루 이야기</em></a><a class="w" href="/search/label/추천 학용품"><i>TUE</i><b>추천 학용품</b><em>직접 쓰는 도구 추천</em></a><a class="w" href="/search/label/학원 강사 꿀팁"><i>WED</i><b>학원 강사 꿀팁</b><em>수업 준비·판서 요령</em></a><a class="w" href="/search/label/교육 꿀팁"><i>THU</i><b>교육 꿀팁</b><em>공부 순서·오답 정리</em></a><a class="w" href="/search/label/입시 정보"><i>FRI</i><b>입시 정보</b><em>바뀌는 입시 소식</em></a></div>
  <div class="mv nb" data-k="nb"><b>QUOKKA<br>T·NOTES</b><small>SCIENCE · CLASSROOM</small><img src="https://raw.githubusercontent.com/ssquokka-gif/s-science-student-home/claude/project-thread-t55w41/blog-assets/profile-quokka-full.jpg" alt="쿼카T 프로필"></div>
- <div class="mv nt b" data-k="nbb"><svg viewBox="0 0 24 24" fill="none" stroke="#26262A" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><path d="M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9-4.52-4.52-9.87-6.54-11.9-4.5-2.04 2.03-.02 7.36 4.5 11.9 4.52 4.52 9.87 6.54 11.9 4.5Z"/><path d="M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5Z"/></svg><b>수업 노트</b></div>
  <div class="hint">SCROLL ↓</div></div></div></section>
-<section id="s2" class="pin"><div class="stick"><div class="rg"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="mg"></span><div class="f1"><b>MEMO</b><svg viewBox="0 0 24 24" fill="none" stroke="#26262A" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 21h8"/><path d="m15 5 4 4"/><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></svg></div><div class="f2"><img src="https://raw.githubusercontent.com/ssquokka-gif/s-science-student-home/claude/project-thread-t55w41/blog-assets/profile-quokka-full.jpg" alt=""><div><b>쿼카T</b><small>과학 강사의 기록</small></div></div><div class="f3"></div><div class="lines">
+<section id="s2" class="pin"><div class="stick"><div class="f1"><b>MEMO</b><svg viewBox="0 0 24 24" fill="none" stroke="#26262A" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 21h8"/><path d="m15 5 4 4"/><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></svg></div><div class="lines">
  <span class="ln">교실에서 매일 쓰는 도구,<u></u></span><span class="ln">수업하며 알게 된 작은 요령,<u></u></span><span class="ln">공부법과 입시 소식.<u></u></span><span class="gap"></span>
  <span class="ln">과학 강사 쿼카T가<u></u></span><span class="ln">직접 겪은 것만<u></u></span><span class="ln">이 노트에 적습니다.<u></u></span></div></div></section>
-<section id="s3" class="pin"><div class="stick"><div class="gn">01</div><div class="sn"></div><div class="sk"><svg viewBox="0 0 24 24" fill="none" stroke="#26262A" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><path d="M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9-4.52-4.52-9.87-6.54-11.9-4.5-2.04 2.03-.02 7.36 4.5 11.9 4.52 4.52 9.87 6.54 11.9 4.5Z"/><path d="M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5Z"/></svg></div><div class="sp"></div><div class="ttl"><small>INDEX</small><h2>어떤 글을 찾으세요?</h2></div><div class="row"><div class="qbook"><div class="qleaf"></div></div><div class="qtabs"></div></div><div class="ct"><span class="cn">01 / 05</span><span class="tr"><i></i></span></div></div></section>
+<section id="s3" class="pin"><div class="stick"><div class="gn">01</div><div class="ttl"><small>INDEX</small><h2>어떤 글을 찾으세요?</h2></div><div class="row"><div class="qbook"><div class="qleaf"></div></div><div class="qtabs"></div></div><div class="ct"><span class="cn">01 / 05</span><span class="tr"><i></i></span></div></div></section>
 <section id="s4" class="qk-head"><div class="t">RECENT NOTES</div><h2 id="qk-posts">최근 글</h2></section>
 </div>
 <script>
@@ -212,7 +223,7 @@ cap:'<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6
 function svg(k,s){return '<svg viewBox="0 0 24 24" '+(s?'width="'+s+'" height="'+s+'" ':'')+'fill="none" stroke="#26262A" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">'+I[k]+'</svg>'}
 var C=[['MON','쿼카쌤 일상','과학 강사로 사는 하루, 교실 밖 이야기를 적습니다.','coffee'],['TUE','추천 학용품','교실에서 직접 쓰는 도구만 고릅니다. 제휴 링크는 글마다 밝힙니다.','pencil'],['WED','학원 강사 꿀팁','수업 준비, 판서, 질문 받는 요령을 정리합니다.','bulb'],['THU','교육 꿀팁','공부 순서와 습관, 오답 정리법을 다룹니다.','book'],['FRI','입시 정보','바뀌는 입시 소식을 알기 쉽게 정리합니다.','cap']];
 var qtabs=document.querySelector('#s3 .qtabs'),qleaf=document.querySelector('#s3 .qleaf');
-C.forEach(function(c){qtabs.insertAdjacentHTML('beforeend','<div class="qtab">'+c[1]+'</div>')});
+C.forEach(function(c){qtabs.insertAdjacentHTML('beforeend','<a class="qtab" href="/search/label/'+c[1]+'">'+c[1]+'</a>')});
 var P=[['교육 꿀팁','시험 2주 전 오답 노트 정리하는 순서','book'],['추천 학용품','수업 준비에 쓰는 형광펜, 이렇게 고릅니다','pencil'],['학원 강사 꿀팁','칠판 판서가 깔끔해지는 작은 습관','bulb']];
 var rail=document.querySelector('.rail');for(var i=0;i<4;i++)rail.insertAdjacentHTML('beforeend','<i></i>');
 var RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -221,20 +232,20 @@ function $(q){return document.querySelector(q)}function $$(q){return document.qu
 function T(e,x,y,r,s){e.style.transform='translate3d('+x.toFixed(2)+'px,'+y.toFixed(2)+'px,0) rotate('+(r||0).toFixed(3)+'deg) scale('+(s==null?1:s).toFixed(4)+')'}
 var stage=$('#s1 .stage'),big=$('#s1 .big'),head=$('#s1 .head'),hint=$('#s1 .hint'),M={};$$('#s1 .mv').forEach(function(e){M[e.getAttribute('data-k')]=e});
 var pws=$$('.pg .w'),nimg=$('.nb img'),lns=$$('#s2 .ln'),tb=$$('#s3 .qtab'),bk=$('#s3 .qbook'),ttl=$('#s3 .ttl'),cn=$('#s3 .cn'),tri=$('#s3 .tr i'),ks=$$('#s4 .k');
-var f1=$('#s2 .f1'),f2=$('#s2 .f2'),f3=$('#s2 .f3'),mg=$('#s2 .mg'),gn=$('#s3 .gn'),sn=$('#s3 .sn'),spn=$('#s3 .sp'),skb=$('#s3 .sk');
+var f1=$('#s2 .f1'),gn=$('#s3 .gn');
 var SEC={},mob=false,last=-1,sy=scrollY,ty=scrollY,running=false;
 function fit(){var pr=R.parentNode.getBoundingClientRect(),cw=document.documentElement.clientWidth;R.style.width=cw+'px';R.style.marginLeft=(-(pr.left+scrollX))+'px'}
 
 function lay(){
  if(typeof fit==='function')fit();
  mob=innerWidth<=700;var S=stage.parentNode,W=S.clientWidth,H=S.clientHeight,P={};
- if(mob){var cx=W/2;P.pg=[cx-150-8,H*0.25];P.nb=[W-150-12,H*0.25+232-30];P.pen=[-999,0];P.na=[18,H*0.25+250];P.nbb=[-999,0];P.ru=[-999,0]}
- else{var cx=W/2,cy=H*0.63;P.pg=[cx-430,cy-165];P.nb=[cx+150,cy-155];P.pen=[cx+108,cy-120];P.na=[cx-430-210,cy-10];P.nbb=[cx+150+240+60,cy-200];P.ru=[cx-360,cy+180];
-  if(W<1180){P.na=[cx-430-130,cy+110];P.nbb=[cx+150+150,cy-230]}}
+ if(mob){var cx=W/2;P.pg=[cx-150-8,H*0.37];P.nb=[W-150-12,H*0.37+232-40];P.ru=[-999,0]}
+ else{var cx=W/2,cy=H*0.63;P.pg=[cx-430,cy-165];P.nb=[cx+150,cy-155];
+  if(W<1180){P.nbb=[cx+150+150,cy-230]}}
  for(var k in M){M[k].style.left=P[k][0]+'px';M[k].style.top=P[k][1]+'px'}
  ['s1','s2','s3','s4'].forEach(function(id){var e=document.getElementById(id),st=e.querySelector('.stick'),r=e.getBoundingClientRect();
   SEC[id]={top:r.top+scrollY,h:e.offsetHeight,st:st?parseFloat(getComputedStyle(st).top)||0:0,sh:st?st.offsetHeight:0}});
- var lb=$('#s2 .lines');mg.style.left=(lb.offsetLeft-(mob?12:130))+'px';var lh=parseFloat(getComputedStyle(lb).lineHeight);$('#s2 .stick').style.backgroundPositionY=((lb.offsetTop%lh)+lh)%lh+'px';
+ var lb=$('#s2 .lines');var lh=parseFloat(getComputedStyle(lb).lineHeight);$('#s2 .stick').style.backgroundPositionY=((lb.offsetTop%lh)+lh)%lh+'px';
  last=-1;render(sy)}
 function prog(id,y){var s=SEC[id];return cl((y-(s.top-s.st))/(s.h-s.sh))}
 function render(y){
@@ -245,23 +256,23 @@ function render(y){
  var D=mob?.5:1;
  T(M.pg,-140*D*(1-e),180*D*(1-e),-9*(1-e),.86+.14*e);
  T(M.nb,300*D*(1-e)-10*e,140*D*(1-e),26-29*e,.9+.1*e);
- T(M.pen,60*D*(1-e),220*D*(1-e),70-66*e);
- T(M.na,-260*D*(1-e),60*(1-e),-24+16*e);
- T(M.nbb,240*D*(1-e),-120*(1-e),30-22*e);
- T(M.ru,-200*(1-e),160*(1-e),12-15*e);
+ 
+ 
+ 
+ 
  pws.forEach(function(w,i){var a=RM?1:eo(cl(p*1.7-i*.12));w.style.opacity=(.1+.9*a).toFixed(3);T(w,-60*(1-a),0)});
  nimg.style.transform='rotate('+(-220*(1-e)).toFixed(2)+'deg) scale('+(.7+.3*e).toFixed(3)+')';
  hint.style.opacity=(1-p*3).toFixed(2);
  var q=RM?1:prog('s2',y);lns.forEach(function(s,i){var a=RM?1:eo(cl((q*1.08-.02-i/lns.length)*lns.length));s.style.opacity=(.25+.75*a).toFixed(3);
   if(mob)T(s,0,26*(1-a));else T(s,-80*(1-a),0);s.querySelector('u').style.transform='scaleX('+a.toFixed(4)+')'});
- var e2=RM?1:eo(cl((y+vh-SEC.s2.top)/(vh*.9)));T(f1,60*(1-e2),140-300*q,8-12*q);T(f2,-60*(1-e2),-40+80*q,-5+8*q);T(f3,0,80-180*q,-8+10*q);
+ var e2=RM?1:eo(cl((y+vh-SEC.s2.top)/(vh*.9)));T(f1,60*(1-e2),140-300*q,8-12*q);
  var r=prog('s3',y),k=Math.min(C.length-1,Math.floor(r*C.length)),sp=RM?1:cl(r*C.length-k);
- if(k!==last){last=k;tb.forEach(function(e,i){e.classList.toggle('on',i===k)});var c=C[k];qleaf.innerHTML='<small>'+c[0]+'. INDEX 0'+(k+1)+'</small><h2>'+c[1]+'</h2><p>'+c[2]+'</p>'+svg(c[3]);cn.textContent='0'+(k+1)+' / 0'+C.length;
+ if(k!==last){last=k;tb.forEach(function(e,i){e.classList.toggle('on',i===k)});var c=C[k];qleaf.innerHTML='<small>'+c[0]+'. INDEX 0'+(k+1)+'</small><h2>'+c[1]+'</h2><p>'+c[2]+'</p><a class="go" href="/search/label/'+c[1]+'">'+c[1]+' 글 보기 →</a>'+svg(c[3]);cn.textContent='0'+(k+1)+' / 0'+C.length;
   var pp=qleaf.querySelector('p');var lh3=parseFloat(getComputedStyle(pp).lineHeight);qleaf.style.backgroundPositionY=(((pp.offsetTop%lh3)+lh3)%lh3)+'px'}
  var s3=SEC.s3,e3=RM?1:eo(cl((y+vh-s3.top)/(vh*.9)));
  T(bk,0,160*(1-e3),-6*(1-e3)+(sp-.5)*1.4,.86+.14*e3);ttl.style.opacity=e3.toFixed(3);T(ttl,0,50*(1-e3));
  tb.forEach(function(t,i){var a=RM?1:eo(cl(e3*1.7-i*.13));t.style.opacity=a.toFixed(3);T(t,mob?0:260*(1-a),mob?30*(1-a):0)});
- if(gn.textContent!=='0'+(k+1))gn.textContent='0'+(k+1);T(gn,-80*(1-e3),80*(.5-sp));T(sn,-120*(1-e3),40*(1-e3)-30*sp,-14+8*e3);T(spn,140*(1-e3),120*(1-e3),40-30*e3+10*sp);T(skb,120*(1-e3),-60*(1-e3)+40*(sp-.5),-40+40*e3+90*sp);
+ if(gn.textContent!=='0'+(k+1))gn.textContent='0'+(k+1);T(gn,-80*(1-e3),80*(.5-sp));
  tri.style.transform='scaleX('+cl(r).toFixed(4)+')';
  var ca=RM?1:eo(cl(sp*4)),ch=qleaf.children;for(var j=0;j<ch.length;j++){var cj=ch[j];if(cj.tagName.toLowerCase()==='svg'){cj.style.opacity=ca.toFixed(3);cj.style.transform='rotate('+(-30+60*sp).toFixed(2)+'deg) scale('+(.7+.3*ca+.12*Math.sin(Math.PI*sp)).toFixed(3)+')'}else{var d=eo(cl(ca*1.3-j*.12));cj.style.opacity=d.toFixed(3);T(cj,0,36*(1-d))}}
  if(ks.length&&SEC.s4){var t4=SEC.s4.top-y;ks.forEach(function(e,i){var a=RM?1:cl((vh-t4-150-(mob?i*260:i*90))/260);e.style.opacity=a;e.style.transform='translateY('+(46*(1-a))+'px)'})}
