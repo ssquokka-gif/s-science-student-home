@@ -33,7 +33,8 @@ async function load(){
   if (DEMO || K === 'demo') return { ...SAMPLE, sample: true };
   if (!/^[0-9a-f-]{36}$/i.test(K)) throw new Error('no_key');
   const [a, b, c] = await Promise.all([sb.rpc('parent_report', { p_key: K }), sb.rpc('parent_extra', { p_key: K }), sb.rpc('parent_notices', { p_key: K })]);
-  if (a.error) throw a.error; a.data.extra = b.error ? null : b.data; a.data.notices = c.error ? [] : c.data || []; return a.data;
+  if (a.error) throw a.error; sb.rpc('parent_seen', { p_key: K }).then(() => {}, () => {});   // 선생님 화면에 '리포트 봄' (16_plan_alerts.sql)
+  a.data.extra = b.error ? null : b.data; a.data.notices = c.error ? [] : c.data || []; return a.data;
 }
 
 let R;
