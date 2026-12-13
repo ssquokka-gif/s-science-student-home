@@ -52,7 +52,7 @@ async function start(){
   examEve().catch(() => {});
 }
 async function loadClasses(){
-  for (const cols of ['id,name,schedule,next_schedule,next_from,active', 'id,name,schedule,next_schedule,next_from', 'id,name']){   // SQL 실행 전이어도 열리게
+  for (const cols of ['id,name,schedule,next_schedule,next_from,active,join_key', 'id,name,schedule,next_schedule,next_from,active', 'id,name,schedule,next_schedule,next_from', 'id,name']){   // SQL 실행 전이어도 열리게
     const { data, error } = await sb.from('classes').select(cols).order('sort'); if (!error){ classes = data || []; return; } }
   classes = [];
 }
@@ -83,6 +83,8 @@ async function load(){
       if (!r.error){ books = r.data.map(b => ({ ...b, n: b.answer_bank?.[0]?.count || 0 })); if (ids.length) pgr = (await sb.from('photo_grades').select('*').in('student_id', ids).order('at', { ascending: false }).limit(2000)).data || []; } }
     const changes = (await sb.from('day_changes').select('*').eq('class_id', cid).gte('day', todayKST()).order('day')).data || [];
     const X = await loadExtra(cid, ids).catch(() => ({ ready: false }));
+    const pins = await sb.from('students').select('id,pin_hash').eq('class_id', cid);   // 18번 SQL 전이면 그냥 건너뛰어요
+    if (!pins.error) students.forEach(s => { const p = pins.data.find(x => x.id === s.id); s.pin = !!p?.pin_hash; });
     D = { X, hw, hwc, books, pgr, changes, students: students.filter(s => s.active), all: students, videos, questions, tests, materials, att, subs, scores };
     render();
   } catch(e){ toast('불러오지 못했어요. 새로고침해 주세요.'); console.error(e); }
@@ -97,6 +99,7 @@ function render(){
   $('menu').innerHTML = tabHTML(t, tab);
   bindPlan(C, D, render); if (tab === 'st') bindFamily(classes, render, load);
   $('main').innerHTML = (tab === 'at' || tab === 'rp' ? dayEnd(C, D) : '') + (tab === 'at' ? codePanel() + watchPanel() + dayPanel() : '') + (tab === 'rp' ? noticePanel(C, classes, render) : '') + V[tab]();
+  if (tab === 'st') drawQR();
 }
 $('menu').addEventListener('click', e => { const b = e.target.closest('.tab'); if (!b) return; tab = b.dataset.k; render(); });
 const empty = m => `<div class="empty">${m}</div>`;
@@ -110,6 +113,26 @@ const todayStart = () => { const t = todayKST(), ch = D.changes.find(x => x.day 
 
 
 // ---------- 개설 강좌(반) ----------
+// 18 반 링크 + QR: 학생은 이 링크로 처음 한 번 이름 고르고 자기 숫자 4개를 정해요
+const joinUrl = () => `${location.origin}/?j=${C.join_key}`;
+function linkPanel(){
+  if (!C.join_key) return `<div class="panel"><h3>반 링크·QR</h3><p class="meta">supabase/18_class_link_pin.sql 을 한 번 실행하면 생겨요.</p></div>`;
+  return `<div class="panel"><h3>${esc(C.name)} 반 링크·QR</h3><p class="meta">단톡방에 링크를 보내거나 QR을 붙여 두세요. 학생은 처음 한 번 내 이름을 고르고 나만 아는 숫자 4개를 정해요. 그다음부턴 열면 바로 자기 화면이에요. 숫자를 잊으면 아래 명단에서 '숫자 지우기'.</p>
+    <div class="qrbox" id="qrb" aria-label="반 링크 QR"></div><input readonly value="${esc(joinUrl())}" aria-label="반 링크" onclick="this.select()">
+    <div class="row"><button class="pri" type="button" data-act="jcopy">링크 복사</button><button class="ghost" type="button" data-act="jprint">QR 인쇄</button><button class="ghost" type="button" data-act="jnew">링크 바꾸기</button></div></div>`;
+}
+let qrLib;
+function qrSvg(text, cell){ const qr = window.qrcode(0, 'M'); qr.addData(text); qr.make(); return qr.createSvgTag({ cellSize: cell, margin: 2, scalable: true }); }
+async function drawQR(){
+  const box = $('qrb'); if (!box || !C.join_key) return;
+  qrLib ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'vendor/qrcode.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
+  try { await qrLib; box.innerHTML = qrSvg(joinUrl(), 6); } catch { box.textContent = 'QR을 그리지 못했어요. 링크를 복사해 써 주세요.'; }
+}
+function printQR(){
+  const w = window.open('', '_blank'); if (!w){ toast('새 창이 막혀 있어요. 팝업을 허용해 주세요'); return; }
+  w.document.write(`<!doctype html><meta charset="utf-8"><title>${esc(C.name)} QR</title><style>body{font-family:sans-serif;text-align:center;padding:40px}h1{font-size:44px;margin:0 0 8px}p{font-size:22px;margin:0 0 24px}svg{width:70vmin;height:70vmin}</style><h1>${esc(C.name)}</h1><p>휴대폰 카메라로 찍어요</p>${qrSvg(joinUrl(), 10)}<script>onload=()=>print()<\/script>`);
+  w.document.close();
+}
 function classPanel(){
   if (!classes.length || classes[0].active === undefined) return `<div class="panel"><h3>개설 강좌</h3><p class="meta">반을 추가하거나 닫으려면 supabase/03_homework.sql 을 한 번 실행해 주세요.</p></div>`;
   return `<form class="panel" id="cf"><h3>개설 강좌 (반)</h3><p class="meta">강좌가 바뀌면 여기서 바로 고치세요. 닫은 반은 학생 첫 화면에서 사라지고 기록은 남아요.</p>
@@ -348,7 +371,7 @@ const V = {
       <div><button class="pri" type="submit">올리기</button></div></form></div>
     <h2 style="margin-top:32px">올린 영상</h2>${D.videos.length ? `<div class="list">${D.videos.map(v => `<div class="item"><div class="row" style="justify-content:space-between"><b>${esc(v.title)}</b><span class="tag">${v.kind === 'lesson' ? '수업' : '과제'}</span></div><p class="meta">${kdate(v.created_at)}${ytId(v.youtube) ? '' : ' · 링크를 확인하세요'}</p><div class="row"><button class="ghost" type="button" data-act="delv" data-id="${v.id}">지우기</button></div></div>`).join('')}</div>` : empty('아직 올린 영상이 없어요.')}`,
   st: () => `<div class="split"><form class="panel" id="nf"><h3>학생 넣기</h3><p class="meta">이름을 한 줄에 한 명씩 붙여 넣으세요. 이미 있는 이름은 건너뛰어요.</p><label for="nl">${esc(C.name)} 학생 이름</label><textarea id="nl" rows="7"></textarea><div><button class="pri" type="submit">명단에 넣기</button></div></form>
-    <div style="display:grid;gap:16px">${classPanel()}<form class="panel" id="pf"><h3>${esc(C.name)} 비밀번호 바꾸기</h3><label for="np">새 비밀번호</label><input id="np" inputmode="numeric" autocomplete="off"><div><button class="pri" type="submit">바꾸기</button></div></form>
+    <div style="display:grid;gap:16px">${linkPanel()}${classPanel()}<form class="panel" id="pf"><h3>${esc(C.name)} 비밀번호 바꾸기</h3><label for="np">새 비밀번호</label><input id="np" inputmode="numeric" autocomplete="off"><div><button class="pri" type="submit">바꾸기</button></div></form>
 </div></div>
     <h2 style="margin-top:32px">수업 시간표</h2><div class="sched3"><form class="panel" id="tf"><h3>${esc(C.name)} 요일별 수업 시간</h3><p class="meta">수업하는 요일에 체크하고 시작 시간을 넣으세요. 시간표가 바뀌면 여기서 고치면 되고, 지난 출석 기록은 그대로 남아요.</p>${weekForm('c', C.schedule, C.name)}<div><button class="pri" type="submit">시간표 저장</button></div></form>
     <form class="panel" id="yf"><h3>다음 시간표 미리 넣기</h3><p class="meta">방학이나 새 학기처럼 시간표가 통째로 바뀔 때 써요. 시작 날짜가 되면 저절로 바뀌어요.${C.next_from ? ` 지금 ${kdate(C.next_from)}부터 바뀔 시간표가 들어 있어요: ${esc(sched(C.next_schedule))}` : ''}</p>
@@ -357,7 +380,7 @@ const V = {
     <form class="panel" id="xf"><h3>그날만 바꾸기</h3><p class="meta">보강, 시간 변경, 휴강처럼 하루만 다를 때 써요.</p><label for="xd">날짜</label><input id="xd" type="date" value="${todayKST()}" min="${todayKST()}">
       <label for="xt">시작 시간 (휴강이면 비워 두기)</label><input id="xt" type="time"><div><button class="pri" type="submit">그날만 바꾸기</button></div>
       ${D.changes.length ? `<div class="list" style="margin-top:12px">${D.changes.map(x => `<div class="row" style="justify-content:space-between"><span>${kdate(x.day)} · ${x.start ? String(x.start).slice(0,5) + ' 시작' : '휴강'}</span><button class="ghost" type="button" data-act="delx" data-day="${x.day}">취소</button></div>`).join('')}</div>` : ''}</form></div>
-    <h2 style="margin-top:32px">명단 (${D.students.length}명)</h2>${D.all.length ? `<div class="list">${D.all.map(s => `<div class="item"><div class="row" style="justify-content:space-between"><b>${s.school ? `<small class="meta" style="display:block;font-weight:400">${esc(s.school)}</small>` : ''}${esc(s.name)}</b><span class="row" style="gap:6px">${'school' in s ? `<input id="sc${s.id}" value="${esc(s.school || '')}" placeholder="학교 (예: OO중)" style="width:9em;min-height:40px"><button class="ghost" type="button" data-act="school" data-id="${s.id}">저장</button>` : ''}<button class="ghost" type="button" data-act="toggle" data-id="${s.id}">${s.active ? '그만둠으로 바꾸기' : '다시 다님'}</button></span></div>
+    <h2 style="margin-top:32px">명단 (${D.students.length}명)</h2>${D.all.length ? `<div class="list">${D.all.map(s => `<div class="item"><div class="row" style="justify-content:space-between"><b>${s.school ? `<small class="meta" style="display:block;font-weight:400">${esc(s.school)}</small>` : ''}${esc(s.name)}</b><span class="row" style="gap:6px">${'school' in s ? `<input id="sc${s.id}" value="${esc(s.school || '')}" placeholder="학교 (예: OO중)" style="width:9em;min-height:40px"><button class="ghost" type="button" data-act="school" data-id="${s.id}">저장</button>` : ''}${'pin' in s ? (s.pin ? `<button class="ghost" type="button" data-act="pinreset" data-id="${s.id}" title="학생이 숫자 4개를 잊었을 때">숫자 지우기</button>` : '<span class="tag">숫자 아직</span>') : ''}<button class="ghost" type="button" data-act="toggle" data-id="${s.id}">${s.active ? '그만둠으로 바꾸기' : '다시 다님'}</button></span></div>
       <details><summary class="meta">${s.schedule ? '따로: ' + esc(sched(s.schedule)) : '반 시간표대로'} · 바꾸기</summary>${weekForm('s' + s.id, s.schedule || C.schedule, s.name)}<div class="row"><button class="pri" type="button" data-act="ssave" data-id="${s.id}">이 학생만 저장</button>${s.schedule ? `<button class="ghost" type="button" data-act="sreset" data-id="${s.id}">반 시간표 따르기</button>` : ''}</div></details>${famRow(s)}</div>`).join('')}</div>` : empty('아직 학생이 없어요.')}`
 };
 
@@ -404,6 +427,10 @@ document.addEventListener('click', async e => {
     if (a === 'delnext'){ await q(sb.from('classes').update({ next_schedule: null, next_from: null }).eq('id', C.id)); C.next_schedule = C.next_from = null; toast('지웠어요'); }
     if (a === 'delx'){ await q(sb.from('day_changes').delete().eq('class_id', C.id).eq('day', b.dataset.day)); toast('취소했어요'); }
     if (a === 'school'){ await q(sb.from('students').update({ school: $('sc' + id).value.trim() || null }).eq('id', id)); toast('학교를 저장했어요'); }
+    if (a === 'pinreset'){ const s = D.all.find(x => x.id === id); if (!confirm(`${s.name} 학생의 숫자 4개를 지울까요? 다음에 들어올 때 새로 정해요.`)) return; await q(sb.from('students').update({ pin_hash: null }).eq('id', id)); await q(sb.from('sessions').delete().eq('student_id', id)).catch(() => {}); toast(`${s.name} 숫자를 지웠어요. 반 링크로 다시 들어오면 새로 정해요`); }
+    if (a === 'jcopy'){ const u = joinUrl(); try { await navigator.clipboard.writeText(u); toast('반 링크를 복사했어요. 단톡방에 붙여 넣으세요'); } catch { prompt('이 링크를 복사해 주세요', u); } return; }
+    if (a === 'jprint'){ printQR(); return; }
+    if (a === 'jnew'){ if (!confirm('반 링크를 새로 바꿀까요? 예전 링크와 QR은 더 못 써요. 이미 들어온 학생은 그대로예요.')) return; await q(sb.from('classes').update({ join_key: crypto.randomUUID() }).eq('id', C.id)); await loadClasses(); C = classes.find(x => x.id === C.id); toast('새 링크를 만들었어요. 다시 보내 주세요'); }
     if (a === 'toggle'){ const s = D.all.find(x => x.id === id); await q(sb.from('students').update({ active: !s.active }).eq('id', id)); toast('바꿨어요'); }
     await load();
   } catch(err){ toast('저장하지 못했어요. 다시 눌러 주세요.'); console.error(err); }

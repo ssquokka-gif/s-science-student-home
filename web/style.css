@@ -249,3 +249,11 @@ button,.blocks label{transition-timing-function:var(--ease-out)}
 .dayend li.bad>div>b::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);margin-right:8px;vertical-align:middle}
 .dayend li button{flex:none;min-height:40px;white-space:nowrap}
 @media(max-width:600px){.dayend li{flex-direction:column;align-items:stretch}}
+
+/* 18 반 링크 + 내 숫자 4개 */
+.gcls{font-size:24px;font-weight:800;line-height:1.2;margin:4px 0 14px}.gcls:empty{display:none}
+.pin{display:grid;gap:8px;max-width:520px;margin-top:20px}
+.pin-who{font-size:28px;font-weight:800;margin:0}
+.pin label{font-weight:700}
+.pin-in{width:7.2em;min-height:64px;font-size:32px;letter-spacing:.5em;text-align:center;padding-left:.5em;border:2px solid var(--ink);border-radius:12px}
+.pin .ghost{justify-self:start}
