@@ -1,0 +1,15 @@
+/* 시안 F · 배색: 흰색 #FFFFFF + 오션 리플렉션(Aqua Splash #85CED1 / Sun Kiss #EBD1BB / Niagara #5487A4 / Surf Spray #B4C8C2) · 글씨 Black Beauty #26262A, 보조 Asphalt #434447 */
+body{background:#FFFFFF!important;color:#26262A!important}
+body .bg-photo-container,body .bg-photo-overlay,body .bg-photo,.centered-top-container,.centered-top-placeholder,header.centered-top-container{display:none!important}
+.page,.page_body,.centered-bottom{background:transparent!important}
+.sidebar-container,.sidebar-back,.hamburger-menu{display:none!important}
+.page_body,.page_body .centered{margin-left:auto!important;padding-left:0!important;padding-top:0!important}
+.page_body .centered{max-width:960px!important}
+.main-heading,.Blog .blog-pager .home-link{display:none!important}
+.post-outer-container{box-shadow:none!important;border:1px solid #B4C8C2!important;border-radius:6px!important;background:#FFFFFF!important;margin-bottom:22px!important}
+.post-title,.post-title a{color:#26262A!important;font-family:"Noto Sans KR",sans-serif!important;font-weight:900!important}
+.post-header,.byline,.post-footer,.post-labels,.jump-link a{color:#434447!important}
+.byline a,.post-labels a,.jump-link a{color:#5487A4!important}
+.snippet-thumbnail,.post-thumb{border-radius:4px}
+.footer,.footer a,.blog-pager a{color:#5487A4!important}
+.post-body{color:#26262A!important;font-family:"Noto Sans KR",sans-serif!important;line-height:1.8!important}
