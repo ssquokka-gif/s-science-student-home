@@ -22,4 +22,6 @@ a.equal(worked([{ other: ['ㄱ 옆 O'] }, { other: [] }]), true); a.equal(worked
 a.equal(sureBook([{ id: 1, v: 3 }, { id: 2, v: 2 }]).id, 1); a.equal(sureBook([{ id: 1, v: 2.1 }, { id: 2, v: 2 }]), null); a.equal(sureBook([{ id: 1, v: 1 }]), null); a.equal(sureBook([]), null);
 // 단마다 나눠 적은 한 쪽은 합치고, 펼친 두 쪽은 그대로
 a.deepEqual(onePage([{ seen: 14, nums: [1, 2] }, { seen: null, nums: [4] }]).map(p => [p.seen, p.nums]), [[14, ['1', '2', '4']]]); a.equal(onePage([{ seen: 14, nums: [1] }, { seen: 15, nums: [8] }]).length, 2); a.equal(onePage([{ nums: [1] }, { nums: [8] }]).length, 2);
+const { jsonIn } = require('../api/_gemini.js');
+a.deepEqual(jsonIn('읽었어요.\n```json\n{"pages":[1]}\n```'), { pages: [1] }); a.deepEqual(jsonIn('[{"a":1}]'), [{ a: 1 }]); a.throws(() => jsonIn('못 읽었어요'));
 console.log('ok');
