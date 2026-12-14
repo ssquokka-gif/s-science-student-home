@@ -432,3 +432,17 @@ body.pg-open{overflow:hidden}
 /* 폭 좁은 휴대폰: '최근 한 달' 세 칸 이름이 한 글자씩 세로로 꺾이지 않게 칸 안쪽 여백을 줄임 */
 @media (max-width:340px){ .glance>div{padding-right:4px} .glance>div+div{padding-left:8px} .glance small{letter-spacing:-.02em} }
 .pg-why{display:block;font-size:11px;color:#9aa;margin-top:4px}
+
+/* ===== 색 시안 B (배색 20 명상·차분한 힐링: Champagne Gold #F4D9A0, Mocha Brown #5B4632, 포인트 Burnt Amber #C8792C) — 위 청록을 덮어써요 ===== */
+:root{--teal:#5B4632;--mint:#F4D9A0;--sky:#F4D9A0;--ice:#F4D9A0;--ink:#5B4632;--muted:#5B4632cc;--acc:#C8792C;--acc-t:#5B4632;--deep:#5B4632;--blue:#5B4632;--ok:#5B4632;--gold:#C8792C;--paper:#fff;--line:#F4D9A0}
+body{background:#fff}
+header,nav,#pushbox,.arr,.arr.wait,.sibs{background:#F4D9A0!important;color:#5B4632!important}
+header *,.arr *,#pushbox *,.arr.wait *{color:#5B4632!important}
+nav a{color:#5B4632;background:transparent}nav a[aria-current=page]{background:#5B4632;color:#fff}
+.btn,.push .btn{background:#C8792C;color:#fff}
+#pushbox .push-line b{background:#C8792C;color:#fff!important}
+.sibs a,.sibs a small{color:#5B4632}.sibs a[aria-selected=true]{background:#5B4632;color:#fff!important;border-color:#5B4632}.sibs a[aria-selected=true] small{color:#fff!important}
+.vs .avg .f{background:#C8792C}
+.wr .fx{background:#C8792C;color:#fff;border-color:#C8792C}
+.on-push i{background:#C8792C}
+.quote .pg{border-bottom-color:#F4D9A0}
