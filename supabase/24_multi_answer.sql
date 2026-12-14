@@ -50,8 +50,10 @@ begin
      order by coalesce(a.page_to is not null and pg between a.page_from and a.page_to, false) desc, a.page_from desc, a.id limit 1;
     if k is null then continue; end if;
     t := _atype(k, kk);
+    -- 같은 자리에 다른 정답이 둘이면 선생님이 확인
     if exists (select 1 from answer_bank a join answer_bank b on b.book_id = a.book_id and b.num = a.num and b.page_from = a.page_from and b.page_to is not distinct from a.page_to and _na(b.answer) <> _na(a.answer)
-                where a.book_id = h.book_id and a.num = n and pg between a.page_from and coalesce(a.page_to, a.page_from)) then t := 's'; end if;   -- 같은 자리에 다른 정답이 둘이면 선생님이 확인 m := nullif(trim(it->>'mine'), '');
+                where a.book_id = h.book_id and a.num = n and pg between a.page_from and coalesce(a.page_to, a.page_from)) then t := 's'; end if;
+    m := nullif(trim(it->>'mine'), '');
     if t = 's' then
       if not p_fix then
         insert into photo_grades(student_id, book_id, homework_id, page, section, num, mine, ok, src, judge)
