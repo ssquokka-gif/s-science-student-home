@@ -130,7 +130,7 @@ const camBtn = (h, more) => { const id = 'cam' + (h?.id || 0), own = h?.keytype 
 function hwItem(h){
   const okN = (h.ox || []).filter(o => o === true).length, allN = (h.ox || []).filter(o => o !== null).length, url = student.answerUrl(h.anspath);
   const body = h.ox ? `<div class="ox">${h.ox.map((o, i) => o === null ? '' : `<span class="${o ? 'o' : 'x'}">${i+1}<b>${o ? 'O' : 'X'}</b>${h.mine?.[i] ? `<small>${esc(h.mine[i])}</small>` : ''}</span>`).join('')}</div><p class="meta">${okN} / ${allN} 맞음. 작은 글씨는 읽은 내 답이에요. 잘못 읽었으면 선생님께 말해 주세요.</p>`
-    : h.pg?.length ? pgGrid(h.pg) + fixBlock(h) + camBtn(h, true) : camBtn(h);
+    : h.pg?.length ? pgGrid(h.pg) + (lastPG?.hw === h.id && lastPG.failed ? '<p class="tag no" style="justify-self:start">읽지 못한 사진이 있어요. 빠진 쪽만 다시 찍어 주세요.</p>' : '') + fixBlock(h) + camBtn(h, true) : camBtn(h);
   return `<div class="item hwone"><h3>${esc(h.what)}</h3>${h.wself === false && h.wrong?.length && !h.ox && !h.pg?.length ? `<p class="meta">선생님이 적은 틀린 번호: ${h.wrong.join(', ')}</p>` : ''}${body}${h.ox && (url || h.anstext) ? `<details><summary class="meta">정답 보기</summary>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener"><img class="ansimg" src="${esc(url)}" alt="정답"></a>` : ''}${h.anstext ? `<p class="anstext">${esc(h.anstext)}</p>` : ''}</details>` : ''}</div>`;
 }
 // 문제집 사진 채점 결과: 쪽마다 번호별 O/X. 정답표에 없어 AI가 푼 문제는 'AI'로 표시해요.
@@ -143,7 +143,7 @@ function pgGrid(list){
     + `<p class="meta"><b>모두 ${all}문제 중 ${all - ok}개 틀렸어요.</b> 책에 O/X를 옮겨 표시하고 틀린 문제를 다시 풀어 보세요. 작은 글씨는 읽은 내 답이에요.${ai ? ' AI 표시는 AI가 직접 풀었거나, 글자가 정답과 달라 뜻으로 판단한 거라 틀릴 수 있어요. 이상하면 선생님께 물어보세요.' : ''}${chk ? ' △는 서술형이라 선생님이 한 번 더 봐요.' : ''}${q ? ' ?는 내 답을 또렷하게 못 읽은 문제예요. 그 문제가 보이게 다시 찍으면 새로 채점돼요.' : ''}</p>`;
 }
 const hwBlock = () => H.hw === null || H.hw === undefined ? '' : `<h2>숙제</h2><div class="list">${hwList().length ? hwNow().map(hwItem).join('')
-  : `<div class="item hwone"><h3>아직 나온 숙제가 없어요</h3>${lastPG ? pgGrid(lastPG.results) : ''}${camBtn(null, !!lastPG)}</div>`}</div>`;
+  : `<div class="item hwone"><h3>아직 나온 숙제가 없어요</h3>${lastPG && !lastPG.hw ? pgGrid(lastPG.results) : ''}${camBtn(null, !!lastPG && !lastPG.hw)}</div>`}</div>`;
 
 // 부모님께 리포트 링크 보내기: 선생님은 반 링크만 보내고, 학생이 자기 부모님 링크를 카톡으로 보내요 (21_parent_link_share.sql)
 const PS = 'ss-parent-sent';
@@ -220,7 +220,7 @@ document.addEventListener('change', async e => {
   lab.classList.add('busy'); lab.querySelector('b').textContent = '읽고 채점하는 중이에요… 1~3분 걸리니 화면을 켜 두세요';
   const fix = el.dataset.fix === '1';
   try { const r = await student.photoGrade(tok, book, hw, el.files, fix); const ok = r.results.filter(x => x.ok === true).length, all = r.results.filter(x => x.ok !== null).length;
-    if (!hw) lastPG = r; toast((r.quota ? '무료 채점 횟수가 차서 사진 일부는 채점하지 못했어요. 빠진 쪽은 오후 5시가 지나서 다시 찍어 주세요. ' : r.failed ? '사진 일부는 읽지 못했어요. 빠진 쪽만 다시 찍어 주세요. ' : '') + (fix ? (all ? `고친 ${all}문제 중 ${ok}개 맞았어요` : '고친 답을 읽지 못했어요. 틀린 문제가 보이게 다시 찍어 주세요') : all ? `${all}문제 중 ${ok}개 맞았어요` : '답을 읽지 못했어요. 다시 찍어 주세요')); await reload(); }
+    lastPG = { ...r, hw }; toast((r.quota ? '무료 채점 횟수가 차서 사진 일부는 채점하지 못했어요. 빠진 쪽은 오후 5시가 지나서 다시 찍어 주세요. ' : r.failed ? '사진 일부는 읽지 못했어요. 빠진 쪽만 다시 찍어 주세요. ' : '') + (fix ? (all ? `고친 ${all}문제 중 ${ok}개 맞았어요` : '고친 답을 읽지 못했어요. 틀린 문제가 보이게 다시 찍어 주세요') : all ? `${all}문제 중 ${ok}개 맞았어요` : '답을 읽지 못했어요. 다시 찍어 주세요')); await reload(); }
   catch(err){ toast(friendly(err)); lab.classList.remove('busy'); lab.querySelector('b').textContent = was;
     lab.querySelector('.meta').textContent = friendly(err); el.value = ''; }
 });
