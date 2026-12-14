@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>블로그 휴대폰 화면 보기</title>
+<style>
+body{margin:0;background:#26262A;color:#fff;font:15px/1.5 "Noto Sans KR",system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;padding:14px 16px}
+header b{font-size:17px;margin-right:8px}
+button{height:40px;padding:0 16px;border:0;border-radius:20px;background:#85CED1;color:#26262A;font:700 14px/1 inherit;cursor:pointer}
+button.on{background:#EBD1BB}
+main{display:flex;flex-wrap:wrap;gap:36px;justify-content:center;padding:8px 16px 40px}
+figure{margin:0;text-align:center}
+.ph{border:12px solid #111;border-radius:44px;overflow:hidden;background:#fff;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+iframe{display:block;border:0;background:#fff}
+figcaption{margin-top:10px;font-size:13px;color:#B4C8C2}
+</style></head><body>
+<header><b>블로그 휴대폰 화면</b>
+<button data-u="https://quokka-science.blogspot.com/" class="on">첫 화면</button>
+<button data-u="https://quokka-science.blogspot.com/#qk-posts">최근 글</button>
+<button data-u="https://quokka-science.blogspot.com/2026/12/2028-6-5.html">첫 글</button>
+<button id="re">새로고침</button></header>
+<main>
+<figure><div class="ph"><iframe width="390" height="844" title="아이폰 크기 390x844"></iframe></div><figcaption>390 × 844 (아이폰 화면 전체)</figcaption></figure>
+<figure><div class="ph"><iframe width="393" height="660" title="사파리 주소창이 있을 때 393x660"></iframe></div><figcaption>393 × 660 (사파리 주소창·아래 막대 있을 때)</figcaption></figure>
+</main>
+<script>{
+const fr=[...document.querySelectorAll('iframe')];let u='https://quokka-science.blogspot.com/';
+const go=()=>fr.forEach(f=>{f.src=u.replace(/(#|$)/,(u.includes('?')?'&':'?')+'nc='+Date.now()+'$1')});
+document.querySelectorAll('button[data-u]').forEach(b=>b.onclick=()=>{u=b.dataset.u;document.querySelectorAll('button[data-u]').forEach(x=>x.classList.toggle('on',x===b));go()});
+document.getElementById('re').onclick=go;go();
+}</script>
+</body></html>
