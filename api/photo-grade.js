@@ -73,8 +73,8 @@ const CROPS = '문항 하나씩 크게 자른 사진을 번호를 붙여 보내�
 const lite = async (parts, models, tries = models.length > 1 ? 3 : 8) => { for (const [i, m] of models.entries()) try { return await gemini(parts, 0, [m], tries); } catch (e) { if (i === models.length - 1 || !String(e.code).startsWith('ai_')) throw e; } };
 const itemsOf = j => (Array.isArray(j) ? j[0]?.items || j : j?.items) || [];
 const plain = v => { const t = circ(v, 300); if (t == null || !t || t === 'null') return null; const n = t.replace(/[\s번]/g, ''); if (!/^[1-9](,[1-9])*$/.test(n)) return t; const s = [...new Set(n.split(','))].sort(); return s.length > 4 ? null : s.join(','); };   // 보기를 거의 다 골랐다고 읽으면 빗금을 잘못 본 것
-// 풀이 흔적: 모델들이 적은 손글씨 목록(other)으로 정해요. '있다/없다'로만 물으면 체크 하나뿐인 문항도 늘 있다고 해요. 반반이면 있는 것 (베꼈다고 잘못 의심하지 않게), 아무도 말이 없으면 모름
-const worked = reads => { const w = reads.filter(x => Array.isArray(x?.other)); return w.length ? w.filter(x => x.other.length).length * 2 >= w.length : null; };
+// 풀이 흔적: 손글씨 목록(other)을 적은 첫 모델 말을 따라요. 실제 숙제로 재 보니 3.1-flash-lite 가 체크만 한 학생(0/13)과 푼 학생(10/13, 12/13)을 가장 잘 갈랐어요. 아무도 말이 없으면 모름
+const worked = reads => { const w = reads.find(x => Array.isArray(x?.other)); return w ? w.other.length > 0 : null; };
 // 읽은 모델마다 정한 답에 1표, 손글씨·체크에 0.5표씩. 첫 번째(가장 잘 읽는 모델)는 1.5배. 표가 같으면 더 많은 모델이 본 답
 const vote = reads => { const n = new Map(), add = (v, w, i) => { if (v == null) return; const k = v.replace(/\s/g, ''), o = n.get(k) || { v, w: 0, by: new Set() }; o.w += w; o.by.add(i); n.set(k, o); }, digit = v => /^[1-9](,[1-9])*$/.test(v ?? '') ? v : null;
   reads.forEach((x, i) => { if (!x) return; const w = i ? 1 : 1.5; add(plain(x.mine), w, i); add(digit(plain(x.hand)), w / 2, i); add(digit(plain([].concat(x.marks || []).filter(y => y?.n != null && !/x|빗금|지운/i.test(y.shape || '')).map(y => y.n).join(','))), w / 2, i); });
@@ -110,7 +110,7 @@ async function findLite(images, map){
 // 모델이 "1-18"을 "18"로 줄여 적기도 해서, 번호가 하나뿐이면 그 번호로, 아니면 보낸 순서로 짝지어요
 const byId = (got, ids) => { const n = x => String(x?.num).replace(/\s|번|문항/g, ''), tail = v => key(v.split('-').pop());
   return new Map(ids.map((d, i) => [d, got.find(x => n(x) === d) || ids.filter(o => tail(o) === tail(d)).length === 1 && got.find(x => key(n(x)) === tail(d)) || got.length === ids.length && got[i]]).filter(([, x]) => x)); };
-// 무료로 하루 20번씩 쓰는 더 좋은 모델 하나(한 번에 모든 쪽)와 가벼운 모델(쪽마다)이 따로 읽고 표로 정해요. 좋은 모델이 다 찼으면 가벼운 모델 둘로
+// 무료로 하루 20번씩 쓰는 더 좋은 모델 하나(한 번에 모든 쪽)와 가벼운 모델(쪽마다)이 따로 읽어요. 답은 좋은 모델 것만 써요(실제 숙제에서 34/38, 3.1-flash-lite 는 22/38이고 빈칸에 정답을 지어내요). 좋은 모델이 다 찼으면 가벼운 모델 둘의 표로
 const STRONG = ['gemini-3-flash-preview', 'gemini-3.6-flash', 'gemini-3.8-flash'];
 async function readLite(pages){
   const id = (i, n) => `${i + 1}-${key(n)}`, crops = list => [{ text: PENCIL(CROPS) }, ...list.flatMap(([p, i]) => p.items.flatMap(x => [{ text: `문항 ${id(i, x.num)}번` }, photo(x.img)]))];
@@ -119,8 +119,9 @@ async function readLite(pages){
   const late = new Promise(r => setTimeout(r, 130000, null)), [best, a] = await Promise.all([Promise.race([read(all, parts => lite(parts, STRONG, 1)), late]), light([L31])]);
   const b = best?.size ? [] : await light([L35, L31]);
   if (!best?.size && ![...a, ...b].some(x => x?.size)) throw Object.assign(new Error('ai_quota'), { code: 'ai_quota' });
-  return all.map(([p, i]) => { const by = [best, b[i], a[i]].filter(x => x?.size);
-    return { page: p.page, section: p.section, items: p.items.map(x => { const r = by.map(m => m.get(id(i, x.num))); return { num: x.num, mine: vote(r), work: worked(r) }; }) }; });
+  return all.map(([p, i]) => { const get = (m, x) => m?.get(id(i, x.num));
+    return { page: p.page, section: p.section, items: p.items.map(x => { const top = get(best, x), r = [b[i], a[i]].map(m => get(m, x));
+      return { num: x.num, mine: vote(top ? [top] : r.filter(Boolean)), work: worked([r[1], r[0], top]) }; }) }; });
 }
 
 // 문제집을 안 고르고 찍은 사진: 쪽 번호·제목·번호를 읽어 어느 문제집인지 찾아요 (16_auto_book_nowork.sql). 점수가 높고 2등과 차이가 나야 정해요
