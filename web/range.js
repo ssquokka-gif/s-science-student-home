@@ -35,3 +35,11 @@ export function pickItems(groups, items){
   }
   return { items: [...out.values()], miss };
 }
+// 정답 글 → 번호별 정답. "1-② 2-①,④ 3-ㄱ,ㄷ" 또는 "3 1 ②④ 2". 한 문제의 정답이 여러 개면 '2,4'로 묶어요
+export function keyOf(t){
+  t = String(t || '').trim(); if (!t) return null;
+  const many = /^[①-⑨\s,]+$/, val = v => { const n = v.replace(/[①-⑨]/g, c => '①②③④⑤⑥⑦⑧⑨'.indexOf(c) + 1).replace(/\s/g, ''); return many.test(v) && n.length > 1 ? [...n.replace(/,/g, '')].join(',') : n; };
+  const pairs = [...t.matchAll(/(\d+)\s*번?\s*[-.):=]\s*((?:[①-⑨]|[1-9](?!\d))(?:\s*,?\s*[①-⑨]|\s*,\s*[1-9](?!\d|\s*번?\s*[-.):=]))+|[ㄱ-ㅎ](?:\s*,\s*[ㄱ-ㅎ])+|[^\s,/]+)/g)];
+  if (pairs.length >= 2){ const k = []; pairs.forEach(m => { const n = +m[1]; if (n >= 1 && n <= 200) k[n-1] = val(m[2]); }); return Array.from(k, v => v ?? ''); }
+  const seq = t.split(/[\s,/]+/).filter(Boolean).map(val); return seq.length >= 2 ? seq.slice(0, 200) : null;
+}

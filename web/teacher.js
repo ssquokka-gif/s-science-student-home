@@ -1,5 +1,6 @@
 import { DEMO, sb, esc, kdate, todayKST, ytId, toast, shrinkAll, hwItems } from './api.js';
 import { tabHTML } from './ui.js';
+import { keyOf } from './range.js';
 import { bind, loadExtra, codePanel, micRow, rpView } from './report.js';
 import { wrView } from './wrong.js';
 import { noticePanel } from './notice.js';
@@ -8,7 +9,9 @@ import { bindFamily, famRow } from './family.js';
 import { dayEnd } from './dayend.js';
 
 const $ = id => document.getElementById(id);
-let classes = [], C = null, tab = 'at', D = {};
+// 주소로 반과 화면을 바로 열기: /teacher?c=반번호&t=hk
+const Q0 = new URLSearchParams(location.search);
+let classes = [], C = null, tab = /^(at|rp|hk|wr|bk|hw|sc|qa|up|st)$/.test(Q0.get('t')) ? Q0.get('t') : 'at', D = {};
 
 if (DEMO) { $('lerr').textContent = '아직 데이터베이스가 연결되지 않았어요. config.js 에 Supabase 정보를 넣으면 쓸 수 있어요.'; document.querySelectorAll('#lform button').forEach(b => b.disabled = true); }
 
@@ -45,7 +48,7 @@ async function start(){
   if (te) { $('gate').hidden = false; $('lerr').innerHTML = '인터넷 연결을 확인해 주세요. 로그인은 그대로예요. <button type="button" id="retry">다시 시도</button>'; $('retry').onclick = start; return; }   // 잠깐 끊겨도 로그아웃하지 않음
   if (ok === false) { $('lerr').textContent = '로그인은 됐지만 선생님으로 등록된 계정이 아니에요. 안내서의 "선생님 계정 등록"을 해 주세요.'; await sb.auth.signOut(); return; }
   await sb.rpc('teacher_roll_schedule');
-  await loadClasses(); C = classes.find(c => c.name === '통합과학1' && c.active !== false) || classes.find(c => c.active !== false) || classes[0];
+  await loadClasses(); C = classes.find(c => c.id === +Q0.get('c')) || classes.find(c => c.name === '통합과학1' && c.active !== false) || classes.find(c => c.active !== false) || classes[0];
   if (!C) { $('lerr').innerHTML = '반 목록을 읽지 못했어요. 인터넷 연결을 확인해 주세요. <button type="button" id="retry">다시 시도</button>'; $('retry').onclick = start; return; }
   fillClassSelect();
   $('gate').hidden = true; $('app').hidden = false; await load();
@@ -160,10 +163,7 @@ async function upAnswer(file){ if (!file) return null; if (file.size > 20e6) thr
   const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g,''); const path = `${C.id}/${crypto.randomUUID()}.${ext}`;
   const { error } = await sb.storage.from('answers').upload(path, file, { contentType: file.type || undefined }); if (error) throw error; return path; }
 // 정답 글 → 번호별 정답. '1-③ 2-①' 처럼 번호를 붙여도 되고, '3 1 4 2' 처럼 차례대로만 적어도 돼요.
-function parseKey(t){ t = String(t || '').replace(/[①②③④⑤⑥⑦⑧⑨]/g, c => '①②③④⑤⑥⑦⑧⑨'.indexOf(c) + 1).trim(); if (!t) return null;
-  const pairs = [...t.matchAll(/(\d+)\s*(?:번)?\s*[-.):=]\s*([^\s,/]+)/g)];
-  if (pairs.length >= 2){ const k = []; pairs.forEach(m => { const n = +m[1]; if (n >= 1 && n <= 200) k[n-1] = m[2]; }); return Array.from(k, v => v ?? ''); }
-  const seq = t.split(/[\s,/]+/).filter(Boolean); return seq.length >= 2 ? seq.slice(0, 200) : null; }
+function parseKey(t){ return keyOf(t); }
 // 사진으로 채점한 숙제는 쪽마다 번호가 겹치니 쪽·번호로, 아니면 틀린 번호로 세요
 const pgOf = (hid, sid) => (D.pgr || []).filter(g => g.homework_id === hid && g.ok !== null && (sid == null || g.student_id === sid));
 const pgTally = gs => { const m = {}; gs.forEach(g => { const x = m[g.page ?? '?'] ||= { n: 0, w: 0 }; x.n++; if (!g.ok) x.w++; }); return Object.entries(m).map(([p, x]) => `${p === '?' ? '쪽 모름' : p + '쪽'} ${x.n}문제 중 ${x.w}개 틀림`).join(' · '); };
