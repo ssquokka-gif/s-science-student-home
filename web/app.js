@@ -100,7 +100,7 @@ function render(){
   $('hello').textContent = H.me.class;
   const t = tabs(); $('menu').style.setProperty('--n', t.length);
   $('menu').innerHTML = tabHTML(t, tab);
-  $('main').innerHTML = missedBlock() + V[tab]();
+  $('main').innerHTML = parentBlock() + missedBlock() + V[tab]() + (tab === 'gr' && H.parentKey ? `<div class="panel" style="margin-top:32px;max-width:560px"><h3>부모님 리포트 링크</h3><p class="meta">부모님 휴대폰이 바뀌었거나 링크를 잃어버리셨으면 다시 보내 주세요.</p><div class="row">${parentBtn('ghost')}</div></div>` : '');
 }
 $('menu').addEventListener('click', e => { const b = e.target.closest('.tab'); if (!b) return; tab = b.dataset.k; render(); window.scrollTo({ top: 0 }); });
 
@@ -161,6 +161,25 @@ const bookCard = () => !H.books?.length ? '' : `<div class="panel" style="max-wi
 const hwBlock = () => H.hw === null || H.hw === undefined ? '' : `<h2>숙제</h2>${bookCard()}${hwList().length ? `<div class="list">${hwList().slice(0, 12).map(hwItem).join('')}</div>` : empty('아직 적힌 숙제가 없어요.')}
   <form class="panel" id="hwaf" style="margin-top:16px;max-width:560px"><h3>선생님이 낸 숙제가 여기 없나요?</h3><p class="meta">들은 대로 적어 두면 반 친구들과 선생님 화면에도 보여요.</p><label for="hwa">숙제 내용</label><input id="hwa" maxlength="300" placeholder="예: 워크북 10~12쪽"><div><button class="pri" type="submit">적어 두기</button></div></form>`;
 
+// 부모님께 리포트 링크 보내기: 선생님은 반 링크만 보내고, 학생이 자기 부모님 링크를 카톡으로 보내요 (21_parent_link_share.sql)
+const PS = 'ss-parent-sent';
+const parentSent = () => { try { return localStorage.getItem(PS) === String(H.parentKey); } catch { return false; } };
+const parentUrl = () => `${location.origin}/parent?k=${H.parentKey}`;
+const parentBtn = (cls = 'pri') => `<button class="${cls}" type="button" data-act="psend">부모님께 카톡으로 보내기</button>`;
+function parentBlock(){
+  if (DEMO ? false : !H.parentKey) return ''; if (DEMO && !H.parentKey) H.parentKey = 'demo';
+  if (parentSent() || tab === 'gr') return '';
+  return `<section class="panel psend" aria-label="부모님께 링크 보내기"><h2 style="margin:0 0 6px">부모님께 이 링크를 보내 주세요</h2><p class="meta" style="margin:0 0 12px">학원에 오면 부모님 휴대폰에 도착 알림이 가고, 숙제 결과도 볼 수 있어요. 한 번만 보내면 돼요.</p><div class="row">${parentBtn()}</div></section>`;
+}
+async function sendParent(){
+  const url = parentUrl(), text = `${H.me.name} 학부모님 리포트 링크예요. 누르시면 학원 도착 알림을 받을 수 있어요.`;
+  let ok = false;
+  if (navigator.share){ try { await navigator.share({ title: 'S과학 학부모 리포트', text, url }); ok = true; } catch (e) { if (e.name === 'AbortError') return; } }
+  if (!ok){ try { await navigator.clipboard.writeText(`${text}\n${url}`); toast('링크를 복사했어요. 부모님 카톡 대화방에 붙여 넣어 주세요'); ok = true; } catch { prompt('이 링크를 복사해 부모님께 보내 주세요', url); ok = true; } }
+  try { localStorage.setItem(PS, String(H.parentKey)); } catch {}
+  render();
+}
+
 // 결석한 날 따라잡기: 결석으로 기록된 날 배운 내용·쪽·숙제·영상·자료를 맨 위에 모아 보여 줘요 (14_missed_day.sql)
 const WD = '일월화수목금토';
 const mday = d => `${kdate(d)}(${WD[new Date(d + 'T00:00:00+09:00').getDay()]})`;
@@ -216,6 +235,7 @@ document.addEventListener('click', async e => {
       await student.hwReport(tok, id, null, nums); toast(nums.length ? `틀린 번호 ${nums.length}개를 저장했어요` : '다 맞았다고 저장했어요'); }
     if (a === 'check'){ const code = $('ckc')?.value.trim(); if (H.needCode && !/^\d{4}$/.test(code || '')){ toast('칠판에 적힌 번호 4자리를 넣어 주세요'); return; }
       const st = await student.checkIn(tok, code); toast(st === 'l' ? '지각으로 기록됐어요' : '출석했어요'); }
+    if (a === 'psend'){ await sendParent(); return; }
     if (a === 'missok'){ await student.missedOk(tok, b.dataset.day); toast('확인했어요. 모르는 건 질문게시판에 남겨요'); }
     if (a === 'seen'){ await student.seen(tok, id); toast('복습 완료로 표시했어요'); }
     if (a === 'submit'){ const f = $('f' + id).files[0]; if (!f){ toast('올릴 사진이나 파일을 먼저 골라 주세요'); return; } if (f.size > 20e6){ toast('20MB보다 작은 파일만 올릴 수 있어요'); return; } await student.submit(tok, id, f, ''); toast('제출했어요. 선생님 표에 바로 보여요'); }
