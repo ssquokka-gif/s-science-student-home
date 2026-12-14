@@ -125,14 +125,17 @@ async function readLite(pages){
 
 // 문제집을 안 고르고 찍은 사진: 쪽 번호·제목·번호를 읽어 어느 문제집인지 찾아요 (16_auto_book_nowork.sql). 점수가 높고 2등과 차이가 나야 정해요
 const sureBook = list => { const [a, b] = list; return a && a.v >= 1.8 && (!b || a.v - b.v >= .3) ? a : null; };
-async function guessBook(token, images){
-  const w = await lite([{ text: WHICH(images.length, []) }, ...images.flatMap((d, i) => [{ text: `사진 ${i + 1}` }, img(d)])], [L31, L35]);
+async function guessBook(token, images, models = [L31, L35]){
+  const w = await lite([{ text: WHICH(images.length, []) }, ...images.flatMap((d, i) => [{ text: `사진 ${i + 1}` }, img(d)])], models);
   const shots = Array.isArray(w) ? w.flatMap(x => x?.photos || [x]) : w?.photos || [];
   const ps = shots.flatMap(s => onePage(s?.pages || [])), foot = [...new Set(ps.map(p => p?.foot).filter(Boolean))].join(' ');   // 같은 숙제 사진이니 쪽 아래 단원 이름은 서로 나눠 써요
   const seen = ps.map(p => ({ page: +p?.seen || null, section: `${foot} ${p?.title || ''}`.trim().slice(0, 300), nums: [].concat(p?.nums || []).map(n => String(n).slice(0, 20)) })).filter(p => p.nums.length);
   if (!seen.length) throw Object.assign(new Error('empty'), { code: 'nothing_read' });
   const list = await rpc('student_find_book', { p_token: token, p_pages: seen });
-  return { book: sureBook(list), list, seen };
+  let book = sureBook(list);
+  // 아깝게 못 정했으면 다른 모델로 한 번 더 읽어서, 1등이 같고 이번에는 차이가 나면 정해요
+  if (!book && list.length && models[0] === L31){ const again = await guessBook(token, images, [L35, L31]).catch(() => null); if (again?.book?.id === list[0].id) book = again.book; }
+  return { book, list, seen };
 }
 
 module.exports = async (req, res) => {
