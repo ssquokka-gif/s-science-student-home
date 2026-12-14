@@ -23,7 +23,10 @@ module.exports = async (req, res) => {
 - due: 마감 날짜 YYYY-MM-DD. "다음 시간까지"나 말이 없으면 다음 수업 날, 요일을 말했으면 오늘 뒤 가장 가까운 그 요일.
 - unsure: 잘 안 들려서 선생님이 꼭 확인해야 할 부분이 있으면 짧게, 없으면 null.
 JSON 하나로만 답해요: {"heard":"","book":null,"what":"","unit":null,"items":null,"due":null,"unsure":null}`;
-    const out = await geminiAny([{ text: prompt }, { inline_data: { mime_type: /^audio\//.test(mime || '') ? mediaType(mime) : 'audio/wav', data: String(audio).replace(/^data:[^,]+,/, '') } }], undefined, ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-flash-latest']);   // 짧은 말은 가벼운 모델이 훨씬 빨라요
+    const parts = [{ text: prompt }, { inline_data: { mime_type: /^audio\//.test(mime || '') ? mediaType(mime) : 'audio/wav', data: String(audio).replace(/^data:[^,]+,/, '') } }];
+    // 짧은 말은 가벼운 모델이 훨씬 빨라요. 실패하거나 못 알아들으면 다음 모델로
+    let out, err; for (const m of ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-flash-latest']) try { out = await geminiAny(parts, undefined, [m]); if (out?.what) break; } catch (e) { if (!e.code) throw e; err = e; }
+    if (!out && err) throw err;
     if (!out || !out.what) return res.status(422).json({ error: 'nothing_heard', heard: out?.heard || '' });
     return res.status(200).json(out);
   } catch (e) {
