@@ -1,4 +1,4 @@
-import { DEMO, sb, esc, kdate, todayKST, ytId, toast, shrinkAll } from './api.js';
+import { DEMO, sb, esc, kdate, todayKST, ytId, toast, shrinkAll, hwItems } from './api.js';
 import { tabHTML } from './ui.js';
 import { bind, loadExtra, codePanel, micRow, rpView } from './report.js';
 import { wrView } from './wrong.js';
@@ -172,6 +172,14 @@ function wrongStats(hws){ const out = []; hws.forEach(h => { const gs = pgOf(h.i
     const ks = D.hwc.filter(k => k.homework_id === h.id && k.wrong); if (ks.length < 2) return; const c = {};
     ks.forEach(k => k.wrong.forEach(n => c[n] = (c[n] || 0) + 1)); Object.entries(c).forEach(([n, m]) => out.push({ h, n: +n, m, of: ks.length })); });
   return out.sort((a, b) => b.m / b.of - a.m / a.of || b.m - a.m); }
+// 푼 사진 보기 버튼들, 답을 안 누르고 낸 문제 수, 선생님이 사진을 보고 O/X 를 정하는 글 답 (통계에는 안 들어가요)
+const shotBtns = k => (k?.photos?.length ? k.photos : k?.photo ? [k.photo] : []).map((p, i, a) => `<button type="button" class="ghost" data-act="view" data-path="${esc(p)}" style="min-height:36px;padding:0 10px">사진${a.length > 1 ? ' ' + (i + 1) : ''}</button> `).join('');
+const blanks = (hid, sid) => (D.pgr || []).filter(g => g.homework_id === hid && g.student_id === sid && g.ok === null && g.mine === null && !g.judge).length;
+function essays(hid){
+  const gs = (D.pgr || []).filter(g => g.homework_id === hid && g.ok === null && (g.judge === 'check' || /^essay_/.test(g.judge || ''))); if (!gs.length) return '';
+  const n = gs.filter(g => g.judge === 'check').length;
+  return `<div class="panel" style="margin:8px 0"><h3>사진 보고 확인할 글 답${n ? ` ${n}개` : ' (다 봤어요)'}</h3><p class="meta">사진을 열어 보고 O나 X를 눌러 주세요. 학생 화면에 바로 보이고, 정답률에는 안 들어가요.</p>${D.students.filter(s => gs.some(g => g.student_id === s.id)).map(s => `<div class="esrow"><div class="row"><b>${esc(s.name)}</b>${shotBtns(chk(hid, s.id))}</div>${gs.filter(g => g.student_id === s.id).sort((a, b) => a.page - b.page || a.id - b.id).map(g => `<div class="row"><span style="min-width:7em">${g.page}쪽 ${esc(g.num)}</span><div class="seg" role="group" aria-label="${esc(s.name)} ${g.page}쪽 ${esc(g.num)}">${[['essay_o', 'O', 'yes'], ['essay_x', 'X', 'no']].map(([v, nm, c]) => `<button type="button" class="${c}" data-act="essay" data-id="${g.id}" data-v="${v}" aria-pressed="${g.judge === v}">${nm}</button>`).join('')}</div></div>`).join('')}</div>`).join('')}</div>`;
+}
 const chk = (hid, sid) => D.hwc.find(k => k.homework_id === hid && k.student_id === sid);
 function unitRates(sid){ const m = {}; (D.pgr || []).forEach(g => { if (g.student_id !== sid || g.ok === null || !g.section) return; const u = m[g.section] ||= { ok: 0, all: 0 }; u.all++; if (g.ok) u.ok++; }); D.hwc.filter(k => k.student_id === sid && k.wrong).forEach(k => { const h = D.hw.find(x => x.id === k.homework_id); if (!h?.unit || !h.items || pgOf(h.id, sid).length) return; const u = m[h.unit] ||= { ok: 0, all: 0 }; u.ok += h.items - k.wrong.length; u.all += h.items; }); return Object.entries(m).map(([unit, v]) => ({ unit, rate: Math.round(v.ok / v.all * 100) })).sort((a, b) => a.rate - b.rate); }
 function hkView(){
@@ -179,11 +187,11 @@ function hkView(){
   if (!D.hw.some(h => h.id === curHw)) curHw = D.hw[0]?.id ?? null;
   const h = D.hw.find(x => x.id === curHw), used = [...new Set([...D.hw.map(x => x.unit).filter(Boolean), ...UNITS])];
   const form = `<form class="panel" id="hkf"><h3>숙제 내기</h3><p class="meta">수업 끝날 때 한 줄만 적어 두세요. 마감은 다음 수업 날로 들어가 있어요.</p>${micRow()}
-    <label for="hkw">무슨 숙제</label><input id="hkw" placeholder="예: 개념서 32~35쪽 1~20번" maxlength="300">
+    <label for="hkw">무슨 숙제</label><input id="hkw" placeholder="예: 오투 3-1 14쪽 1~8번, 15쪽 9~13번" maxlength="300"><p class="meta" id="hkp" role="status"></p>
     <label for="hku">단원 (고르거나 적기)</label><input id="hku" list="hkul" placeholder="예: 화학 결합"><datalist id="hkul">${used.map(u => `<option value="${esc(u)}">`).join('')}</datalist>
     <label for="hkn">문항 수 (틀린 번호로 정답률을 내려면)</label><input id="hkn" type="number" min="1" max="200" inputmode="numeric" placeholder="예: 20">
     <label for="hkd">마감</label><input id="hkd" type="date" value="${nextLesson()}">
-    ${D.books?.some(b => b.n) ? `<label for="hkb">문제집 (정답지가 들어간 책이면 학생이 찍기만 하면 채점돼요)</label><select id="hkb"><option value="">고르지 않음</option>${D.books.filter(b => b.n).map(b => `<option value="${b.id}">${esc(b.title)}</option>`).join('')}</select>` : ''}
+    ${D.books?.some(b => b.n) ? `<label for="hkb">문제집 (고르면 학생 화면에 답 버튼이 저절로 생겨요)</label><select id="hkb"><option value="">고르지 않음</option>${D.books.filter(b => b.n).map(b => `<option value="${b.id}">${esc(b.title)}</option>`).join('')}</select>` : ''}
     <label for="hka">정답 사진 (교재 해설을 찍으면 정답 글을 AI가 채워요)</label><input id="hka" type="file" accept="image/*,.pdf">
     <label for="hkt">정답 글 (선택)</label><textarea id="hkt" rows="2" placeholder="예: 1-③ 2-① 3-④ 또는 3 1 4 2"></textarea>
     <p class="meta">정답 글을 넣으면 학생이 자기 답을 넣는 순간 번호별 O/X가 나오고 틀린 번호가 저절로 쌓여요. 정답은 학생이 채점하거나 푼 사진을 낸 뒤에만 보여요.</p>
@@ -191,7 +199,7 @@ function hkView(){
   const chips = D.hw.slice(0, 8).map(x => `<button type="button" class="chip" data-act="hkpick" data-id="${x.id}"${x.id === curHw ? ' aria-pressed="true"' : ''}>${kdate(x.given_on)} ${esc(x.what.slice(0, 14))}${x.what.length > 14 ? '…' : ''}${x.by_student ? ' · 학생이 적음' : ''}</button>`).join('');
   const rows = h ? D.students.map(st => { const k = chk(h.id, st.id); const cur = k?.status;
     return `<div class="hkrow"><b>${esc(st.name)}</b><div class="seg" role="group" aria-label="${esc(st.name)} 숙제">${Object.entries(ST).map(([v, [nm, c]]) => `<button type="button" class="${c}" data-act="hkset" data-sid="${st.id}" data-v="${v}" aria-pressed="${cur === v}">${nm}</button>`).join('')}</div>
-      <span class="meta">${k?.photo ? `<button type="button" class="ghost" data-act="view" data-path="${esc(k.photo)}" style="min-height:36px;padding:0 10px">사진</button> ` : ''}${k?.answers ? `<button type="button" class="ghost" data-act="hkregrade" data-sid="${st.id}" style="min-height:36px;padding:0 10px" title="잘못 읽었을 때">다시 채점 허용</button> ` : ''}${k?.self && cur && !k?.answers ? '학생 표시' : ''}${pgOf(h.id, st.id).length ? ' · ' + pgTally(pgOf(h.id, st.id)) : ''}</span>
+      <span class="meta">${shotBtns(k)}${k?.answers ? `<button type="button" class="ghost" data-act="hkregrade" data-sid="${st.id}" style="min-height:36px;padding:0 10px" title="잘못 읽었을 때">다시 채점 허용</button> ` : ''}${k?.self && cur && !k?.answers ? '학생 표시' : ''}${pgOf(h.id, st.id).length ? ' · ' + pgTally(pgOf(h.id, st.id)) : ''}${(n => n ? ` · 안 푼 문제 ${n}개` : '')(blanks(h.id, st.id))}</span>
       <input class="hkwr" data-sid="${st.id}" value="${esc((k?.wrong || []).join(' '))}" placeholder="틀린 번호 3 7 12" inputmode="numeric" aria-label="${esc(st.name)} 틀린 번호"></div>`; }).join('') : '';
   const check = h ? `<div class="item hot"><div class="row" style="justify-content:space-between"><h3>${esc(h.what)}</h3>${h.by_student ? `<span class="tag">${esc(name(h.by_student))} 학생이 적음</span>` : ''}</div>
       <p class="meta">${kdate(h.given_on)}에 냄${h.due ? ' · 마감 ' + kdate(h.due) : ''}${h.unit ? ' · ' + esc(h.unit) : ''}${h.items ? ' · ' + h.items + '문항' : ''}</p>
@@ -201,7 +209,7 @@ function hkView(){
       ${(() => { const w = wrongStats([h]).slice(0, 8); return w.length ? `<p class="meta"><b>많이 틀린 번호:</b> ${w.map(x => `${x.page ? x.page + '쪽 ' : ''}${esc(x.n)}번(${x.m}/${x.of}명)`).join(', ')}</p>` : ''; })()}
       <div class="row"><label for="hkt2" class="meta" style="font-weight:700">정답 글${h.answer_key ? ` (${h.answer_key.filter(Boolean).length}문항 들어 있음)` : ''}</label><input id="hkt2" value="${esc(h.answer_text || '')}" placeholder="1-③ 2-① 또는 3 1 4 2" style="flex:1;min-width:12em"><button type="button" data-act="hkkey">정답 글 저장</button></div>
       <div class="row"><label for="hkx" class="meta" style="font-weight:700">학생 사진으로 채점해 보기 (기록 안 함)</label><input id="hkx" type="file" accept="image/*" multiple style="max-width:16em"><button type="button" data-act="hktry">읽어 보기</button></div><div id="hkxr"></div>
-      <div class="hklist">${rows || empty('학생 명단을 먼저 넣어 주세요.')}</div></div>` : empty('아직 낸 숙제가 없어요. 오른쪽에 한 줄 적어 보세요.');
+      ${essays(h.id)}<div class="hklist">${rows || empty('학생 명단을 먼저 넣어 주세요.')}</div></div>` : empty('아직 낸 숙제가 없어요. 오른쪽에 한 줄 적어 보세요.');
   const recent = D.hw.slice(0, 8).reverse(), sym = { done: '○', part: '△', none: '✕' };
   const table = recent.length ? `<h2 style="margin-top:32px">학생별 기록</h2><div class="scroll"><table><thead><tr><th>학생</th>${recent.map(x => `<th class="c" title="${esc(x.what)}">${+x.given_on.slice(5,7)}/${+x.given_on.slice(8)}</th>`).join('')}<th class="c">해 온 비율</th><th>약한 단원</th></tr></thead><tbody>${D.students.map(st => {
       const ks = D.hw.map(x => chk(x.id, st.id)).filter(k => k?.status), r = ks.length ? Math.round(ks.filter(k => k.status !== 'none').length / ks.length * 100) + '%' : '-', w = unitRates(st.id)[0];
@@ -391,6 +399,7 @@ document.addEventListener('click', async e => {
     if (a === 'hkpick'){ curHw = id; render(); return; }
     if (a === 'bkfull' || a === 'bkgo'){ const bk = D.books.find(x => x.id === id); if (a === 'bkfull') bk.ctx = { ...bk.ctx, stop: false, full: true }; const inp = $('bkone'); inp.dataset.book = id; inp.value = ''; inp.click(); return; }
     if (a === 'bkdir1' || a === 'bkdir2'){ if (bkBusy) return; pickDir(a === 'bkdir2').catch(err => { if (err.name !== 'AbortError'){ prog('폴더를 읽지 못했어요. 다시 골라 주세요.'); console.error(err); } }); return; }
+    if (a === 'essay'){ await q(sb.from('photo_grades').update({ judge: b.dataset.v }).eq('id', id)); toast('표시했어요'); }
     if (a === 'pgflip'){ const g = D.pgr.find(x => x.id === id); await q(sb.from('photo_grades').update({ ok: !g.ok, judge: 'teacher' }).eq('id', id)); toast(`${name(g.student_id)} ${g.num}번을 ${g.ok ? 'X' : 'O'}로 바꿨어요`); }
     if (a === 'bkgo'){ ingest(D.books.find(x => x.id === id)); return; }
     if (a === 'bkpeek'){ const p = parseInt($('bkp' + id).value, 10); let qy = sb.from('answer_bank').select('*').eq('book_id', id).order('page_from', { nullsFirst: false }).order('id').limit(80);
@@ -458,6 +467,12 @@ document.addEventListener('change', async e => {
   } catch(err){ toast('저장하지 못했어요. 다시 적어 주세요.'); console.error(err); }
 });
 
+// 숙제를 적는 동안 학생 화면에 생길 답 버튼 수를 미리 보여 줘요
+let hkT; const hkPeek = e => { if (!e.target.closest('#hkw,#hkb')) return; clearTimeout(hkT); hkT = setTimeout(async () => { const w = $('hkw')?.value.trim(), bk = +$('hkb')?.value, p = $('hkp'); if (!p) return; if (!w){ p.textContent = ''; return; }
+  if (!bk){ p.textContent = '아래에서 문제집을 고르면 학생 화면에 답 버튼이 생겨요.'; return; }
+  try { const r = await hwItems(null, bk, w), s = r.items.filter(x => x.t === 's').length; if ($('hkw')?.value.trim() !== w) return;
+    p.textContent = r.items.length ? `답 버튼 ${r.items.length - s}문제${s ? `, 사진으로 낼 글 답 ${s}문제` : ''}가 생겨요.${r.miss.length ? ` 정답표에 없는 번호: ${r.miss.slice(0, 6).join(', ')}${r.miss.length > 6 ? ` 외 ${r.miss.length - 6}개` : ''}` : ''}` : '이 쪽의 문제를 정답표에서 못 찾았어요. 학생은 사진만 내게 돼요.'; } catch (err){ console.error(err); p.textContent = ''; } }, 400); };
+document.addEventListener('input', hkPeek); document.addEventListener('change', hkPeek);
 document.addEventListener('submit', async e => {
   const f = e.target.id; if (!['bkf','cf','hkf','sf','vf','mf','nf','pf','tf','xf','yf'].includes(f)) return; e.preventDefault();
   const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true;

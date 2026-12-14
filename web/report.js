@@ -32,7 +32,7 @@ export function codePanel(){
 }
 
 // ---------- 숙제 말하기 ----------
-export const micRow = () => `<div class="row" style="align-items:center"><button type="button" class="acc" data-x="mic" id="micb">말로 숙제 내기</button><span class="meta" id="mics">버튼을 누르고 "오투 42쪽부터 47쪽까지, 다음 시간까지"처럼 말한 뒤 한 번 더 누르세요.</span></div><div id="heard"></div>`;
+export const micRow = () => `<div class="row" style="align-items:center"><button type="button" class="acc" data-x="mic" id="micb">말로 숙제 내기</button><span class="meta" id="mics">버튼을 누르고 "오투 3-1 14쪽 1번부터 8번, 15쪽 9번부터 13번, 다음 시간까지"처럼 말한 뒤 한 번 더 누르세요.</span></div><div id="heard"></div>`;
 let rec = null;
 async function micStart(){
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
@@ -67,6 +67,7 @@ async function mic(b){
     const sel = $('hkb'); if (sel && r.book){ const o = [...sel.options].find(x => x.text === r.book); if (o) sel.value = o.value; }
     $('heard').innerHTML = `<div class="item hot" style="margin-top:8px"><p class="meta" style="margin:0">들은 말: “${esc(r.heard || '')}”</p>${r.unsure ? `<p style="margin:6px 0 0;font-weight:700">확인해 주세요: ${esc(r.unsure)}</p>` : ''}<p class="meta" style="margin:6px 0 0">아래 칸에 채워 넣었어요. 맞으면 맨 아래 '숙제 내기'를, 틀리면 고치거나 다시 말해 주세요.</p></div>`;
     $('mics').textContent = '';
+    $('hkw').dispatchEvent(new Event('input', { bubbles: true }));
     $('hkw').focus();
   } catch (e) { $('mics').textContent = aiErr(e); }
   finally { b.disabled = false; }

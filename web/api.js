@@ -1,4 +1,5 @@
 // 데이터 연결. config.js 에 Supabase 정보가 있으면 실제 데이터베이스, 없으면 예시 데이터(시안 모드).
+import { parseRange, pickItems } from './range.js';
 import { createClient } from './vendor/supabase.js';
 
 const C = window.SS_CONFIG || {};
@@ -104,6 +105,23 @@ async function pages(files, auth){
   return list.map(upright);
 }
 // 서버 한도가 4.5MB 라서 합쳐서 4MB 가 넘으면 더 작게
+// 가장 최근 숙제의 답 버튼: 숙제에 적힌 쪽·번호를 정답표에서 찾아요 (23_tap_answers.sql). 정답은 오지 않고 답 모양만 와요
+export async function hwItems(tok, book, what){
+  const g = parseRange(what); if (!book || !g.length) return { items: [], miss: [] };
+  const { data, error } = await sb.rpc('student_hw_items', { p_token: tok, p_book: book, p_a: Math.min(...g.map(x => x.a)), p_b: Math.max(...g.map(x => x.b)) }); if (error) throw error;
+  return pickItems(g, data || []);
+}
+async function tapItems(tok, list){
+  await Promise.all(list.filter(h => h.given === list[0].given).map(async h => {
+    if (h.keytype) h.tap = h.keytype.map((t, i) => ({ page: null, num: String(i + 1), t: t === 't' ? 'w' : t })).filter(x => x.t !== 'n');
+    else if (!h.ox) h.tap = (await hwItems(tok, h.book, h.what).catch(e => { console.error(e); return { items: [] }; })).items; }));
+}
+// 증거로 남길 사진은 작게 줄여 올려요 (저장 공간이 무료 1GB)
+async function upPhotos(hw, files){
+  return Promise.all([...files].slice(0, 8).map(async f => { const im = await createImageBitmap(f), k = Math.min(1, 1400 / Math.max(im.width, im.height)), c = canvas(im.width * k, im.height * k);
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .65)), path = `hw/${hw}/${crypto.randomUUID()}.jpg`;
+    const { error } = await sb.storage.from('submissions').upload(path, blob, { contentType: 'image/jpeg' }); if (error) throw error; return path; }));
+}
 export async function shrinkAll(files, auth){
   return pack(await pages([...files].slice(0, 4), auth));
 }
@@ -125,13 +143,21 @@ export const student = {
   async pinLogin(cls, pw, key, name, pin){ if (DEMO){ if (name !== '김하늘' && pin !== '1234') throw new Error('wrong_pin'); demo.home.me = { name, class: cls }; return 'demo'; }
     const { data, error } = await sb.rpc('student_pin_login', { p_class: cls, p_pw: pw || null, p_key: key || null, p_name: name, p_pin: pin }); if (error) throw error; if (!data) throw new Error('wrong_pin'); return data; },
   async login(cls, pw, name){ if (DEMO){ demo.home.me = { name, class: cls }; return 'demo'; } const { data, error } = await sb.rpc('student_login', { p_class: cls, p_pw: pw, p_name: name }); if (error) throw error; if (!data) throw new Error('login_failed'); return data; },
-  async home(tok){ if (DEMO) return structuredClone(demo.home); const { data, error } = await sb.rpc('student_home', { p_token: tok }); if (error) throw error;
+  async home(tok){ if (DEMO){ const d = structuredClone(demo.home); d.hw.list.forEach(h => { if (h.book) h.tap = [['1','c'],['2','c'],['3','m'],['4','g'],['5','x2'],['6','s']].map(([num, t]) => ({ page: 278, num, t })); }); return d; } const { data, error } = await sb.rpc('student_home', { p_token: tok }); if (error) throw error;
     const [t, w, b, c, r, fx, ms, pk] = await Promise.all([sb.rpc('student_today', { p_token: tok }), sb.rpc('student_hw', { p_token: tok }), sb.rpc('student_books', { p_token: tok }), sb.rpc('student_need_code', { p_token: tok }), sb.rpc('student_redo', { p_token: tok }), sb.rpc('student_fixes', { p_token: tok }), sb.rpc('student_missed', { p_token: tok }), sb.rpc('student_parent_link', { p_token: tok })]);
-    data.redo = r.error ? null : r.data || []; data.fixes = fx.error ? null : fx.data || []; data.today = t.error ? undefined : t.data; data.hw = w.error ? null : w.data; data.books = b.error ? [] : b.data; data.needCode = !c.error && c.data === true; data.missed = ms.error ? [] : ms.data || []; data.parentKey = pk.error ? null : pk.data; return data; },
+    data.redo = r.error ? null : r.data || []; data.fixes = fx.error ? null : fx.data || []; data.today = t.error ? undefined : t.data; data.hw = w.error ? null : w.data; data.books = b.error ? [] : b.data; data.needCode = !c.error && c.data === true; data.missed = ms.error ? [] : ms.data || []; data.parentKey = pk.error ? null : pk.data; await tapItems(tok, data.hw?.list || []); return data; },
   async hwGrade(tok, id, answers){
     if (DEMO){ const key = ['3','1','4','2','5'], h = demo.home.hw.list.find(x => x.id === id); const ox = key.map((k, i) => String(answers[i] || '').replace(/\s/g,'').toLowerCase() === k);
       h.ox = ox; h.mine = answers; h.wrong = ox.map((o, i) => o ? 0 : i + 1).filter(Boolean); h.wself = false; h.keytype = null; if (h.self) h.status = 'done'; h.anstext = '1-③ 2-① 3-④ 4-② 5-⑤ (시안 예시 정답)'; return { ox, wrong: h.wrong }; }
     const { data, error } = await sb.rpc('student_hw_grade', { p_token: tok, p_hw: id, p_answers: answers }); if (error) throw error; return data; },
+  // 누른 답 + 푼 사진 내기. items: [{page, num, mine}], fix: 틀린 문제를 한 번 다시 풀어 낼 때
+  async hwSubmit(tok, h, items, files, fix){
+    if (DEMO){ const x = demo.home.hw.list.find(y => y.id === h.id), key = { c: '3', m: '2,4', g: 'ㄱ,ㄷ', x2: 'OX' }; x.photo = true;
+      if (fix) items.forEach(i => (demo.home.fixes ||= []).push({ hw: h.id, page: i.page, num: i.num, mine: i.mine, ok: true }));
+      else { x.pg = items.map(i => { const t = h.tap.find(y => y.page === i.page && y.num === i.num).t; return { page: i.page, num: i.num, mine: i.mine, ok: t === 's' || i.mine == null ? null : i.mine === key[t], src: 'bank', judge: t === 's' ? 'check' : null }; }); x.status = 'done'; } return; }
+    const photos = await upPhotos(h.id, files);
+    if (h.keytype){ await student.hwGrade(tok, h.id, h.keytype.map((_, i) => items.find(x => x.num === String(i + 1))?.mine || '')); items = []; }
+    for (let i = 0; i === 0 || i < items.length; i += 60){ const { error } = await sb.rpc('student_hw_submit', { p_token: tok, p_hw: h.id, p_items: items.slice(i, i + 60), p_photos: i ? [] : photos, p_fix: !!fix }); if (error) throw error; } },
   // 푼 페이지 사진 → 답 읽기 → 바로 채점 (서버 함수 /api/read-answers)
   async hwPhotoGrade(tok, id, files){
     const images = await shrinkAll(files, { token: tok });
