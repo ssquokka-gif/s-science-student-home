@@ -64,13 +64,3 @@ th{color:var(--muted);font-size:13px}
 /* 18 반 링크 QR */
 .qrbox{width:180px;height:180px;background:#fff;border-radius:12px;padding:6px}
 .qrbox svg{width:100%;height:100%;display:block}
-
-/* ===== 색 시안 B (배색 20: Champagne Gold #F4D9A0, Mocha Brown #5B4632, 포인트 Burnt Amber #C8792C) ===== */
-:root{--bg:#fff;--ink:#5B4632;--deep:#5B4632;--blue:#5B4632;--vio:#C8792C;--acc:#C8792C;--pale:#F4D9A0;--grid:#F4D9A0;--line:#F4D9A0;--muted:#5B4632bb}
-body{background:#fff}
-.top{background:#F4D9A0;color:#5B4632}.top .lead,.who label{color:#5B4632;opacity:.8}
-.who button{color:#5B4632;border-color:#5B4632}
-.who select{background:#fff;color:#5B4632;border:1.5px solid #5B4632}
-.tab{background:#ffffff99;color:#5B4632}.tab[aria-current=page]{background:#5B4632;color:#fff}.tab[aria-current=page] .ic{color:#C8792C}
-.tab .n.hot{background:#C8792C;color:#fff}
-.acc{background:#C8792C;color:#fff;border-color:#C8792C}.pri{background:#5B4632;border-color:#5B4632}
