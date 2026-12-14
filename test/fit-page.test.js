@@ -16,8 +16,8 @@ a.equal(plain('⑤, ②'), '2,5'); a.equal(plain('3번'), '3'); a.equal(clash([{
 a.equal(plain('3,3'), '3'); a.equal(plain('1,2,3,4,5'), null); a.equal(plain('null'), null); a.equal(plain(' 지방 '), '지방');
 const B = (nums, ids) => ids.map(d => byId(nums.map((num, i) => ({ num, i })), ids).get(d)?.i);
 a.deepEqual(B(['1-18', '1-19'], ['1-18', '1-19']), [0, 1]); a.deepEqual(B([19, '18'], ['1-18', '1-19']), [1, 0]); a.deepEqual(B([1, 2, 1], ['1-1', '1-2', '2-1']), [0, 1, 2]); a.deepEqual(B([1, 2], ['1-1', '1-2', '2-1']), [undefined, 1, undefined]);
-// 풀이 흔적: 반 넘게(반반 포함) 봤으면 있는 것, 아무도 말이 없으면 모름
-a.equal(worked([{ other: [] }, { other: ['ㄱ 옆 O'] }]), true); a.equal(worked([{ other: [] }, { other: [] }, { other: ['②에 X'] }]), false); a.equal(worked([{ other: [] }, undefined]), false); a.equal(worked([{}, undefined]), null);
+// 풀이 흔적: 목록을 적은 첫 모델 말을 따르고, 아무도 말이 없으면 모름
+a.equal(worked([{ other: ['ㄱ 옆 O'] }, { other: [] }]), true); a.equal(worked([undefined, { other: [] }]), false); a.equal(worked([{}, undefined]), null);
 // 문제집 찾기: 2등과 차이가 나야 정해요
 a.equal(sureBook([{ id: 1, v: 3 }, { id: 2, v: 2 }]).id, 1); a.equal(sureBook([{ id: 1, v: 2.1 }, { id: 2, v: 2 }]), null); a.equal(sureBook([{ id: 1, v: 1 }]), null); a.equal(sureBook([]), null);
 // 단마다 나눠 적은 한 쪽은 합치고, 펼친 두 쪽은 그대로
