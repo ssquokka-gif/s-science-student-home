@@ -123,12 +123,11 @@ const ik = x => (x.page ?? '') + '|' + x.num;
 const full = (t, v) => v && !String(v).includes('-') ? v : null;   // O/X 여러 칸은 다 골라야 답이에요
 const fixOf = (h, g) => (H.fixes || []).find(f => f.hw === h.id && f.num === g.num && (f.page ?? null) === (g.page ?? null));
 const badNow = h => (h.pg || []).filter(g => g.ok === false && !fixOf(h, g));
-// 지금 눌러야 하는 문제: 아직 안 낸 것(안 누르고 낸 것 포함), 없으면 틀린 것(한 번만)
-function tapList(h){
-  if (h.ox || !h.tap?.length) return { list: [], fix: false };
-  const done = new Set((h.pg || []).filter(g => g.mine != null || g.ok !== null || g.judge).map(ik)), left = h.tap.filter(x => !done.has(ik(x)));
-  if (left.length) return { list: left, fix: false };
-  const bad = new Set(badNow(h).map(ik)); return { list: h.tap.filter(x => bad.has(ik(x))), fix: true };
+// 눌러야 하는 문제: 아직 안 낸 것(안 누르고 낸 것 포함), fix 면 틀린 것(한 번만). 둘 다 있으면 따로 보여 줘요
+function tapList(h, fix){
+  if (h.ox || !h.tap?.length) return [];
+  if (fix){ const bad = new Set(badNow(h).map(ik)); return h.tap.filter(x => bad.has(ik(x))); }
+  const done = new Set((h.pg || []).filter(g => g.mine != null || g.ok !== null || g.judge).map(ik)); return h.tap.filter(x => !done.has(ik(x)));
 }
 const C5 = ['①','②','③','④','⑤'], GN = ['ㄱ','ㄴ','ㄷ','ㄹ','ㅁ','ㅂ'];
 function tapRow(h, x){
@@ -140,18 +139,18 @@ function tapRow(h, x){
   return `<div class="taprow t-${t[0]}" role="group" aria-label="${esc(x.num)}번"><b>${esc(x.num)}</b>${body ? `<div class="opts">${body}</div>` : '<p class="meta">답을 글로 쓰는 문제라 사진을 보고 선생님이 확인해요</p>'}${t === 'm' || t === 'g' ? '<small class="meta">맞는 것을 모두 눌러요</small>' : ''}</div>`;
 }
 const answered = (h, list) => list.filter(x => x.t !== 's' && full(x.t, draft(h.id)[ik(x)])).length;
-function tapForm(h){
-  const { list, fix } = tapList(h); if (!list.length && (h.ox || h.photo)) return '';
+function tapForm(h, fix){
+  const list = tapList(h, fix); if (!list.length && (fix || h.ox || h.photo)) return '';
   const pages = [...new Set(list.map(x => x.page))], n = list.filter(x => x.t !== 's').length, id = h.id, files = shots[id] || [];
-  return `${fix ? `<h4 class="fixh">틀린 문제만 다시 풀어 보세요</h4><p class="meta">한 번만 다시 낼 수 있어요. 다 못 풀었으면 푼 것만 내도 돼요.</p>` : `<label class="camera" for="ph${id}"><b>${files.length ? `사진 ${files.length}장 골랐어요` : '푼 페이지 찍기'}</b><span class="meta">${files.length ? '다시 고르려면 눌러요' : h.photo ? '사진은 이미 냈어요. 더 낼 때만 찍어요' : '숙제한 쪽을 모두 찍어요. 8장까지 낼 수 있어요'}</span></label><input id="ph${id}" class="hwph" data-hw="${id}" type="file" accept="image/*" multiple hidden>`}
+  return `<div class="tapform" data-hw="${id}"${fix ? ' data-fix="1"' : ''}>${fix ? `<h4 class="fixh">틀린 문제만 다시 풀어 보세요</h4><p class="meta">한 번만 다시 낼 수 있어요. 다 못 풀었으면 푼 것만 내도 돼요.</p>` : `<label class="camera" for="ph${id}"><b>${files.length ? `사진 ${files.length}장 골랐어요` : '푼 페이지 찍기'}</b><span class="meta">${files.length ? '다시 고르려면 눌러요' : h.photo ? '사진은 이미 냈어요. 더 낼 때만 찍어요' : '숙제한 쪽을 모두 찍어요. 8장까지 낼 수 있어요'}</span></label><input id="ph${id}" class="hwph" data-hw="${id}" type="file" accept="image/*" multiple hidden>`}
     ${pages.map(p => `<section class="tappg">${p == null ? '' : `<h4>${p}쪽</h4>`}${list.filter(x => x.page === p).map(x => tapRow(h, x)).join('')}</section>`).join('')}
-    <div class="tapend">${n ? `<p class="meta" id="tn${id}">${n}문제 중 ${answered(h, list)}개 눌렀어요</p>` : ''}<button class="pri" type="button" data-act="tapsend" data-id="${id}">${n ? (fix ? '다시 채점하기' : '채점하기') : '숙제 내기'}</button></div>`;
+    <div class="tapend">${n ? `<p class="meta">${n}문제 중 ${answered(h, list)}개 눌렀어요</p>` : ''}<button class="pri" type="button" data-act="tapsend" data-id="${id}">${n ? (fix ? '다시 채점하기' : '채점하기') : '숙제 내기'}</button></div></div>`;
 }
 function hwItem(h){
   const okN = (h.ox || []).filter(o => o === true).length, allN = (h.ox || []).filter(o => o !== null).length, url = student.answerUrl(h.anspath);
   const res = h.ox ? `<div class="ox">${h.ox.map((o, i) => o === null ? '' : `<span class="${o ? 'o' : 'x'}">${i+1}<b>${o ? 'O' : 'X'}</b>${h.mine?.[i] ? `<small>${esc(h.mine[i])}</small>` : ''}</span>`).join('')}</div><p class="meta">${okN} / ${allN} 맞음</p>`
     : h.pg?.length ? pgGrid(h.pg, g => fixOf(h, g)) : h.photo ? '<p class="meta"><span class="tag yes">사진을 냈어요</span> 선생님이 보고 확인해요.</p>' : '';
-  return `<div class="item hwone"><h3>${esc(h.what)}</h3>${h.wself === false && h.wrong?.length && !h.ox && !h.pg?.length ? `<p class="meta">선생님이 적은 틀린 번호: ${h.wrong.join(', ')}</p>` : ''}${res}${tapForm(h)}${h.ox && (url || h.anstext) ? `<details><summary class="meta">정답 보기</summary>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener"><img class="ansimg" src="${esc(url)}" alt="정답"></a>` : ''}${h.anstext ? `<p class="anstext">${esc(h.anstext)}</p>` : ''}</details>` : ''}</div>`;
+  return `<div class="item hwone"><h3>${esc(h.what)}</h3>${h.wself === false && h.wrong?.length && !h.ox && !h.pg?.length ? `<p class="meta">선생님이 적은 틀린 번호: ${h.wrong.join(', ')}</p>` : ''}${res}${h.pg?.length && tapList(h).length ? '<h4 class="fixh">아직 안 푼 문제</h4>' : ''}${tapForm(h)}${tapForm(h, true)}${h.ox && (url || h.anstext) ? `<details><summary class="meta">정답 보기</summary>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener"><img class="ansimg" src="${esc(url)}" alt="정답"></a>` : ''}${h.anstext ? `<p class="anstext">${esc(h.anstext)}</p>` : ''}</details>` : ''}</div>`;
 }
 // 채점 결과: 쪽마다 번호별 O/X. 서술형은 △(선생님 확인 전), 고쳐서 다시 낸 문제는 아래에 작은 O/X
 function pgGrid(list, fx = () => null){
@@ -235,8 +234,8 @@ document.addEventListener('click', async e => {
   finally { b.disabled = false; }
 });
 const hwBy = id => hwList().find(h => h.id === id);
-const tapCount = h => { const { list, fix } = tapList(h), n = $('tn' + h.id); if (n) n.textContent = `${list.filter(x => x.t !== 's').length}문제 중 ${answered(h, list)}개 눌렀어요`; const s = document.querySelector(`[data-act=tapsend][data-id="${h.id}"]`); if (s?.dataset.sure){ delete s.dataset.sure; s.textContent = fix ? '다시 채점하기' : '채점하기'; } };
-const hwIdOf = el => +el.closest('.hwone').querySelector('[data-act=tapsend]').dataset.id;
+const tapCount = el => { const f = el.closest('.tapform'), h = hwBy(+f.dataset.hw), fix = !!f.dataset.fix, list = tapList(h, fix), s = f.querySelector('[data-act=tapsend]'); f.querySelector('.tapend .meta').textContent = `${list.filter(x => x.t !== 's').length}문제 중 ${answered(h, list)}개 눌렀어요`; if (s.dataset.sure){ delete s.dataset.sure; s.textContent = '채점하기'; } };
+const hwIdOf = el => +el.closest('.tapform').dataset.hw;
 function tap(b){
   const id = hwIdOf(b), h = hwBy(id), k = b.dataset.tap, v = b.dataset.v, x = h.tap.find(y => ik(y) === k), d = draft(id), row = b.closest('.taprow');
   if (b.dataset.i != null){ const a = [...String(d[k] || '-'.repeat(+x.t.slice(1)))]; a[+b.dataset.i] = a[+b.dataset.i] === v ? '-' : v; d[k] = a.join(''); }
@@ -244,12 +243,12 @@ function tap(b){
   else { const s = new Set(String(d[k] || '').split(',').filter(Boolean)); s.has(v) ? s.delete(v) : s.add(v); d[k] = [...s].sort().join(','); }
   keep(id);
   const now = d[k] || ''; row.querySelectorAll('.tapb').forEach(y => y.setAttribute('aria-pressed', y.dataset.i != null ? now[+y.dataset.i] === y.dataset.v : now.split(',').includes(y.dataset.v)));
-  tapCount(h);
+  tapCount(b);
 }
-document.addEventListener('input', e => { const el = e.target.closest('.tapi'); if (!el) return; const id = hwIdOf(el); draft(id)[el.dataset.tap] = el.value.trim(); keep(id); tapCount(hwBy(id)); });
+document.addEventListener('input', e => { const el = e.target.closest('.tapi'); if (!el) return; const id = hwIdOf(el); draft(id)[el.dataset.tap] = el.value.trim(); keep(id); tapCount(el); });
 document.addEventListener('change', e => { const el = e.target.closest('.hwph'); if (!el || !el.files.length) return; shots[+el.dataset.hw] = [...el.files].slice(0, 8); const l = document.querySelector(`label[for="${el.id}"]`); l.querySelector('b').textContent = `사진 ${shots[+el.dataset.hw].length}장 골랐어요`; l.querySelector('.meta').textContent = '다시 고르려면 눌러요'; });
 async function tapSend(b, id){
-  const h = hwBy(id), { list, fix } = tapList(h), files = fix ? [] : shots[id] || [], n = list.filter(x => x.t !== 's').length, got = answered(h, list);
+  const h = hwBy(id), fix = !!b.closest('.tapform').dataset.fix, list = tapList(h, fix), files = fix ? [] : shots[id] || [], n = list.filter(x => x.t !== 's').length, got = answered(h, list);
   if (!fix && !h.photo && !files.length){ toast('푼 페이지 사진을 먼저 찍어 주세요'); document.querySelector(`label[for="ph${id}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
   if (fix && !got){ toast('다시 푼 답을 눌러 주세요'); return; }
   if (got < n && !fix && !b.dataset.sure){ b.dataset.sure = 1; b.textContent = `안 푼 ${n - got}문제는 비워 두고 내기`; toast(`아직 안 누른 문제가 ${n - got}개 있어요`); return; }

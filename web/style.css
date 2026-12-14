@@ -279,3 +279,4 @@ button,.blocks label{transition-timing-function:var(--ease-out)}
 .ox .fx{display:block;font-weight:700;opacity:1}
 @media(max-width:300px){.t-g .opts{grid-template-columns:repeat(3,minmax(0,1fr))}.tapb{max-width:none}}
 @media(max-width:340px){.hwone{padding:18px 12px}.opts{gap:4px}.taprow{grid-template-columns:2.2em minmax(0,1fr);gap:4px}}
+.tapform{display:contents}
