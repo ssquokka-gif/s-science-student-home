@@ -1,6 +1,6 @@
 // 학생이 찍은 문제집 페이지 → 쪽·번호·학생 답 읽기 → 정답표(answer_bank)로 바로 O/X.
 // 정답표에 없는 문항만 AI가 직접 풀어서 매기고 'AI'로 표시해요. 정답은 학생에게 보내지 않아요.
-const { rpc, gemini, img, photo, circ, MARKS, VISION, INGEST_MODEL, keepAlive } = require('./_gemini');
+const { rpc, claude, gemini, img, photo, circ, MARKS, VISION, INGEST_MODEL, keepAlive } = require('./_gemini');
 
 const JUDGE = list => `과학 문제 채점이에요. 문항마다 정답(해설)과 학생 답을 비교해 뜻이 맞는지만 판단해 주세요.
 - 표기만 다르면 맞음: 화학식과 이름(NaCl = 염화 나트륨), 단위 표기, 띄어쓰기, 같은 뜻의 다른 말.
@@ -127,7 +127,8 @@ async function readLite(pages){
 // 문제집을 안 고르고 찍은 사진: 쪽 번호·제목·번호를 읽어 어느 문제집인지 찾아요 (16_auto_book_nowork.sql). 점수가 높고 2등과 차이가 나야 정해요
 const sureBook = list => { const [a, b] = list; return a && a.v >= 1.8 && (!b || a.v - b.v >= .3) ? a : null; };
 async function guessBook(token, images, models = [L31, L35]){
-  const w = await lite([{ text: WHICH(images.length, []) }, ...images.flatMap((d, i) => [{ text: `사진 ${i + 1}` }, img(d)])], models);
+  const ask = [{ text: WHICH(images.length, []) }, ...images.flatMap((d, i) => [{ text: `사진 ${i + 1}` }, img(d)])];
+  const w = models[0] === L31 && await claude(ask) || await lite(ask, models);
   const shots = Array.isArray(w) ? w.flatMap(x => x?.photos || [x]) : w?.photos || [];
   const ps = shots.flatMap(s => onePage(s?.pages || [])), foot = [...new Set(ps.map(p => p?.foot).filter(Boolean))].join(' ');   // 같은 숙제 사진이니 쪽 아래 단원 이름은 서로 나눠 써요
   const seen = ps.map(p => ({ page: +p?.seen || null, section: `${foot} ${p?.title || ''}`.trim().slice(0, 300), nums: [].concat(p?.nums || []).map(n => String(n).slice(0, 20)) })).filter(p => p.nums.length);
@@ -156,7 +157,7 @@ module.exports = async (req, res) => {
     // 쪽마다 어떤 번호가 있는지 (정답은 빼고). 숙제에 쪽 범위가 적혀 있으면 그 쪽만. 13_photo_pages.sql 실행 전이면 빈 목록
     const map = await rpc('student_page_map', { p_token: token, p_book: +book, p_hw: hw ? +hw : null }).catch(e => { console.error('page_map', e.message); return []; });
     if (find) return send(200, { photos: await findLite(images, map) });
-    const look = async () => { const r = await gemini([{ text: READ(images.length, map) }, ...pics], 0, VISION.slice(0, 1), 1), pages = (Array.isArray(r) ? r.flatMap(x => x?.pages || (x?.items ? [x] : [])) : r.pages) || []; if (!pages.some(p => p?.items?.length)) throw Object.assign(new Error('empty'), { code: 'ai_empty' }); return collect(pages); };
+    const look = async () => { const ask = [{ text: READ(images.length, map) }, ...pics], r = await claude(ask) || await gemini(ask, 0, VISION.slice(0, 1), 1), pages = (Array.isArray(r) ? r.flatMap(x => x?.pages || (x?.items ? [x] : [])) : r.pages) || []; if (!pages.some(p => p?.items?.length)) throw Object.assign(new Error('empty'), { code: 'ai_empty' }); return collect(pages); };
     // 읽은 것 → 쪽을 바로잡고 { '쪽|번호': 문항 } 으로
     const collect = async pages => {
       pages = pages.filter(Boolean); const numsOf = p => (p.items || []).filter(it => it && it.num != null).map(it => String(it.num).slice(0, 20));
@@ -168,7 +169,7 @@ module.exports = async (req, res) => {
       for (const p of pages) for (const it of p.items || []) if (it && it.num != null){ const x = { page: p.page ?? found.get(p)?.[String(it.num).slice(0, 20)] ?? null, section: p.section ?? null, num: String(it.num).slice(0, 20), mine: circ(it.mine, 300), work: typeof it.work === 'boolean' ? it.work : null }, k = [x.page ?? x.section, key(x.num)].join('|'); if (all.get(k)?.mine == null) all.set(k, x); }
       return all;
     };
-    // 가장 잘 읽는 모델로 읽어요(빈 답이면 한 번 더). 붐비거나 한도가 차면 기다리지 않고 화면이 사진을 잘라서(okPages) 다시 보내요. 같은 긴 글로 다른 모델에 물으면 정답을 지어내니(56~72%) 넘기지 마세요
+    // Claude 가 먼저 읽고(실제 숙제 38/38), 못 쓰면 무료 모델 가운데 가장 잘 읽는 모델로 읽어요(빈 답이면 한 번 더). 붐비거나 한도가 차면 기다리지 않고 화면이 사진을 잘라서(okPages) 다시 보내요. 같은 긴 글로 다른 모델에 물으면 정답을 지어내니(56~72%) 넘기지 마세요
     const all = okPages ? await collect(await readLite(given.map(p => ({ ...p, page: +p.page || null, items: p.items.map(x => ({ num: String(x.num).slice(0, 20), img: x.img })) })))) : await look().catch(e => { if (e.code === 'ai_empty') return look(); throw e; });
     const items = [...all.values()];
     if (!items.length) return send(422, { error: 'nothing_read' });

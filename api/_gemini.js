@@ -36,6 +36,20 @@ async function gemini(parts, maxTokens, model, tries = 2){
   try { return JSON.parse(txt.replace(/^\s*```(json)?|```\s*$/g, '').trim()); }
   catch { throw Object.assign(new Error('ai_unreadable'), { code: 'ai_unreadable' }); }
 }
+// Claude 로 읽기. ANTHROPIC_API_KEY 가 있을 때만 쓰고, 없거나 실패하면 null 을 돌려줘서 부른 쪽이 무료 모델로 넘어가요 (크레딧이 다 떨어져도 채점은 계속)
+async function claude(parts, maxTokens = 8000, tries = 2){
+  const k = process.env.ANTHROPIC_API_KEY; if (!k) return null;
+  const content = parts.map(p => p.text != null ? { type: 'text', text: p.text } : { type: 'image', source: { type: 'base64', media_type: p.inline_data.mime_type, data: p.inline_data.data } });
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': k, 'anthropic-version': '2023-06-01', 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(90000),
+      body: JSON.stringify({ model: process.env.CLAUDE_MODEL || 'claude-sonnet-5-5', max_tokens: maxTokens, messages: [{ role: 'user', content }] }) });
+    if (!r.ok){ console.error('claude', r.status, (await r.text()).slice(0, 300)); if (tries > 1 && (r.status === 429 || r.status >= 500)){ await new Promise(s => setTimeout(s, 3000 + Math.random() * 3000)); return claude(parts, maxTokens, tries - 1); } return null; }
+    const d = await r.json(); console.log('claude', JSON.stringify(d.usage));
+    return jsonIn((d.content || []).filter(c => c.type === 'text').map(c => c.text).join(''));
+  } catch (e) { console.error('claude', e.message); return null; }
+}
+// 앞뒤에 말이나 ``` 가 붙어도 JSON 만 꺼내요
+const jsonIn = t => JSON.parse(t.slice(t.search(/[[{]/), Math.max(t.lastIndexOf('}'), t.lastIndexOf(']')) + 1));
 // 하루 무료 횟수가 찬 모델은 건너뛰고 다음 모델로 (녹음 요약·숙제 말하기·정답 사진 읽기). 긴 녹음도 기다리게 시간 제한은 두지 않아요
 const BACKUP = (process.env.GEMINI_BACKUP_MODELS || 'gemini-3.5-flash-lite,gemini-3.1-flash-lite').split(',').map(s => s.trim()).filter(Boolean);
 async function geminiAny(parts, maxTokens, models = [MODEL, ...BACKUP, INGEST_MODEL]){
@@ -75,4 +89,4 @@ const MARKS = `- 사진 한 장을 조금 겹치게 둘로 나눠 진하게 바�
 - 뒷장이 비쳐 거꾸로 보이는 글자는 무시해요.
 - 정답일 것 같은 보기를 적지 마세요. 학생이 틀린 답을 골랐으면 틀린 그대로 적어요.`;
 
-module.exports = { keepAlive, geminiAny, mediaType, MARKS, VISION, photo, SB_URL, SB_KEY, INGEST_MODEL, rpc, isTeacher, gemini, img, circ };
+module.exports = { claude, jsonIn, keepAlive, geminiAny, mediaType, MARKS, VISION, photo, SB_URL, SB_KEY, INGEST_MODEL, rpc, isTeacher, gemini, img, circ };
