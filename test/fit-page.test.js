@@ -15,7 +15,7 @@ a.equal(vote([{ mine: null, hand: null, marks: [{ n: 1, shape: 'X' }, { n: 2, sh
 const cutOff = (mine, ...m) => ({ mine, hand: null, marks: m.map(([n, shape]) => ({ n, shape })) });
 a.equal(vote([cutOff('1', [1, '빗금'], [2, '빗금'], [4, '체크'])]), '4'); a.equal(vote([cutOff('1', [1, '빗금'], [2, 'X'], [1, '동그라미'])]), '1'); a.equal(vote([cutOff('3', [3, '빗금'])]), '3'); a.equal(vote([cutOff('5', [1, '빗금'], [2, '빗금'])]), '5');
 a.equal(plain('⑤, ②'), '2,5'); a.equal(plain('3번'), '3'); a.equal(clash([{ box: [151, 8, 873, 381] }, { box: [351, 8, 706, 362] }, { box: [156, 442, 389, 946] }]), 1); a.equal(clash([{ box: [176, 11, 412, 355] }, { box: [400, 11, 608, 355] }]), 0);
-a.equal(plain('3,3'), '3'); a.equal(plain('1,2,3,4,5'), null); a.equal(plain('null'), null); a.equal(plain(' 지방 '), '지방');
+a.equal(plain('3,3'), '3'); a.equal(plain('1,2,3,4,5'), null); a.equal(plain('1,2,3,4'), null); a.equal(plain('1,2,3'), '1,2,3'); a.equal(plain('null'), null); a.equal(plain(' 지방 '), '지방');
 const B = (nums, ids) => ids.map(d => byId(nums.map((num, i) => ({ num, i })), ids).get(d)?.i);
 a.deepEqual(B(['1-18', '1-19'], ['1-18', '1-19']), [0, 1]); a.deepEqual(B([19, '18'], ['1-18', '1-19']), [1, 0]); a.deepEqual(B([1, 2, 1], ['1-1', '1-2', '2-1']), [0, 1, 2]); a.deepEqual(B([1, 2], ['1-1', '1-2', '2-1']), [undefined, 1, undefined]);
 // 풀이 흔적: 목록을 적은 첫 모델 말을 따르고, 아무도 말이 없으면 모름

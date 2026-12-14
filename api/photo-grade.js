@@ -72,7 +72,7 @@ const CROPS = '문항 하나씩 크게 자른 사진을 번호를 붙여 보내�
 // 모델이 엉뚱한 글을 보내면 다음 모델로 한 번 더. 1분에 15번 한도라 학생이 몰리면 기다렸다 다시 (서버 한도 300초 안에서)
 const lite = async (parts, models, tries = models.length > 1 ? 3 : 8) => { for (const [i, m] of models.entries()) try { return await gemini(parts, 0, [m], tries); } catch (e) { if (i === models.length - 1 || !String(e.code).startsWith('ai_')) throw e; } };
 const itemsOf = j => (Array.isArray(j) ? j[0]?.items || j : j?.items) || [];
-const plain = v => { const t = circ(v, 300); if (t == null || !t || t === 'null') return null; const n = t.replace(/[\s번]/g, ''); if (!/^[1-9](,[1-9])*$/.test(n)) return t; const s = [...new Set(n.split(','))].sort(); return s.length > 4 ? null : s.join(','); };   // 보기를 거의 다 골랐다고 읽으면 빗금을 잘못 본 것
+const plain = v => { const t = circ(v, 300); if (t == null || !t || t === 'null') return null; const n = t.replace(/[\s번]/g, ''); if (!/^[1-9](,[1-9])*$/.test(n)) return t; const s = [...new Set(n.split(','))].sort(); return s.length > 3 ? null : s.join(','); };   // 보기를 거의 다 골랐다고 읽으면 빗금을 잘못 본 것
 // 풀이 흔적: 손글씨 목록(other)을 적은 첫 모델 말을 따라요. 실제 숙제로 재 보니 3.1-flash-lite 가 체크만 한 학생(0/13)과 푼 학생(10/13, 12/13)을 가장 잘 갈랐어요. 아무도 말이 없으면 모름
 const worked = reads => { const w = reads.find(x => Array.isArray(x?.other)); return w ? w.other.length > 0 : null; };
 // 읽은 모델마다 정한 답에 1표, 손글씨·체크에 0.5표씩. 첫 번째(가장 잘 읽는 모델)는 1.5배. 표가 같으면 더 많은 모델이 본 답
