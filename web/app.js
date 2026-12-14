@@ -69,18 +69,19 @@ async function tryPin(){
   pinBusy = true; $('gpin').disabled = true;
   try {
     tok = await student.pinLogin(cls, pw, jkey, pinName, pin);
-    try { localStorage.setItem(KEY, tok); if (jkey) localStorage.setItem(ME, JSON.stringify({ cls, name: pinName, key: jkey })); } catch {}
+    try { localStorage.setItem(KEY, tok); if (jkey){ const m = JSON.stringify({ cls, name: pinName, key: jkey }); localStorage.setItem(ME, m); localStorage.setItem(KEY + jkey, JSON.stringify({ tok, me: m })); } } catch {}
     $('gpw').value = ''; $('gpin').value = ''; await enter();
   } catch(err){ $('gerr').textContent = friendly(err); $('gpin').value = ''; }
   finally { pinBusy = false; $('gpin').disabled = false; if (!$('gate').hidden) $('gpin').focus(); }
 }
-$('notMe').addEventListener('click', () => { try { localStorage.removeItem(ME); localStorage.removeItem(KEY); } catch {} showGate(); });
-$('out').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch {} tok = null; showGate(); });
+const forget = () => { try { localStorage.removeItem(KEY); localStorage.removeItem(KEY + (getMe()?.key || '')); } catch {} };
+$('notMe').addEventListener('click', () => { forget(); try { localStorage.removeItem(ME); } catch {} showGate(); });
+$('out').addEventListener('click', () => { forget(); tok = null; showGate(); });
 
 // ---------- app ----------
 async function enter(){
   try { H = await student.home(tok); }
-  catch(err){ try { localStorage.removeItem(KEY); } catch {} $('gerr').textContent = friendly(err); return showGate(); }
+  catch(err){ forget(); $('gerr').textContent = friendly(err); return showGate(); }
   $('gate').hidden = true; $('app').hidden = false; render();
 }
 async function reload(){ try { H = await student.home(tok); render(); } catch(err){ toast(friendly(err)); } }
@@ -287,5 +288,9 @@ document.addEventListener('submit', async e => {
 });
 
 // ---------- start ----------
-try { tok = localStorage.getItem(KEY); } catch {}
+// 두 반을 다니는 학생: 다른 반 링크를 열면 그 반으로 들어가요 (그 반에 들어온 적이 없으면 이름부터 골라요)
+try {
+  if (JK && getMe()?.key !== JK){ const s = JSON.parse(localStorage.getItem(KEY + JK) || 'null'); if (s){ localStorage.setItem(KEY, s.tok); localStorage.setItem(ME, s.me); tok = s.tok; } }
+  else tok = localStorage.getItem(KEY);
+} catch {}
 if (tok) enter(); else showGate();
