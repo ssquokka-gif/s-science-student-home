@@ -54,5 +54,11 @@
     "api/*.js": {
       "maxDuration": 300
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/p/:key",
+      "destination": "/parent"
+    }
+  ]
 }
