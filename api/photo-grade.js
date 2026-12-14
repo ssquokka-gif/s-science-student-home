@@ -44,14 +44,15 @@ function fitPage(page, nums, map){
 // ---- 가벼운 모델(무료 하루 500번씩)로 읽기: 쪽 찾기 → 문항 자리 찾기 → 문항마다 크게 잘라 두 모델이 따로 읽기 → 다르면 한 번 더 ----
 // 큰 모델의 하루 20번이 찼을 때 화면이 이 길로 다시 보내요 (web/api.js 의 lite)
 const L35 = 'gemini-3.5-flash-lite', L31 = 'gemini-3.1-flash-lite';
-const WHICH = (n, map) => `과학 문제집을 찍은 사진 ${n}장이에요. 사진마다 크게 찍힌 쪽이 몇 쪽인지 찾아요. 펼친 두 쪽이 다 크게 보이면 둘 다, 옆에 일부만 걸친 쪽은 빼요.
-- nums: 그 쪽에 보이는 굵은 문항 번호를 사진에서 읽은 그대로. 왼쪽이 잘려 번호가 안 보이는 문항도 순서로 알아내요
-- title: 그 쪽 위나 아래에 인쇄된 단원 이름과 코너 제목(보이는 만큼)
-- seen: 그 쪽에 인쇄된 쪽 번호. 안 보이면 null
+const WHICH = (n, map) => `과학 문제집을 찍은 사진 ${n}장이에요. 사진마다 크게 찍힌 쪽이 몇 쪽인지 찾아요. 펼친 두 쪽이 다 크게 보이면 둘 다, 옆에 일부만 걸친 쪽은 빼요. 나란한 두 단은 같은 쪽이니 하나로 묶어요.
+- foot: 그 쪽 맨 아래 구석, 쪽 번호 바로 옆에 작게 인쇄된 단원 이름 그대로(예: "01. 물질의 특성"). 안 보이면 null
+- seen: 그 쪽 맨 아래 구석에 인쇄된 쪽 번호. 둘레에 동그라미나 낙서가 있어도 읽어요. 안 보이면 null
+- nums: 그 쪽에 보이는 굵은 문항 번호를 사진에서 읽은 그대로. "유형 1", "유제 2"처럼 앞에 말이 붙은 번호와 ①②③은 빼요. 왼쪽이 잘려 번호가 안 보이는 문항도 순서로 알아내요
+- title: 그 쪽에 인쇄된 단원 이름과 코너 제목(보이는 만큼)
 - page: seen이 있으면 그 번호, 없으면 ${map.length ? `[정답표 쪽 목록]에서 title과 nums가 맞는 쪽
 [정답표 쪽 목록]
 ${map.map(x => `${x.p}쪽 ${x.s || ''} (${x.n.join(',')}번)`).join('\n')}` : 'null'}
-JSON만: {"photos":[{"photo":1,"pages":[{"nums":[5,6],"title":"...","seen":null,"page":278}]}]}`;
+JSON만: {"photos":[{"photo":1,"pages":[{"foot":"...","seen":null,"nums":[5,6],"title":"...","page":278}]}]}`;
 const BOX = (page, nums) => `책 한 쪽 사진이에요. ${page ? page + '쪽의' : '이 쪽의'} 문항 ${nums.join(', ')}번의 자리를 하나씩 찾아요. 다른 쪽 문항은 빼요.
 - 한 문항은 문제 글 → 그림·표·<보기> 상자 → 보기 ①~⑤(서술형은 답 쓰는 줄)까지 전부예요. 그림이나 상자 아래에 나오는 "이에 대한 설명으로 옳은 것은?" 같은 굵은 줄은 새 문항이 아니라 같은 문항의 뒷부분이에요.
 - 왼쪽이 잘려 번호가 안 보이는 단은 번호 대신 이 규칙으로 나눠요: 보기 ⑤까지 끝난 다음에 나오는 첫 굵은 줄이 다음 문항의 시작이에요. 단 하나에 보기 묶음이 몇 개인지 세어 문항 수와 맞는지 확인해요.
@@ -83,14 +84,18 @@ const boxesOf = j => itemsOf(j).map(x => ({ num: String(x.num).slice(0, 20), box
 // 같은 단에서 서로 절반 가까이 겹친 쌍의 수 (한 문항 자리에 옆 문항이 들어간 것)
 const clash = l => { let n = 0; l.forEach(({ box: a }, i) => l.slice(i + 1).forEach(({ box: b }) => { const over = (s, e) => Math.min(a[e], b[e]) - Math.max(a[s], b[s]); if (over(1, 3) > .5 * Math.min(a[3] - a[1], b[3] - b[1]) && over(0, 2) > .4 * Math.min(a[2] - a[0], b[2] - b[0])) n++; })); return n; };
 
+// 한 쪽을 단마다 나눠 적고 한쪽에만 쪽 번호를 붙이기도 해요. 사진에서 읽은 쪽 번호가 하나뿐이면 한 쪽으로 합쳐요
+const onePage = ps => { const seen = [...new Set(ps.map(p => +p?.seen || 0).filter(Boolean))], say = k => [...new Set(ps.map(p => p?.[k]).filter(Boolean))].join(' ');
+  return seen.length !== 1 || ps.length < 2 ? ps : [{ foot: say('foot'), title: say('title'), seen: seen[0], page: seen[0], nums: [...new Set(ps.flatMap(p => [].concat(p?.nums || []).map(String)))] }]; };
+
 async function findLite(images, map){
   const on = p => map.find(x => { const [a, b] = String(x.p).split('~').map(Number); return p >= a && p <= (b || a); });
   const shots = w => { w = Array.isArray(w) ? w.flatMap(x => x?.photos || [x]) : w?.photos || []; return images.map((_, i) => (w.find(x => parseInt(String(x?.photo).replace(/\D/g, ''), 10) === i + 1) || w[i])?.pages || []); };   // 답 모양이 조금씩 달라요
   const which = m => lite([{ text: WHICH(images.length, map) }, ...images.flatMap((d, i) => [{ text: `사진 ${i + 1}` }, img(d)])], m).then(w => { const s = shots(w); if (!s.some(p => p.length)) console.error('which_empty', JSON.stringify(w).slice(0, 400)); return s; });
   let seen = await which([L31, L35]); if (!seen.every(p => p.length)){ const more = await which([L35, L31]); seen = seen.map((p, i) => p.length ? p : more[i]); }
   const photos = images.map((_, i) => { const m = new Map();
-    for (const p of seen[i]){ const nums = [].concat(p?.nums || []).map(n => String(n).slice(0, 20)); if (!nums.length) continue;
-      const page = map.length ? fitPage(+p.page || null, nums, map) : +p.seen || null, o = m.get(page) || { page, section: p.title ? String(p.title) : null, nums: [] }; o.nums.push(...nums.filter(n => !o.nums.includes(n))); m.set(page, o); }
+    for (const p of onePage(seen[i])){ const nums = [].concat(p?.nums || []).map(n => String(n).slice(0, 20)); if (!nums.length) continue;
+      const page = map.length ? fitPage(+p.seen || +p.page || null, nums, map) : +p.seen || null, o = m.get(page) || { page, section: [p.foot, p.title].filter(Boolean).join(' ') || null, nums: [] }; o.nums.push(...nums.filter(n => !o.nums.includes(n))); m.set(page, o); }
     return [...m.values()].map(o => { const x = o.page != null && map.filter(y => on(o.page) && String(y.p) === String(on(o.page).p)).flatMap(y => y.n); return { ...o, nums: x?.length && !String(on(o.page).p).includes('~') ? [...new Set(x)] : o.nums }; }); });
   return Promise.all(photos.map(async (ps, i) => { const out = await Promise.all(ps.map(async p => { const ask = m => lite([{ text: BOX(p.page, p.nums) }, photo(images[i])], m).then(j => boxesOf(j).filter(x => p.nums.some(n => key(n) === key(x.num))));
       // 빠진 문항이나 겹친 자리가 있을 때만 다른 모델에 한 번 더 묻고, 흠이 적은 쪽을 써요
@@ -123,7 +128,8 @@ const sureBook = list => { const [a, b] = list; return a && a.v >= 1.8 && (!b ||
 async function guessBook(token, images){
   const w = await lite([{ text: WHICH(images.length, []) }, ...images.flatMap((d, i) => [{ text: `사진 ${i + 1}` }, img(d)])], [L31, L35]);
   const shots = Array.isArray(w) ? w.flatMap(x => x?.photos || [x]) : w?.photos || [];
-  const seen = shots.flatMap(s => s?.pages || []).map(p => ({ page: +p?.seen || null, section: p?.title ? String(p.title).slice(0, 200) : '', nums: [].concat(p?.nums || []).map(n => String(n).slice(0, 20)) })).filter(p => p.nums.length);
+  const ps = shots.flatMap(s => onePage(s?.pages || [])), foot = [...new Set(ps.map(p => p?.foot).filter(Boolean))].join(' ');   // 같은 숙제 사진이니 쪽 아래 단원 이름은 서로 나눠 써요
+  const seen = ps.map(p => ({ page: +p?.seen || null, section: `${foot} ${p?.title || ''}`.trim().slice(0, 300), nums: [].concat(p?.nums || []).map(n => String(n).slice(0, 20)) })).filter(p => p.nums.length);
   if (!seen.length) throw Object.assign(new Error('empty'), { code: 'nothing_read' });
   const list = await rpc('student_find_book', { p_token: token, p_pages: seen });
   return { book: sureBook(list), list, seen };
@@ -146,7 +152,7 @@ module.exports = async (req, res) => {
     // 쪽마다 어떤 번호가 있는지 (정답은 빼고). 숙제에 쪽 범위가 적혀 있으면 그 쪽만. 13_photo_pages.sql 실행 전이면 빈 목록
     const map = await rpc('student_page_map', { p_token: token, p_book: +book, p_hw: hw ? +hw : null }).catch(e => { console.error('page_map', e.message); return []; });
     if (find) return send(200, { photos: await findLite(images, map) });
-    const look = async () => { const r = await gemini([{ text: READ(images.length, map) }, ...pics], 0, VISION.slice(0, 1)), pages = (Array.isArray(r) ? r.flatMap(x => x?.pages || (x?.items ? [x] : [])) : r.pages) || []; if (!pages.some(p => p?.items?.length)) throw Object.assign(new Error('empty'), { code: 'ai_empty' }); return collect(pages); };
+    const look = async () => { const r = await gemini([{ text: READ(images.length, map) }, ...pics], 0, VISION.slice(0, 1), 1), pages = (Array.isArray(r) ? r.flatMap(x => x?.pages || (x?.items ? [x] : [])) : r.pages) || []; if (!pages.some(p => p?.items?.length)) throw Object.assign(new Error('empty'), { code: 'ai_empty' }); return collect(pages); };
     // 읽은 것 → 쪽을 바로잡고 { '쪽|번호': 문항 } 으로
     const collect = async pages => {
       pages = pages.filter(Boolean); const numsOf = p => (p.items || []).filter(it => it && it.num != null).map(it => String(it.num).slice(0, 20));
@@ -158,7 +164,7 @@ module.exports = async (req, res) => {
       for (const p of pages) for (const it of p.items || []) if (it && it.num != null){ const x = { page: p.page ?? found.get(p)?.[String(it.num).slice(0, 20)] ?? null, section: p.section ?? null, num: String(it.num).slice(0, 20), mine: circ(it.mine, 300), work: typeof it.work === 'boolean' ? it.work : null }, k = [x.page ?? x.section, key(x.num)].join('|'); if (all.get(k)?.mine == null) all.set(k, x); }
       return all;
     };
-    // 가장 잘 읽는 모델로 읽어요(빈 답이면 한 번 더). 한도가 차면 화면이 사진을 잘라서(okPages) 다시 보내요. 같은 긴 글로 다른 모델에 물으면 정답을 지어내니(56~72%) 넘기지 마세요
+    // 가장 잘 읽는 모델로 읽어요(빈 답이면 한 번 더). 붐비거나 한도가 차면 기다리지 않고 화면이 사진을 잘라서(okPages) 다시 보내요. 같은 긴 글로 다른 모델에 물으면 정답을 지어내니(56~72%) 넘기지 마세요
     const all = okPages ? await collect(await readLite(given.map(p => ({ ...p, page: +p.page || null, items: p.items.map(x => ({ num: String(x.num).slice(0, 20), img: x.img })) })))) : await look().catch(e => { if (e.code === 'ai_empty') return look(); throw e; });
     const items = [...all.values()];
     if (!items.length) return send(422, { error: 'nothing_read' });
@@ -193,4 +199,4 @@ module.exports = async (req, res) => {
     console.error(e); return send(500, { error: 'server' });
   }
 };
-module.exports.fitPage = fitPage; module.exports.vote = vote; module.exports.byId = byId; module.exports.plain = plain; module.exports.clash = clash; module.exports.worked = worked; module.exports.sureBook = sureBook;
+module.exports.fitPage = fitPage; module.exports.vote = vote; module.exports.byId = byId; module.exports.plain = plain; module.exports.clash = clash; module.exports.worked = worked; module.exports.sureBook = sureBook; module.exports.onePage = onePage;

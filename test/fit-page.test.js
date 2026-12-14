@@ -1,5 +1,5 @@
 // node test/fit-page.test.js
-const a = require('assert'), { fitPage: f, vote, byId, plain, clash, worked, sureBook } = require('../api/photo-grade.js');
+const a = require('assert'), { fitPage: f, vote, byId, plain, clash, worked, sureBook, onePage } = require('../api/photo-grade.js');
 const r = (x, y) => Array.from({ length: y - x + 1 }, (_, i) => String(x + i));
 const m = [{ p: '71', n: r(14, 18) }, { p: '72', n: r(1, 4) }, { p: '73', n: r(1, 6) }, { p: '74', n: r(7, 13) }, { p: '75', n: r(14, 19) }];
 a.equal(f(70, ['14', '15', '16'], m), 71);      // 없는 쪽 → 가까운 쪽
@@ -20,4 +20,6 @@ a.deepEqual(B(['1-18', '1-19'], ['1-18', '1-19']), [0, 1]); a.deepEqual(B([19, '
 a.equal(worked([{ work: false }, { work: true }]), true); a.equal(worked([{ work: false }, undefined]), false); a.equal(worked([{}, undefined]), null);
 // 문제집 찾기: 2등과 차이가 나야 정해요
 a.equal(sureBook([{ id: 1, v: 3 }, { id: 2, v: 2 }]).id, 1); a.equal(sureBook([{ id: 1, v: 2.1 }, { id: 2, v: 2 }]), null); a.equal(sureBook([{ id: 1, v: 1 }]), null); a.equal(sureBook([]), null);
+// 단마다 나눠 적은 한 쪽은 합치고, 펼친 두 쪽은 그대로
+a.deepEqual(onePage([{ seen: 14, nums: [1, 2] }, { seen: null, nums: [4] }]).map(p => [p.seen, p.nums]), [[14, ['1', '2', '4']]]); a.equal(onePage([{ seen: 14, nums: [1] }, { seen: 15, nums: [8] }]).length, 2); a.equal(onePage([{ nums: [1] }, { nums: [8] }]).length, 2);
 console.log('ok');
