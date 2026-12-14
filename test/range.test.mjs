@@ -1,7 +1,7 @@
 // node test/range.test.mjs  숙제 한 줄에서 쪽·번호 읽기
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
-const { parseRange, pickItems } = await import('data:text/javascript,' + encodeURIComponent(readFileSync(new URL('../web/range.js', import.meta.url), 'utf8')));
+const { parseRange, pickItems, keyOf } = await import('data:text/javascript,' + encodeURIComponent(readFileSync(new URL('../web/range.js', import.meta.url), 'utf8')));
 const t = (s, want) => assert.deepEqual(parseRange(s).map(g => `${g.a}-${g.b}:${g.nums ? g.nums.map(x => x.join('~')).join(',') : '*'}${g.not ? '!' + g.not.map(x => x.join('~')) : ''}${g.odd ?? ''}`), want, s);
 t('오투 3-1 진도교재 14쪽 1~8번, 15쪽 9~13번', ['14-14:1~8', '15-15:9~13']);
 t('오투 3-1 14~15쪽', ['14-15:*']); t('오투 3-1 진도교재 13~15쪽 (테스트)', ['13-15:*']);
@@ -11,4 +11,7 @@ t('14쪽 1번 3번', ['14-14:1~1,3~3']); t('p.14~15', ['14-15:*']); t('14, 16쪽
 t('14-15쪽 홀수번', ['14-15:*1']); t('주기율표 빈칸 연습지', []); t('워크북 3-1 1-5번', []); t('32~35쪽 1번부터 20번까지', ['32-35:1~20']);
 const bank = [['1'], ['2'], ['3']].map(([n]) => ({ p: 40, e: 43, n, t: 'c' })).concat({ p: 44, e: 44, n: '1', t: 's' }, { p: 44, e: 44, n: '유제1', t: 's' });
 assert.deepEqual(pickItems(parseRange('41쪽 2~4번, 44쪽'), bank), { items: [{ page: 41, num: '2', t: 'c' }, { page: 41, num: '3', t: 'c' }, { page: 44, num: '1', t: 's' }, { page: 44, num: '유제1', t: 's' }], miss: ['41쪽 4번'] });
+const k = (s, want) => assert.deepEqual(keyOf(s), want, s);
+k('1-③ 2-① 3-④', ['3', '1', '4']); k('1-2,4 2-3', ['2,4', '3']); k('1-2, 2-3, 3-5', ['2', '3', '5']); k('1-②, ④ 2-①⑥ 3-5', ['2,4', '1,6', '5']);
+k('1-ㄱ,ㄷ 2-3', ['ㄱ,ㄷ', '3']); k('3 1 4 2', ['3', '1', '4', '2']); k('3 ②④ 1', ['3', '2,4', '1']); k('①,③,②', ['1', '3', '2']); k('1) 산소 2) 24', ['산소', '24']); k('1번 3 2번 4', ['1번', '3', '2번', '4'].map(x => x.replace(/^(\d)번$/, '$1번')));
 console.log('ok');

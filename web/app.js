@@ -129,14 +129,14 @@ function tapList(h, fix){
   if (fix){ const bad = new Set(badNow(h).map(ik)); return h.tap.filter(x => bad.has(ik(x))); }
   const done = new Set((h.pg || []).filter(g => g.mine != null || g.ok !== null || g.judge).map(ik)); return h.tap.filter(x => !done.has(ik(x)));
 }
-const C5 = ['①','②','③','④','⑤'], GN = ['ㄱ','ㄴ','ㄷ','ㄹ','ㅁ','ㅂ'];
+const C5 = ['①','②','③','④','⑤'], C9 = [...C5, '⑥','⑦','⑧','⑨'], GN = ['ㄱ','ㄴ','ㄷ','ㄹ','ㅁ','ㅂ'];
 function tapRow(h, x){
   const v = String(draft(h.id)[ik(x)] ?? ''), on = v.split(','), bt = (val, nm, p, i) => `<button type="button" class="tapb" data-tap="${esc(ik(x))}" data-v="${val}"${i == null ? '' : ` data-i="${i}"`} aria-pressed="${p}">${nm}</button>`, t = x.t;
-  const body = t === 'c' || t === 'm' ? C5.map((c, i) => bt(i + 1, c, on.includes(String(i + 1)))).join('')
+  const body = t === 'c' || t === 'm' ? (t === 'm' ? C9 : C5).map((c, i) => bt(i + 1, c, on.includes(String(i + 1)))).join('')
     : t === 'g' ? GN.map(c => bt(c, c, on.includes(c))).join('')
     : t === 'w' ? `<input class="tapi" data-tap="${esc(ik(x))}" value="${esc(v)}" maxlength="60" placeholder="답 적기" aria-label="${esc(x.num)}번 답">`
     : /^x/.test(t) ? Array.from({ length: +t.slice(1) }, (_, i) => `<span class="oxp">${+t.slice(1) > 1 ? `<small>(${i + 1})</small>` : ''}${bt('O', 'O', v[i] === 'O', i)}${bt('X', 'X', v[i] === 'X', i)}</span>`).join('') : '';
-  return `<div class="taprow t-${t[0]}" role="group" aria-label="${esc(x.num)}번"><b>${esc(x.num)}</b>${body ? `<div class="opts">${body}</div>` : '<p class="meta">답을 글로 쓰는 문제라 사진을 보고 선생님이 확인해요</p>'}${t === 'm' || t === 'g' ? '<small class="meta">맞는 것을 모두 눌러요</small>' : ''}</div>`;
+  return `<div class="taprow t-${t[0]}" role="group" aria-label="${esc(x.num)}번"><b>${esc(x.num)}</b>${body ? `<div class="opts">${body}</div>` : '<p class="meta">답을 글로 쓰는 문제라 사진을 보고 선생님이 확인해요</p>'}${t === 'm' || t === 'g' ? '<small class="meta">맞는 것을 모두 눌러요. 다 맞아야 O예요</small>' : ''}</div>`;
 }
 const answered = (h, list) => list.filter(x => x.t !== 's' && full(x.t, draft(h.id)[ik(x)])).length;
 function tapForm(h, fix){
