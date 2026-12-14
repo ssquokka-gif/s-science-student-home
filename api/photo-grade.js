@@ -16,7 +16,7 @@ const READ = (n, map) => `학생이 푼 과학 문제집 사진 ${n / 2}장이�
 - photo: 그 쪽이 찍힌 사진 번호
 - page: 그 쪽에 인쇄된 쪽 번호(숫자). 안 보이거나 잘렸으면 ${map.length ? '아래 [정답표 쪽 목록]에서 제목과 문항 번호가 맞는 쪽을 골라 적고, 옆 쪽이나 앞뒤 사진의 번호도 참고해요. 목록이 범위(278~280)면 그 첫 숫자를 적어요. 그래도 모르면 null' : 'null'}.
 - section: 그 쪽 위아래에 인쇄된 단원 이름과 코너 제목을 모두 이어서(예: "Ⅱ. 빛과 파동 02 거울과 렌즈 중단원 기출 문제"). 같은 책에서 문항 번호가 이어지는 사진들이면 한쪽에만 보이는 제목도 합쳐서 모두 똑같이 적어요. 없으면 null.
-- items: 보이는 문항마다 {"num": 인쇄된 문항 번호 그대로(예: "01"), "seen": 그 문항에 있는 손글씨 표시를 짧게, "mine": 학생 답, "work": 풀이 흔적이 있으면 true, 없으면 false}
+- items: 보이는 문항마다 {"num": 인쇄된 문항 번호 그대로(예: "01". "유제 1", "유형 2"처럼 앞에 말이 붙어 있으면 "유제1"처럼 말까지), "seen": 그 문항에 있는 손글씨 표시를 짧게, "mine": 학생 답, "work": 풀이 흔적이 있으면 true, 없으면 false}
 - mine: 객관식은 학생이 고른 보기 번호를 숫자로(①=1, ⑥=6). 서술형은 학생이 쓴 문장을 그대로 다 적어요. 여러 개 고르는 문제면 "2,4".
   ㄱ·ㄴ·ㄷ을 적었으면 "ㄱ,ㄷ"처럼. 단답은 쓴 그대로. 안 풀었거나 알아볼 수 없으면 null.
 - 사진에 보이는 문항은 하나도 빠뜨리지 마세요. 사진 왼쪽이 잘려 번호가 안 보이는 문항도 순서로 번호를 알아내서 꼭 적어요(예: 5~8번이 있는 쪽에서 오른쪽 단이 7, 8번이면 번호가 잘린 왼쪽 단은 위에서부터 5, 6번). 옆 장이 조금만 걸쳐 찍혀 보기가 잘린 문항은 적지 않아요. (1)(2)(3)으로 나뉜 문제는 번호 하나로 묶어 "(1) … (2) … (3) …"처럼 적어요.
@@ -77,7 +77,9 @@ const plain = v => { const t = circ(v, 300); if (t == null || !t || t === 'null'
 const worked = reads => { const w = reads.find(x => Array.isArray(x?.other)); return w ? w.other.length > 0 : null; };
 // 읽은 모델마다 정한 답에 1표, 손글씨·체크에 0.5표씩. 첫 번째(가장 잘 읽는 모델)는 1.5배. 표가 같으면 더 많은 모델이 본 답
 const vote = reads => { const n = new Map(), add = (v, w, i) => { if (v == null) return; const k = v.replace(/\s/g, ''), o = n.get(k) || { v, w: 0, by: new Set() }; o.w += w; o.by.add(i); n.set(k, o); }, digit = v => /^[1-9](,[1-9])*$/.test(v ?? '') ? v : null;
-  reads.forEach((x, i) => { if (!x) return; const w = i ? 1 : 1.5; add(plain(x.mine), w, i); add(digit(plain(x.hand)), w / 2, i); add(digit(plain([].concat(x.marks || []).filter(y => y?.n != null && !/x|빗금|지운/i.test(y.shape || '')).map(y => y.n).join(','))), w / 2, i); });
+  // 두 보기 이상 지웠으면(X·빗금) 지우기만 한 번호는 답으로 치지 않아요
+  const cut = x => { const m = [].concat(x.marks || []).filter(y => y?.n != null), off = y => /x|빗금|지운/i.test(y.shape || ''), gone = new Set(m.filter(off).map(y => +y.n)); m.filter(y => !off(y)).forEach(y => gone.delete(+y.n)); return gone.size > 1 ? gone : new Set(); };
+  reads.forEach((x, i) => { if (!x) return; const w = i ? 1 : 1.5, gone = cut(x), mine = plain(x.mine); if (!(digit(mine) && !digit(plain(x.hand)) && mine.split(',').some(n => gone.has(+n)))) add(mine, w, i); add(digit(plain(x.hand)), w / 2, i); add(digit(plain([].concat(x.marks || []).filter(y => y?.n != null && !/x|빗금|지운/i.test(y.shape || '')).map(y => y.n).join(','))), w / 2, i); });
   return [...n.values()].reduce((a, b) => (b.w - a.w || b.by.size - a.by.size) > 0 ? b : a, { v: null, w: 0, by: new Set() }).v; };
 
 const boxesOf = j => itemsOf(j).map(x => ({ num: String(x.num).slice(0, 20), box: [].concat(x.box || x.box_2d || []).flat().slice(0, 4).map(Number) })).filter(x => x.box.length === 4 && x.box.every(Number.isFinite) && x.box[2] > x.box[0] && x.box[3] > x.box[1]);
