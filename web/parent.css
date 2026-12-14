@@ -431,3 +431,4 @@ body.pg-open{overflow:hidden}
 .sibs a[aria-selected=true] small{color:var(--teal,#005453)}
 /* 폭 좁은 휴대폰: '최근 한 달' 세 칸 이름이 한 글자씩 세로로 꺾이지 않게 칸 안쪽 여백을 줄임 */
 @media (max-width:340px){ .glance>div{padding-right:4px} .glance>div+div{padding-left:8px} .glance small{letter-spacing:-.02em} }
+.pg-why{display:block;font-size:11px;color:#9aa;margin-top:4px}

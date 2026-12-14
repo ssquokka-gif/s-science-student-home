@@ -77,7 +77,7 @@ async function mic(b){
 export function noWork(gs){ const w = gs.filter(g => !g.ok).length, seen = gs.filter(g => typeof g.work === 'boolean'); return gs.length >= 5 && w <= gs.length * .1 && seen.length >= gs.length * .8 && seen.filter(g => g.work).length <= seen.length * .1; }
 let day = null;
 const wk = (sid, hid, off, t) => `<button type="button" class="ghost" data-x="workok" data-sid="${sid}" data-hid="${hid}" data-v="${off ? 1 : ''}" style="min-height:36px;padding:0 10px">${t}</button>`;
-const parentUrl = s => `${location.origin}/parent?k=${s.parent_key}`;
+const parentUrl = s => `${location.origin}/p/${s.parent_key}`;
 function lastHw(sid, d){
   const { hw, hwc, pgr } = ctx.D; if (!hw) return null;
   const list = hw.filter(h => h.given_on < d && (h.due || d) <= d).sort((a, b) => (b.due || '').localeCompare(a.due || '') || b.given_on.localeCompare(a.given_on) || b.id - a.id);

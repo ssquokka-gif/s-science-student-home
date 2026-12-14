@@ -2,7 +2,17 @@
 import { DEMO, sb, esc } from './api.js';
 
 const $ = s => document.querySelector(s);
-const K = new URLSearchParams(location.search).get('k') || '';
+// 학부모 열쇠: 주소 ?k= → /p/열쇠 → 이 휴대폰에 저장해 둔 것. 아이폰 홈 화면 앱이 주소 뒤쪽을 잃어도 다시 찾게 해요.
+const KEY_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const K = (() => {
+  const q = new URLSearchParams(location.search).get('k'); if (q === 'demo') return q;
+  const p = (location.pathname.match(/^\/p\/([0-9a-f-]{36})/i) || [])[1];
+  let st = ''; try { st = localStorage.getItem('pk') || ''; } catch {}
+  const ck = (document.cookie.match(/(?:^|; )pk=([0-9a-f-]{36})/i) || [])[1];
+  const k = [q, p, st, ck].find(x => x && KEY_RE.test(x)) || '';
+  if (k){ try { localStorage.setItem('pk', k); } catch {} document.cookie = `pk=${k}; max-age=31536000; path=/; secure; samesite=lax`; }
+  return k;
+})();
 const WK = ['일','월','화','수','목','금','토'];
 const md = d => { const x = new Date(d + 'T00:00:00'); return `${x.getMonth()+1}월 ${x.getDate()}일`; };
 const mdw = d => { const x = new Date(d + 'T00:00:00'); return `${x.getMonth()+1}월 ${x.getDate()}일 ${WK[x.getDay()]}요일`; };
@@ -218,6 +228,7 @@ async function turnOn(){
     renderPush('on'); sheet('done');
   } catch (e) { console.error(e); const st = Notification.permission === 'denied' ? 'denied' : 'off'; renderPush(st, true); sheet(st, e.skip ? 'skip' : true); }
 }
+let pgWhy = '';
 async function copyLink(btn){
   try { await navigator.clipboard.writeText(here()); } catch { const t = document.createElement('textarea'); t.value = here(); document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); }
   btn.querySelector('span').textContent = '복사했어요';
@@ -323,12 +334,12 @@ let watchPerm = false;
 // '나중에 할게요'로 닫아도, 알림이 아직 안 켜졌으면 다시 열 때마다(다른 앱에 갔다 와도) 다시 보여 줘요
 let pgBack = 0;
 document.addEventListener('visibilitychange', async () => {
-  if (document.visibilityState !== 'visible' || Date.now() - pgBack < 1500) return; pgBack = Date.now();
+  if (!R || document.visibilityState !== 'visible' || Date.now() - pgBack < 1500) return; pgBack = Date.now();
   const el = $('#pgs'); if (el && !el.hidden) return;
   const st = await pushState().catch(() => 'none'); renderPush(st);
   if (st !== 'on' && st !== 'none') sheet(st);
 });
-window.addEventListener('pageshow', e => { if (e.persisted) startPush(); });
+window.addEventListener('pageshow', e => { if (e.persisted && R) startPush(); });
 
 // ---------- 화면 ----------
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ e.target.classList.add('in'); e.target.querySelectorAll('.f').forEach(f => f.style.width = f.dataset.w + '%'); io.unobserve(e.target); } }), { threshold: .12 });
@@ -348,6 +359,7 @@ try {
   startPush();
 } catch (e) {
   console.error(e);
-  $('#v-today').innerHTML = `<div class="err"><b>${String(e.message).includes('no_') ? '주소가 맞지 않아요' : '불러오지 못했어요'}</b>${String(e.message).includes('no_') ? '선생님께 받은 링크로 다시 열어 주세요.' : '인터넷 연결을 확인하고 새로고침해 주세요.'}</div>`;
+  const noKey = String(e.message).includes('no_');
+  $('#v-today').innerHTML = `<div class="err"><b>${noKey ? '주소가 맞지 않아요' : '불러오지 못했어요'}</b>${noKey ? (standalone ? '홈 화면의 이 아이콘을 길게 눌러 지우고, 학원에서 받은 링크로 다시 열어 추가해 주세요.' : '선생님께 받은 링크로 다시 열어 주세요.') : '인터넷 연결을 확인하고 새로고침해 주세요.'}</div>`;
   $('#nm').textContent = 'S과학 학부모 리포트';
 }

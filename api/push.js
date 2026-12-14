@@ -25,7 +25,7 @@ module.exports = async (req, res) => {
   if (req.method === 'GET' && a === 'manifest'){
     const k = String(req.query.k || '').replace(/[^0-9a-f-]/gi, '').slice(0, 36);
     res.setHeader('Content-Type', 'application/manifest+json');
-    return res.status(200).send(JSON.stringify({ name: 'S과학 학부모 리포트', short_name: 'S과학 리포트', start_url: `/parent?k=${k}`, scope: '/',
+    return res.status(200).send(JSON.stringify({ name: 'S과학 학부모 리포트', short_name: 'S과학 리포트', id: `/p/${k}`, start_url: `/p/${k}`, scope: '/',
       display: 'standalone', background_color: '#fefdfa', theme_color: '#fefdfa', lang: 'ko',
       icons: [{ src: '/img/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/img/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] }));
   }
