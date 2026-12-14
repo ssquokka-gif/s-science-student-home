@@ -165,8 +165,12 @@ export const student = {
     const send = async list => {
       try { return await post({ images: pack(list) }); } catch (e) { if (!/ai_|^server$/.test(e.message)) throw e; }
       // 큰 모델의 하루 횟수가 찼으면: 문항마다 잘라서 가벼운 모델로
-      const { photos } = await post(under4MB(k => ({ find: true, images: list.map(c => ink(c, 0, 0, 1, 1, 2400 * k, 3)) }))), seen = new Set();
-      const jobs = photos.flatMap((ps, i) => ps.map((p, n) => ({ ...p, c: list[i], n }))).sort((a, b) => a.n - b.n).map(p => ({ ...p, keep: p.items.filter(x => { const k = p.page + '|' + x.num; return p.page == null || !seen.has(k) && seen.add(k); }) })).filter(p => p.keep.length);   // 같은 문항이 두 사진에 걸치면 크게 찍힌 쪽만
+      const { photos } = await post(under4MB(k => ({ find: true, images: list.map(c => ink(c, 0, 0, 1, 1, 2400 * k, 3)) }))), best = new Map();
+      let jobs = photos.flatMap((ps, i) => ps.map((p, n) => ({ ...p, c: list[i], n }))).sort((a, b) => a.n - b.n);
+      const key = (p, x) => (p.range || p.page) + '|' + x.num, size = x => (x.box[2] - x.box[0]) * (x.box[3] - x.box[1]);   // range: 번호가 이어지는 쪽 묶음(14~16쪽)이면 옆 쪽에 걸쳐 찍힌 같은 번호도 한 문항이에요
+      for (const p of jobs) for (const x of p.items) if (p.page != null && !(size(best.get(key(p, x)) || { box: [0, 0, 0, 0] }) >= size(x))) best.set(key(p, x), x);
+      for (const p of jobs) p.keep = p.items.filter(x => p.page == null || best.get(key(p, x)) === x);   // 같은 문항이 두 사진에 걸치면 크게 찍힌 것만
+      jobs = jobs.filter(p => p.keep.length);
       if (!jobs.length) throw new Error('nothing_read');
       const sets = []; for (let i = 0; i < jobs.length; i += 4) sets.push(jobs.slice(i, i + 4));   // 네 쪽까지 한 번에 보내요
       return join(await Promise.allSettled(sets.map(set => post(under4MB(k => ({ pages: set.map(p => ({ page: p.page, section: p.section, items: cutItems(p.c, p.items, 1200 * k).filter((_, i) => p.keep.includes(p.items[i])) })) })))))); };
