@@ -528,7 +528,7 @@ document.addEventListener('submit', async e => {
   finally { btn.disabled = false; }
 });
 
-bind({ get C(){ return C; }, get D(){ return D; }, load, render, nextLesson, books: () => (D.books || []).map(b => b.title), units: () => [...new Set([...(D.hw || []).map(x => x.unit).filter(Boolean), ...UNITS])] });
+bind({ get C(){ return C; }, get D(){ return D; }, load, render, nextLesson, books: () => { const u = id => (D.hw || []).findIndex(h => h.book_id === id); return [...(D.books || [])].sort((a, b) => (u(b.id) >= 0) - (u(a.id) >= 0) || u(a.id) - u(b.id)).map(b => b.title); }, units: () => [...new Set([...(D.hw || []).map(x => x.unit).filter(Boolean), ...UNITS])] });
 if (!DEMO) {
   const { data } = await sb.auth.getSession(); if (data.session) start();
   // 홈 화면 앱이 오래 쉬었다 열려도 로그인이 이어지게
