@@ -7,7 +7,7 @@
 html,body{margin:0}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
-h1,h2,h3{font-family:var(--disp);font-weight:400;letter-spacing:0;line-height:1.1;margin:0}
+h1,h2,h3{font-family:var(--disp);font-weight:400;letter-spacing:0;line-height:1.1;margin:0;text-wrap:balance}
 h2{font-size:28px;margin-bottom:16px}
 h3{font-size:19px}
 a{color:inherit}
@@ -197,6 +197,10 @@ button,.tag,.chip,.tab .nm{overflow-wrap:normal}
  .who select{min-width:0!important;flex:1 1 7em}
  .menu{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr);overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
  .menu::-webkit-scrollbar{display:none}
+ .menu.more-r,.menu.more-l{background-repeat:no-repeat;background-size:22px 100%}
+ .menu.more-r{background-image:linear-gradient(to left,rgba(52,56,73,.16),rgba(52,56,73,0));background-position:right}
+ .menu.more-l{background-image:linear-gradient(to right,rgba(52,56,73,.16),rgba(52,56,73,0));background-position:left}
+ .menu.more-l.more-r{background-image:linear-gradient(to right,rgba(52,56,73,.16),rgba(52,56,73,0)),linear-gradient(to left,rgba(52,56,73,.16),rgba(52,56,73,0));background-position:left,right}
  .menu .tab{padding-left:3px;padding-right:3px}
  .hkrow b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  #cf .row input{flex:1 1 100%!important}

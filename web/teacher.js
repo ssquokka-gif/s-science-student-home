@@ -1,5 +1,5 @@
-import { DEMO, sb, esc, kdate, todayKST, ytId, toast, shrinkAll, hwItems } from './api.js';
-import { tabHTML } from './ui.js';
+import { DEMO, sb, uid, esc, kdate, todayKST, ytId, toast, shrinkAll, hwItems } from './api.js';
+import { tabHTML, keepTab } from './ui.js';
 import { keyOf } from './range.js';
 import { bind, loadExtra, codePanel, micRow, rpView } from './report.js';
 import { wrView } from './wrong.js';
@@ -63,7 +63,9 @@ function fillClassSelect(){ $('cls').innerHTML = classes.map(c => `<option value
 $('cls').addEventListener('change', async () => { C = classes.find(c => c.id === +$('cls').value); await load(); });
 
 async function q(p){ const { data, error } = await p; if (error) throw error; return data; }
+let loadSeq = 0;
 async function load(){
+  const seq = ++loadSeq;
   try {
     const cid = C.id;
     const [students, videos, questions, tests, materials] = await Promise.all([
@@ -88,9 +90,10 @@ async function load(){
     const X = await loadExtra(cid, ids).catch(() => ({ ready: false }));
     const pins = await sb.from('students').select('id,pin_hash').eq('class_id', cid);   // 18번 SQL 전이면 그냥 건너뛰어요
     if (!pins.error) students.forEach(s => { const p = pins.data.find(x => x.id === s.id); s.pin = !!p?.pin_hash; });
+    if (seq !== loadSeq) return;   // 그사이 다른 반을 골랐으면 이 결과는 버려요
     D = { X, hw, hwc, books, pgr, changes, students: students.filter(s => s.active), all: students, videos, questions, tests, materials, att, subs, scores };
     render();
-  } catch(e){ toast('불러오지 못했어요. 새로고침해 주세요.'); console.error(e); }
+  } catch(e){ if (seq === loadSeq){ toast('불러오지 못했어요. 새로고침해 주세요.'); console.error(e); } }
 }
 
 function tabs(){ const open = D.questions.filter(x => !x.answer).length;
@@ -99,12 +102,14 @@ function tabs(){ const open = D.questions.filter(x => !x.answer).length;
 function render(){
   $('hello').textContent = `${C.name} 관리`;
   const t = tabs(); $('menu').style.setProperty('--n', t.length);
-  $('menu').innerHTML = tabHTML(t, tab);
+  $('menu').innerHTML = tabHTML(t, tab); keepTab($('menu'));
+  // 새로고침해도 보던 반·화면 그대로
+  try { history.replaceState(null, '', `${location.pathname}?c=${C.id}&t=${tab}`); } catch {}
   bindPlan(C, D, render); if (tab === 'st') bindFamily(classes, render, load);
   $('main').innerHTML = (tab === 'at' || tab === 'rp' ? dayEnd(C, D) : '') + (tab === 'at' ? codePanel() + watchPanel() + dayPanel() : '') + (tab === 'rp' ? noticePanel(C, classes, render) : '') + V[tab]();
   if (tab === 'st') drawQR();
 }
-$('menu').addEventListener('click', e => { const b = e.target.closest('.tab'); if (!b) return; tab = b.dataset.k; render(); });
+$('menu').addEventListener('click', e => { const b = e.target.closest('.tab'); if (!b) return; tab = b.dataset.k; render(); window.scrollTo({ top: 0 }); });
 const empty = m => `<div class="empty">${m}</div>`;
 const name = id => D.all.find(s => s.id === id)?.name || '';
 const mark = { o: '출석', l: '지각', x: '결석' };
@@ -160,7 +165,7 @@ async function readKey(file, range){
     const d = await r.json().catch(() => ({})); if (!r.ok){ if (d.error === 'ai_quota') toast('오늘 무료 AI 횟수가 다 찼어요. 정답 글은 직접 넣어 주세요'); return null; } return d.text || null; }
   catch { return null; } }
 async function upAnswer(file){ if (!file) return null; if (file.size > 20e6) throw new Error('too_big');
-  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g,''); const path = `${C.id}/${crypto.randomUUID()}.${ext}`;
+  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g,''); const path = `${C.id}/${uid()}.${ext}`;
   const { error } = await sb.storage.from('answers').upload(path, file, { contentType: file.type || undefined }); if (error) throw error; return path; }
 // 정답 글 → 번호별 정답. '1-③ 2-①' 처럼 번호를 붙여도 되고, '3 1 4 2' 처럼 차례대로만 적어도 돼요.
 function parseKey(t){ return keyOf(t); }
@@ -209,7 +214,7 @@ function hkView(){
       ${(() => { const w = wrongStats([h]).slice(0, 8); return w.length ? `<p class="meta"><b>많이 틀린 번호:</b> ${w.map(x => `${x.page ? x.page + '쪽 ' : ''}${esc(x.n)}번(${x.m}/${x.of}명)`).join(', ')}</p>` : ''; })()}
       <div class="row"><label for="hkt2" class="meta" style="font-weight:700">정답 글${h.answer_key ? ` (${h.answer_key.filter(Boolean).length}문항 들어 있음)` : ''}</label><input id="hkt2" value="${esc(h.answer_text || '')}" placeholder="1-③ 2-① 또는 3 1 4 2" style="flex:1;min-width:12em"><button type="button" data-act="hkkey">정답 글 저장</button></div>
       <div class="row"><label for="hkx" class="meta" style="font-weight:700">학생 사진으로 채점해 보기 (기록 안 함)</label><input id="hkx" type="file" accept="image/*" multiple style="max-width:16em"><button type="button" data-act="hktry">읽어 보기</button></div><div id="hkxr"></div>
-      ${essays(h.id)}<div class="hklist">${rows || empty('학생 명단을 먼저 넣어 주세요.')}</div></div>` : empty('아직 낸 숙제가 없어요. 오른쪽에 한 줄 적어 보세요.');
+      ${essays(h.id)}<div class="hklist">${rows || empty('학생 명단을 먼저 넣어 주세요.')}</div></div>` : empty('아직 낸 숙제가 없어요. ‘숙제 내기’에 한 줄 적어 보세요.');
   const recent = D.hw.slice(0, 8).reverse(), sym = { done: '○', part: '△', none: '✕' };
   const table = recent.length ? `<h2 style="margin-top:32px">학생별 기록</h2><div class="scroll"><table><thead><tr><th>학생</th>${recent.map(x => `<th class="c" title="${esc(x.what)}">${+x.given_on.slice(5,7)}/${+x.given_on.slice(8)}</th>`).join('')}<th class="c">해 온 비율</th><th>약한 단원</th></tr></thead><tbody>${D.students.map(st => {
       const ks = D.hw.map(x => chk(x.id, st.id)).filter(k => k?.status), r = ks.length ? Math.round(ks.filter(k => k.status !== 'none').length / ks.length * 100) + '%' : '-', w = unitRates(st.id)[0];
@@ -440,7 +445,7 @@ document.addEventListener('click', async e => {
     if (a === 'pinreset'){ const s = D.all.find(x => x.id === id); if (!confirm(`${s.name} 학생의 숫자 4개를 지울까요? 다음에 들어올 때 새로 정해요.`)) return; await q(sb.from('students').update({ pin_hash: null }).eq('id', id)); await q(sb.from('sessions').delete().eq('student_id', id)).catch(() => {}); toast(`${s.name} 숫자를 지웠어요. 반 링크로 다시 들어오면 새로 정해요`); }
     if (a === 'jcopy'){ const u = joinUrl(); try { await navigator.clipboard.writeText(u); toast('반 링크를 복사했어요. 단톡방에 붙여 넣으세요'); } catch { prompt('이 링크를 복사해 주세요', u); } return; }
     if (a === 'jprint'){ printQR(); return; }
-    if (a === 'jnew'){ if (!confirm('반 링크를 새로 바꿀까요? 예전 링크와 QR은 더 못 써요. 이미 들어온 학생은 그대로예요.')) return; await q(sb.from('classes').update({ join_key: crypto.randomUUID() }).eq('id', C.id)); await loadClasses(); C = classes.find(x => x.id === C.id); toast('새 링크를 만들었어요. 다시 보내 주세요'); }
+    if (a === 'jnew'){ if (!confirm('반 링크를 새로 바꿀까요? 예전 링크와 QR은 더 못 써요. 이미 들어온 학생은 그대로예요.')) return; await q(sb.from('classes').update({ join_key: uid() }).eq('id', C.id)); await loadClasses(); C = classes.find(x => x.id === C.id); toast('새 링크를 만들었어요. 다시 보내 주세요'); }
     if (a === 'toggle'){ const s = D.all.find(x => x.id === id); await q(sb.from('students').update({ active: !s.active }).eq('id', id)); toast('바꿨어요'); }
     await load();
   } catch(err){ toast('저장하지 못했어요. 다시 눌러 주세요.'); console.error(err); }
@@ -510,7 +515,7 @@ document.addEventListener('submit', async e => {
     }
     if (f === 'mf'){
       const file = $('mfile').files[0], title = $('mt').value.trim() || file?.name; if (!file){ toast('올릴 파일을 골라 주세요'); return; }
-      const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g,''); const path = `${C.id}/${crypto.randomUUID()}.${ext}`;
+      const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g,''); const path = `${C.id}/${uid()}.${ext}`;
       const { error } = await sb.storage.from('materials').upload(path, file, { contentType: file.type || undefined }); if (error) throw error;
       await q(sb.from('materials').insert({ class_id: $('mall').checked ? null : C.id, title, kind: $('mk').value, file_path: path, size_bytes: file.size }));
       toast('자료실에 올렸어요');

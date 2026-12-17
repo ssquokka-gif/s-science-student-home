@@ -6,6 +6,8 @@ const C = window.SS_CONFIG || {};
 export const DEMO = !(C.SUPABASE_URL && C.SUPABASE_ANON_KEY);
 export const sb = DEMO ? null : createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
 
+// 옛 아이폰(iOS 15.4 전)에는 crypto.randomUUID 가 없어서 사진 올리기가 멈춰요
+export const uid = () => crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const kdate = d => { if (!d) return ''; const x = new Date(d); return `${x.getMonth()+1}월 ${x.getDate()}일`; };
 export const todayKST = () => new Date(Date.now() + 9*3600e3).toISOString().slice(0,10);
@@ -119,7 +121,7 @@ async function tapItems(tok, list){
 // 증거로 남길 사진은 작게 줄여 올려요 (저장 공간이 무료 1GB)
 async function upPhotos(hw, files){
   return Promise.all([...files].slice(0, 8).map(async f => { const im = await createImageBitmap(f), k = Math.min(1, 1400 / Math.max(im.width, im.height)), c = canvas(im.width * k, im.height * k);
-    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .65)), path = `hw/${hw}/${crypto.randomUUID()}.jpg`;
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .65)), path = `hw/${hw}/${uid()}.jpg`;
     const { error } = await sb.storage.from('submissions').upload(path, blob, { contentType: 'image/jpeg' }); if (error) throw error; return path; }));
 }
 async function workCheck(tok, book, items, files){
@@ -215,7 +217,7 @@ export const student = {
   async submit(tok, id, file, note){
     if (DEMO){ demo.home.homework.find(h=>h.id===id).done = true; return; }
     let path = null;
-    if (file){ const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g,''); path = `${id}/${crypto.randomUUID()}.${ext}`;
+    if (file){ const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g,''); path = `${id}/${uid()}.${ext}`;
       const { error: ue } = await sb.storage.from('submissions').upload(path, file, { contentType: file.type || undefined }); if (ue) throw ue; }
     const { error } = await sb.rpc('student_submit', { p_token: tok, p_video: id, p_path: path, p_note: note || '' }); if (error) throw error;
   },

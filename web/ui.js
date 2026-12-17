@@ -24,3 +24,14 @@ export function tabHTML(t, cur){
     + `<span class="tt">${icon(ic)}<span class="n${hot ? ' hot' : ''}${n !== '' && n != null && isNaN(n) ? ' w' : ''}">${esc(n ?? '')}</span></span>`
     + `<span class="nm"><span class="lg">${nm}</span><span class="sh">${sh || nm}</span></span></button>`).join('');
 }
+
+// 휴대폰 아래 메뉴가 옆으로 넘칠 때: 고른 탭이 보이게 두고, 더 있는 쪽 끝을 살짝 어둡게 해서 밀 수 있다는 걸 알려요
+export function keepTab(menu){
+  const edge = () => { const s = menu.scrollLeft, m = menu.scrollWidth - menu.clientWidth;
+    menu.classList.toggle('more-l', s > 4); menu.classList.toggle('more-r', s < m - 4); };
+  if (!menu.dataset.kt){ menu.dataset.kt = 1; menu.addEventListener('scroll', edge, { passive: true }); addEventListener('resize', edge); }
+  const b = menu.querySelector('[aria-current]');
+  if (b && menu.scrollWidth > menu.clientWidth){ const l = b.offsetLeft - menu.offsetLeft, r = l + b.offsetWidth;
+    if (l < menu.scrollLeft) menu.scrollLeft = l - 8; else if (r > menu.scrollLeft + menu.clientWidth) menu.scrollLeft = r - menu.clientWidth + 8; }
+  edge();
+}
