@@ -1,5 +1,13 @@
 (function(){
 [].forEach.call(document.querySelectorAll('span.wm'),function(w){var a=document.createElement('a');a.className=w.className;a.href='/';a.setAttribute('aria-label','\ud648\uc73c\ub85c');a.style.color='inherit';a.style.textDecoration='none';a.style.cursor='pointer';while(w.firstChild)a.appendChild(w.firstChild);w.parentNode.replaceChild(a,w)});
+(function(){var c=document.getElementById('Stats1_totalCount'),at=document.getElementById('Attribution1');if(!c||!at||document.querySelector('.qkstat'))return;
+var css='.qkstat{display:flex;justify-content:center;align-items:baseline;gap:10px;margin:28px auto 6px;font:700 12px/1 Pretendard,"Noto Sans KR",sans-serif;color:#434447;letter-spacing:.08em}'
++'.qkstat b{font:800 20px/1 Pretendard,sans-serif;color:#26262A;letter-spacing:-.01em;padding:6px 12px;border-radius:999px;background:#85CED1}';
+var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+var d=document.createElement('div');d.className='qkstat';var l=document.createElement('span');l.textContent='\ub204\uc801 \ubc29\ubb38';var b=document.createElement('b');d.appendChild(l);d.appendChild(b);
+function put(){var n=(c.textContent||'').replace(/[^0-9]/g,'');b.textContent=n?Number(n).toLocaleString('ko-KR'):'-'}put();
+new MutationObserver(put).observe(c,{childList:true,characterData:true,subtree:true});
+at.parentNode.insertBefore(d,at);})();
 var W=document.getElementById('PopularPosts1');if(!W||window.__qkPop)return;window.__qkPop=1;
 var links=[].map.call(W.querySelectorAll('article .post-title a'),function(a){return a.href.split('?')[0].split('#')[0]});
 if(!links.length)return;
@@ -14,7 +22,7 @@ var css='#PopularPosts1 .widget-content{display:none}'
 +'.qkpop .th .no{font:800 40px/1 Pretendard,sans-serif;color:#fff}'
 +'.qkpop .tx{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px}'
 +'.qkpop small{font:700 12px/1 Pretendard,sans-serif;color:#5487A4;letter-spacing:.02em}'
-+'.qkpop b{font:700 16px/1.45 Pretendard,"Noto Sans KR",sans-serif;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}'
++'.qkpop a,.qkpop a:visited,.qkpop b{color:#26262A}'+'.qkpop b{font:700 16px/1.45 Pretendard,"Noto Sans KR",sans-serif;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}'
 +'.qkpop em{font:400 13px/1 Pretendard,sans-serif;color:#434447;font-style:normal}'
 +'@media (max-width:700px){.qkpop{grid-template-columns:1fr;gap:12px}.qkpop a{flex-direction:row}.qkpop .th{width:38%;aspect-ratio:auto;min-height:104px;border-bottom:0;border-right:1px solid #B4C8C2;flex:none}.qkpop .tx{padding:12px 14px}.qkpop b{font-size:15px}}';
 var st=document.createElement('style');st.id='qk-pop-css';st.textContent=css;document.head.appendChild(st);
