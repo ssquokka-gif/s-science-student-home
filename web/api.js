@@ -122,6 +122,11 @@ async function upPhotos(hw, files){
     c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .65)), path = `hw/${hw}/${crypto.randomUUID()}.jpg`;
     const { error } = await sb.storage.from('submissions').upload(path, blob, { contentType: 'image/jpeg' }); if (error) throw error; return path; }));
 }
+async function workCheck(tok, book, items, files){
+  const images = await Promise.all([...files].slice(0, 8).map(async f => { const im = await createImageBitmap(f), k = Math.min(1, 1280 / Math.max(im.width, im.height)), c = canvas(im.width * k, im.height * k);
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .7).split(',')[1]; }));
+  await fetch('/api/hw-work', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: tok, book, items: items.map(({ page, num }) => ({ page, num })), images }) });
+}
 export async function shrinkAll(files, auth){
   return pack(await pages([...files].slice(0, 4), auth));
 }
@@ -157,7 +162,10 @@ export const student = {
       else { x.pg = items.map(i => { const t = h.tap.find(y => y.page === i.page && y.num === i.num).t; return { page: i.page, num: i.num, mine: i.mine, ok: t === 's' || i.mine == null ? null : i.mine === key[t], src: 'bank', judge: t === 's' ? 'check' : null }; }); x.status = 'done'; } return; }
     const photos = await upPhotos(h.id, files);
     if (h.keytype){ await student.hwGrade(tok, h.id, h.keytype.map((_, i) => items.find(x => x.num === String(i + 1))?.mine || '')); items = []; }
-    for (let i = 0; i === 0 || i < items.length; i += 60){ const { error } = await sb.rpc('student_hw_submit', { p_token: tok, p_hw: h.id, p_items: items.slice(i, i + 60), p_photos: i ? [] : photos, p_fix: !!fix }); if (error) throw error; } },
+    for (let i = 0; i === 0 || i < items.length; i += 60){ const { error } = await sb.rpc('student_hw_submit', { p_token: tok, p_hw: h.id, p_items: items.slice(i, i + 60), p_photos: i ? [] : photos, p_fix: !!fix }); if (error) throw error; }
+    // 풀이 흔적 보기 (베끼기 의심 표시용): 기다리지 않고 뒤에서 해요
+    const asked = items.filter(x => x.mine != null);
+    if (!fix && h.book && files.length && asked.length >= 5) workCheck(tok, h.book, asked, files).catch(e => console.error('work', e)); },
   // 푼 페이지 사진 → 답 읽기 → 바로 채점 (서버 함수 /api/read-answers)
   async hwPhotoGrade(tok, id, files){
     const images = await shrinkAll(files, { token: tok });
