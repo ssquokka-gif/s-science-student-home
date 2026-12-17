@@ -148,7 +148,7 @@ export const student = {
   async pinLogin(cls, pw, key, name, pin){ if (DEMO){ if (name !== '김하늘' && pin !== '1234') throw new Error('wrong_pin'); demo.home.me = { name, class: cls }; return 'demo'; }
     const { data, error } = await sb.rpc('student_pin_login', { p_class: cls, p_pw: pw || null, p_key: key || null, p_name: name, p_pin: pin }); if (error) throw error; if (!data) throw new Error('wrong_pin'); return data; },
   async login(cls, pw, name){ if (DEMO){ demo.home.me = { name, class: cls }; return 'demo'; } const { data, error } = await sb.rpc('student_login', { p_class: cls, p_pw: pw, p_name: name }); if (error) throw error; if (!data) throw new Error('login_failed'); return data; },
-  async home(tok){ if (DEMO){ const d = structuredClone(demo.home); d.hw.list.forEach(h => { if (h.book) h.tap = [['1','c'],['2','c'],['3','m'],['4','g'],['5','x2'],['6','s']].map(([num, t]) => ({ page: 278, num, t })); }); return d; } const { data, error } = await sb.rpc('student_home', { p_token: tok }); if (error) throw error;
+  async home(tok){ if (DEMO){ const d = structuredClone(demo.home); d.hw.list.forEach(h => { if (h.book) h.tap = [['1','c'],['2','c'],['3','m'],['4','g'],['5','x2'],['6','s'],['7','w']].map(([num, t]) => ({ page: 278, num, t })); }); return d; } const { data, error } = await sb.rpc('student_home', { p_token: tok }); if (error) throw error;
     const [t, w, b, c, r, fx, ms, pk] = await Promise.all([sb.rpc('student_today', { p_token: tok }), sb.rpc('student_hw', { p_token: tok }), sb.rpc('student_books', { p_token: tok }), sb.rpc('student_need_code', { p_token: tok }), sb.rpc('student_redo', { p_token: tok }), sb.rpc('student_fixes', { p_token: tok }), sb.rpc('student_missed', { p_token: tok }), sb.rpc('student_parent_link', { p_token: tok })]);
     data.redo = r.error ? null : r.data || []; data.fixes = fx.error ? null : fx.data || []; data.today = t.error ? undefined : t.data; data.hw = w.error ? null : w.data; data.books = b.error ? [] : b.data; data.needCode = !c.error && c.data === true; data.missed = ms.error ? [] : ms.data || []; data.parentKey = pk.error ? null : pk.data; await tapItems(tok, data.hw?.list || []); return data; },
   async hwGrade(tok, id, answers){
@@ -157,12 +157,15 @@ export const student = {
     const { data, error } = await sb.rpc('student_hw_grade', { p_token: tok, p_hw: id, p_answers: answers }); if (error) throw error; return data; },
   // 누른 답 + 푼 사진 내기. items: [{page, num, mine}], fix: 틀린 문제를 한 번 다시 풀어 낼 때
   async hwSubmit(tok, h, items, files, fix){
-    if (DEMO){ const x = demo.home.hw.list.find(y => y.id === h.id), key = { c: '3', m: '2,4', g: 'ㄱ,ㄷ', x2: 'OX' }; x.photo = true;
+    if (DEMO){ const x = demo.home.hw.list.find(y => y.id === h.id), key = { c: '3', m: '2,4', g: 'ㄱ,ㄷ', x2: 'OX', w: '시상하부' }; x.photo = true;
       if (fix) items.forEach(i => (demo.home.fixes ||= []).push({ hw: h.id, page: i.page, num: i.num, mine: i.mine, ok: true }));
       else { x.pg = items.map(i => { const t = h.tap.find(y => y.page === i.page && y.num === i.num).t; return { page: i.page, num: i.num, mine: i.mine, ok: t === 's' || i.mine == null ? null : i.mine === key[t], src: 'bank', judge: t === 's' ? 'check' : null }; }); x.status = 'done'; } return; }
     const photos = await upPhotos(h.id, files);
     if (h.keytype){ await student.hwGrade(tok, h.id, h.keytype.map((_, i) => items.find(x => x.num === String(i + 1))?.mine || '')); items = []; }
     for (let i = 0; i === 0 || i < items.length; i += 60){ const { error } = await sb.rpc('student_hw_submit', { p_token: tok, p_hw: h.id, p_items: items.slice(i, i + 60), p_photos: i ? [] : photos, p_fix: !!fix }); if (error) throw error; }
+    // 적어 낸 단답이 정답과 글자가 다르면 뜻이 같은지 AI가 맞다/틀리다만 봐요 (25_short_answer.sql)
+    const typed = items.filter(x => x.mine != null && h.tap?.find(y => y.page === x.page && y.num === x.num)?.t === 'w');
+    if (!fix && typed.length) await fetch('/api/hw-judge', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: tok, hw: h.id }), signal: AbortSignal.timeout(25000) }).catch(e => console.error('judge', e));
     // 풀이 흔적 보기 (베끼기 의심 표시용): 기다리지 않고 뒤에서 해요
     const asked = items.filter(x => x.mine != null);
     if (!fix && h.book && files.length && asked.length >= 5) workCheck(tok, h.book, asked, files).catch(e => console.error('work', e)); },
