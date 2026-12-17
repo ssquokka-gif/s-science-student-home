@@ -124,6 +124,12 @@ async function upPhotos(hw, files){
     c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .65)), path = `hw/${hw}/${uid()}.jpg`;
     const { error } = await sb.storage.from('submissions').upload(path, blob, { contentType: 'image/jpeg' }); if (error) throw error; return path; }));
 }
+// 서술형·사진 단답: 손글씨를 AI가 읽어 모범답안과 비교해 O/X만 (28_essay_ai.sql). 글씨가 작아 크게 보내요. 확신 못 하면 선생님 확인으로 남아요
+async function essayCheck(tok, hw, files){
+  const images = await Promise.all([...files].slice(0, 6).map(async f => { const im = await createImageBitmap(f), k = Math.min(1, 1800 / Math.max(im.width, im.height)), c = canvas(im.width * k, im.height * k);
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .8).split(',')[1]; }));
+  await fetch('/api/essay-grade', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: tok, hw, images }) });
+}
 async function workCheck(tok, book, items, files){
   const images = await Promise.all([...files].slice(0, 8).map(async f => { const im = await createImageBitmap(f), k = Math.min(1, 1280 / Math.max(im.width, im.height)), c = canvas(im.width * k, im.height * k);
     c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .7).split(',')[1]; }));
@@ -170,6 +176,7 @@ export const student = {
     if (!fix && typed.length) await fetch('/api/hw-judge', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: tok, hw: h.id }), signal: AbortSignal.timeout(25000) }).catch(e => console.error('judge', e));
     // 풀이 흔적 보기 (베끼기 의심 표시용): 기다리지 않고 뒤에서 해요
     const asked = items.filter(x => x.mine != null);
+    if (!fix && files.length && items.some(x => h.tap?.find(y => y.page === x.page && y.num === x.num)?.t === 's')) essayCheck(tok, h.id, files).catch(e => console.error('essay', e));
     if (!fix && h.book && files.length && asked.length >= 5) workCheck(tok, h.book, asked, files).catch(e => console.error('work', e)); },
   // 푼 페이지 사진 → 답 읽기 → 바로 채점 (서버 함수 /api/read-answers)
   async hwPhotoGrade(tok, id, files){
