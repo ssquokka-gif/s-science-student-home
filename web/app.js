@@ -111,7 +111,35 @@ function render(){
   $('menu').innerHTML = tabHTML(t, tab); keepTab($('menu'));
   $('main').innerHTML = (tab === 'hw' ? '' : parentBlock() + missedBlock()) + V[tab]() + (tab === 'gr' && H.parentKey ? `<div class="panel" style="margin-top:32px;max-width:560px"><h3>부모님 리포트 링크</h3><p class="meta">부모님 휴대폰이 바뀌었거나 링크를 잃어버리셨으면 다시 보내 주세요.</p><div class="row">${parentBtn('ghost')}</div></div>` : '');
 }
-$('menu').addEventListener('click', e => { const b = e.target.closest('.tab'); if (!b) return; tab = b.dataset.k; render(); window.scrollTo({ top: 0 }); });
+// 탭 바꿀 때: 노란 칸이 다음 탭으로 미끄러지고(페이지 트랜지션), 카드는 0.05초 간격으로 차례로 나타남(스태거드)
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+function go(k){
+  if (k === tab) return;
+  const swap = () => { tab = k; render(); window.scrollTo({ top: 0 }); stagger(); };
+  if (document.startViewTransition && !calm.matches) document.startViewTransition(swap); else swap();
+}
+let stagT;
+function stagger(){
+  if (calm.matches) return;
+  const m = $('main'); clearTimeout(stagT);
+  [...m.querySelectorAll('.item,.panel,.empty')].slice(0, 10).forEach((el, i) => el.style.setProperty('--i', i));
+  m.classList.add('stag'); stagT = setTimeout(() => m.classList.remove('stag'), 1000);
+}
+$('menu').addEventListener('click', e => { const b = e.target.closest('.tab'); if (!b) return; go(b.dataset.k); });
+
+// 이스터에그: 로고를 길게 누르면 쿼카가 폴짝 뛰고 한마디
+const cheers = ['오늘도 숙제 화이팅!', '모르면 질문게시판에 물어봐요', '복습 영상 하나만 더 볼까요?', '쿼카T가 응원해요', '찾았다! 비밀 버튼'];
+document.querySelectorAll('.logo').forEach(lg => {
+  let t;
+  const stop = () => clearTimeout(t);
+  lg.addEventListener('pointerdown', () => { stop(); t = setTimeout(() => {
+    navigator.vibrate?.(20);
+    lg.classList.remove('hop'); void lg.offsetWidth; lg.classList.add('hop');
+    toast(cheers[Math.floor(Math.random() * cheers.length)]);
+  }, 600); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => lg.addEventListener(ev, stop));
+  lg.addEventListener('contextmenu', e => e.preventDefault());
+});
 
 const yt = (url, title) => { const id = ytId(url);
   return id ? `<div class="yt" data-yt="${id}"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt=""><button type="button" data-act="play" aria-label="${esc(title)} 재생">${icon('playtri', 26)}재생</button></div>`
@@ -227,7 +255,7 @@ document.addEventListener('click', async e => {
   const a = b.dataset.act, id = +b.dataset.id;
   if (b.classList.contains('tapb')) return tap(b);
   if (a === 'tapsend') return tapSend(b, id);
-  if (a === 'gotab'){ tab = b.dataset.k; render(); window.scrollTo({ top: 0 }); return; }
+  if (a === 'gotab'){ go(b.dataset.k); return; }
   if (a === 'play'){ const box = b.closest('.yt'); box.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${box.dataset.yt}?autoplay=1&rel=0" title="수업 영상" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`; return; }
   b.disabled = true;
   try {
