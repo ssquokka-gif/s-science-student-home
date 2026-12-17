@@ -85,7 +85,7 @@ async function enter(){
   try { H = await student.home(tok); }
   catch(err){
     // 로그인이 정말 끝났을 때만 지워요. 학원 와이파이가 잠깐 끊긴 걸로 숫자를 다시 치게 하지 않아요
-    if (/session_expired|uuid/i.test(err?.message)){ forget(); await showGate(); $('gerr').textContent = friendly(err); return; }
+    if (/session_expired|uuid/i.test(err?.message)){ forget(); await showGate(); if (!$('gerr').textContent) $('gerr').textContent = friendly(err); return; }
     $('app').hidden = true; $('gate').hidden = false; $('pickStep').hidden = $('nameStep').hidden = $('pinStep').hidden = true; $('notMe').hidden = true;
     $('gerr').innerHTML = '인터넷이 잠깐 끊긴 것 같아요. <button type="button" class="ghost" id="retryIn">다시 열기</button> <button type="button" class="linkbtn" id="reIn">처음부터 들어가기</button>'; $('retryIn').onclick = () => { $('gerr').textContent = ''; enter(); }; $('reIn').onclick = () => { forget(); tok = null; showGate(); };
     return;

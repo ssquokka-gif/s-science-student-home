@@ -361,5 +361,5 @@ try {
   console.error(e);
   const noKey = String(e.message).includes('no_');
   $('#v-today').innerHTML = `<div class="err"><b>${noKey ? '주소가 맞지 않아요' : '불러오지 못했어요'}</b>${noKey ? (standalone ? '홈 화면의 이 아이콘을 길게 눌러 지우고, 학원에서 받은 링크로 다시 열어 추가해 주세요.' : '아이가 보내 준 링크(또는 학원에서 받은 링크)로 다시 열어 주세요.') : '인터넷 연결을 확인하고 새로고침해 주세요.'}</div>`;
-  $('#nm').textContent = 'S과학 학부모 리포트'; document.querySelector('nav').hidden = true;   // 볼 게 없을 땐 오늘/이번 달 단추도 숨겨요
+  $('#nm').textContent = 'S과학 학부모 리포트'; document.querySelector('nav').hidden = true; $('#v-today').hidden = false; $('#v-month').hidden = true;   // 볼 게 없을 땐 오늘/이번 달 단추도 숨겨요
 }
