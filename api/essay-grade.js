@@ -1,6 +1,6 @@
 // 서술형·사진으로 낸 단답: 학생이 낸 사진에서 손글씨 답을 읽고 정답표의 모범답안과 비교해 맞다/틀리다만 정해요 (28_essay_ai.sql).
 // 답이나 풀이는 학생에게 절대 보내지 않아요(돌려주는 것은 채점한 개수뿐). 두 AI가 따로 읽고, 둘 다 확신하며 결과가 같을 때만 적어요.
-// 그 밖에는 지금처럼 선생님 확인(△)으로 남아요. ANTHROPIC_API_KEY 가 생기면 Claude 하나가 먼저 채점해요(확신할 때만).
+// 그 밖에는 지금처럼 선생님 확인(△)으로 남아요. 모범답안이 없는 문항('해설 참조')은 AI 생각만 선생님께 남겨요. ANTHROPIC_API_KEY 가 생기면 Claude 하나가 먼저 채점해요(확신할 때만).
 // 선생님 시험 모드: { jwt, test: true, images, items: [{ num, page, key, essay }] } → 문항마다 두 AI 결과를 그대로 돌려줘요 (정확도 재기용).
 const { rpc, claude, gemini, isTeacher, photo } = require('./_gemini');
 
@@ -17,7 +17,7 @@ const ASK = list => `학생이 손으로 풀어 쓴 과학 문제집(또는 시�
 - why: 선생님이 볼 채점 이유를 한 줄로(예: "산소 부족 언급 없음", "핵심 둘 다 있음").
 
 문항
-${list.map((x, i) => `[${i + 1}] ${x.page != null ? x.page + '쪽 ' : ''}${x.num}번${x.section ? ` (${String(x.section).slice(0, 60)})` : ''} / ${x.essay ? '서술형' : '단답'} / 모범답안: ${String(x.key).slice(0, 600)}`).join('\n')}
+${list.map((x, i) => `[${i + 1}] ${x.page != null ? x.page + '쪽 ' : ''}${x.num}번${x.section ? ` (${String(x.section).slice(0, 60)})` : ''} / ${x.essay ? '서술형' : '단답'} / ${x.key ? `모범답안: ${String(x.key).slice(0, 600)}` : '모범답안 없음: 사진에 인쇄된 문제를 읽고 과학적으로 맞는 답인지 판단해요'}`).join('\n')}
 
 JSON 하나로만 답해요: {"items":[{"n":1,"read":"학생이 쓴 답 그대로","v":"o","sure":true,"why":"..."}]}`;
 
@@ -31,12 +31,12 @@ const tryAI = run => run().catch(e => { if (!String(e.code).startsWith('ai_')) t
 async function grade(list, images){
   const parts = [{ text: ASK(list) }, ...images.flatMap((d, i) => [{ text: `사진 ${i + 1}` }, photo(d)])];
   const c = await claude(parts, 6000);
-  if (c) return list.map((_, i) => { const a = pick(c, i + 1); return { a, b: null, by: 'claude', v: a?.sure && a.v ? a.v : null }; });
+  if (c) return list.map((x, i) => { const a = pick(c, i + 1); return { a, b: null, by: 'claude', v: x.key && a?.sure && a.v ? a.v : null }; });
   const [A, B] = await Promise.all([tryAI(() => gemini(parts, 0, STRONG, 1, 'high')), tryAI(() => gemini(parts, 0, LIGHT, 2, 'high'))]);
   if (!A && !B) throw Object.assign(new Error('ai_quota'), { code: 'ai_quota' });
   return list.map((_, i) => { const a = pick(A, i + 1), b = pick(B, i + 1);
     // 둘 다 확신하고 같은 결과일 때만 정해요
-    const v = a?.sure && b?.sure && a.v && a.v === b.v ? a.v : null;
+    const v = list[i].key && a?.sure && b?.sure && a.v && a.v === b.v ? a.v : null;   // 모범답안 없는 문항은 정하지 않아요
     return { a, b, by: 'gemini', v }; });
 }
 
@@ -48,7 +48,7 @@ module.exports = async (req, res) => {
     if (!Array.isArray(images) || !images.length || images.length > 8) return res.status(400).json({ error: 'bad_request' });
     if (test){
       if (!(await isTeacher(jwt))) return res.status(403).json({ error: 'not_teacher' });
-      const list = (Array.isArray(items) ? items : []).slice(0, 40).map(x => ({ num: String(x.num ?? '').slice(0, 20), page: Number.isInteger(x.page) ? x.page : null, key: String(x.key ?? '').slice(0, 600), essay: !!x.essay })).filter(x => x.num && x.key);
+      const list = (Array.isArray(items) ? items : []).slice(0, 40).map(x => ({ num: String(x.num ?? '').slice(0, 20), page: Number.isInteger(x.page) ? x.page : null, key: x.key == null ? null : String(x.key).slice(0, 600), essay: !!x.essay })).filter(x => x.num);
       if (!list.length) return res.status(400).json({ error: 'bad_request' });
       const t = Date.now(), out = await grade(list, images);
       return res.status(200).json({ ms: Date.now() - t, items: out.map((r, i) => ({ num: list[i].num, ...r })) });
