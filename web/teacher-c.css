@@ -64,3 +64,5 @@ th{color:var(--muted);font-size:13px}
 /* 18 반 링크 QR */
 .qrbox{width:180px;height:180px;background:#fff;border-radius:12px;padding:6px}
 .qrbox svg{width:100%;height:100%;display:block}
+details.more[open]{display:grid;gap:10px}
+details.more>summary{font-weight:700}

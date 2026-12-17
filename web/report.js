@@ -102,6 +102,39 @@ function stats(){
     ${students.map(s => `<tr><td>${esc(s.name)}</td>${units.map(x => cell(x.r[s.id])).join('')}</tr>`).join('')}
     <tr><td><b>반 평균</b></td>${avg.map(cell).join('')}</tr></tbody></table></div>`;
 }
+// 오늘 낸 숙제(말로 낸 것 포함)로 '나간 진도'와 '오늘 배운 내용'을 저절로 채워요. 녹음 요약이나 선생님이 고친 글이 있으면 그걸 써요.
+const todayHws = d => (ctx.D.hw || []).filter(h => !h.by_student && h.given_on === d).sort((a, b) => a.id - b.id);
+function pageRange(h){
+  const ps = []; String(h.what).replace(/(\d{1,4})\s*(?:[~\-–]\s*(\d{1,4}))?\s*쪽/g, (_, a, b) => { ps.push(+a); if (b) ps.push(+b); });
+  if (!ps.length) return null;
+  const bk = ctx.D.books?.find(b => b.id === h.book_id);
+  const name = (bk?.title || String(h.what).split(/\d{1,4}\s*(?:[~\-–]\s*\d{1,4})?\s*쪽/)[0]).replace(/[,·\s]+$/, '').trim();
+  return { name, from: Math.min(...ps), to: Math.max(...ps), book: h.book_id || null };
+}
+function autoPages(d){
+  return todayHws(d).map(pageRange).filter(Boolean).map(r => `${r.name ? r.name + ' ' : ''}${r.from === r.to ? r.from : `${r.from}~${r.to}`}쪽`).join(', ');
+}
+// 코너 이름(확인 문제, 서술형 같은 것)은 빼고 단원 이름만
+const corner = t => /문제|확인|평가|정리|연습|기출|서술|단답|실력|테스트|test|check|point|tip|정답|해설|부록|^\d+$/i.test(t);
+let autoSum = null;
+export async function rpAfter(){
+  const t = $('rps'), rep = ctx.D.X?.reps?.find(r => r.day === day); if (!t || rep?.summary || t.value.trim()) return;
+  const hs = todayHws(day); if (!hs.length) return;
+  const key = day + ':' + hs.map(h => h.id).join(',');
+  if (autoSum?.key !== key){
+    const units = [...new Set(hs.map(h => h.unit).filter(Boolean))], secs = [];
+    for (const r of hs.map(pageRange).filter(x => x?.book)){
+      const { data } = await sb.from('answer_bank').select('section,page_from').eq('book_id', r.book).gte('page_from', r.from).lte('page_from', r.to).order('page_from').limit(400);
+      (data || []).forEach(a => { const v = String(a.section || '').trim(); if (v && !corner(v) && !secs.includes(v)) secs.push(v); });
+    }
+    const lines = [];
+    if (units.length) lines.push(`오늘은 ${units.join(', ')} 단원을 배웠어요.`);
+    if (secs.length) lines.push(`배운 부분: ${secs.slice(0, 6).join(', ')}`);
+    autoSum = { key, text: lines.join('\n') };
+  }
+  if (!autoSum.text) return;
+  if ($('rps') === t && !t.value.trim()){ t.value = autoSum.text; const n = $('rpauto'); if (n) n.hidden = false; }
+}
 export function rpView(){
   const { D, C } = ctx, X = D.X;
   if (!X?.ready) return `<h2>오늘 리포트</h2><div class="empty">학부모 리포트를 쓰려면 Supabase SQL Editor 에서 supabase/07_parents.sql 을 한 번 실행해 주세요.</div>`;
@@ -119,10 +152,11 @@ export function rpView(){
     ${D.students.length ? `<div class="scroll"><table><thead><tr><th>학생</th><th class="c">도착</th><th>지난 숙제 결과</th><th class="c">휴대폰 알림</th><th>리포트 봄 <span class="meta" style="font-weight:400">(선생님만)</span></th><th>학부모 링크</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="empty">학생 명단을 먼저 넣어 주세요.</div>'}
     <div class="split" style="margin-top:20px">
      <div class="panel"><h3>다음 숙제</h3>${nx ? `<p style="margin:0;font-weight:700">${esc(nx.what)}</p><p class="meta">${nx.due ? '마감 ' + kdate(nx.due) : ''}${nx.unit ? ' · ' + esc(nx.unit) : ''}</p>` : `<p class="meta">이날 낸 숙제가 없어요. 숙제장 탭에서 '말로 숙제 내기'로 넣으면 여기 같이 가요.</p>`}
-      <h3 style="margin-top:16px">오늘 배운 내용 <span class="meta" style="font-weight:400">(비워 두면 빼고 보내요)</span></h3>
-      <label for="rpp">나간 진도 (교재·쪽)</label><input id="rpp" value="${esc(rep?.pages || '')}" placeholder="예: 오투 통합과학 42~47쪽">
-      <textarea id="rps" rows="6" placeholder="수업 녹음을 올리면 AI가 잡담은 빼고 채워 줘요. 직접 써도 돼요.">${esc(rep?.summary || '')}</textarea>
-      <div class="row"><button type="button" class="ghost" data-x="sumsave">배운 내용만 저장</button></div></div>
+      <h3 style="margin-top:16px">오늘 배운 내용 <span class="meta" style="font-weight:400">(저절로 채워져요)</span></h3>
+      ${(() => { const ap = !rep?.pages && autoPages(day); return `<label for="rpp">나간 진도 (교재·쪽)${ap ? ' <span class="tag">오늘 숙제에서 채움</span>' : ''}</label><input id="rpp" value="${esc(rep?.pages || ap || '')}" placeholder="숙제를 내거나 녹음을 올리면 저절로 들어가요">`; })()}
+      <p class="meta" id="rpauto" hidden style="margin:6px 0 0">오늘 낸 숙제와 정답지 단원으로 채웠어요. 수업 녹음을 올리면 더 자세하게 바뀌어요.</p>
+      <textarea id="rps" rows="6" placeholder="오늘 숙제를 내면 저절로 채워져요. 수업 녹음을 올리면 AI가 잡담은 빼고 더 자세히 정리해요.">${esc(rep?.summary || '')}</textarea>
+      <div class="row"><button type="button" class="ghost" data-x="sumsave">고친 내용 저장</button></div></div>
      <div class="panel"><h3>수업 녹음 올리기</h3><p class="meta">휴대폰 녹음(음성)이나 영상 파일을 고르면 무료 AI가 수업 내용만 3~6줄로 정리해요. 반마다 따로, 2시간 안쪽 파일이 잘 돼요. 파일은 구글에 잠깐 올라갔다가 이틀 뒤 지워져요.</p>
       <label for="rpf">녹음 파일</label><input id="rpf" type="file" accept="audio/*,video/*,.m4a,.mp3,.wav">
       <div class="row"><button type="button" class="pri" data-x="rec">요약 만들기</button></div><p class="meta" id="rpst" role="status"></p></div></div>
@@ -159,7 +193,7 @@ async function summarize(b){
     st.textContent = 'AI가 듣고 정리하는 중이에요. 길면 몇 분 걸려요…';
     const r = await post('/api/lesson', { a: 'sum', jwt: t, file: file.name, mime, books: ctx.books?.() || [] });
     if (r.empty || !r.lines?.length){ st.textContent = '수업 내용을 거의 찾지 못했어요. 다른 파일인지 확인해 주세요.'; return; }
-    $('rps').value = r.lines.join('\n'); if (r.pages && $('rpp') && !$('rpp').value) $('rpp').value = r.pages; await saveSummary(true);
+    $('rps').value = r.lines.join('\n'); if (r.pages && $('rpp') && (!$('rpp').value || !ctx.D.X.reps.find(x => x.day === day)?.pages)) $('rpp').value = r.pages; if ($('rpauto')) $('rpauto').hidden = true; await saveSummary(true);
     st.textContent = `정리했어요. 아래 '보내기' 전에 한 번 읽어 봐 주세요.${r.homework ? ` 녹음에서 들은 숙제: ${r.homework}` : ''}`;
     // 말습관 메모 (시험 삼아, 선생님만 봐요. 학부모님께는 안 가요)
     const hb = [].concat(r.habits || []).map(String).filter(Boolean).slice(0, 3);

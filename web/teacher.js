@@ -1,7 +1,7 @@
 import { DEMO, sb, uid, esc, kdate, todayKST, ytId, toast, shrinkAll, hwItems } from './api.js';
 import { tabHTML, keepTab } from './ui.js';
 import { keyOf } from './range.js';
-import { bind, loadExtra, codePanel, micRow, rpView } from './report.js';
+import { bind, loadExtra, codePanel, micRow, rpView, rpAfter } from './report.js';
 import { wrView } from './wrong.js';
 import { noticePanel } from './notice.js';
 import { bindPlan, dayPanel, watchPanel, examEve } from './plan.js';
@@ -12,7 +12,7 @@ import { claim, tokenIn, adminPanel, bindAdmin } from './adminlink.js';
 const $ = id => document.getElementById(id);
 // 주소로 반과 화면을 바로 열기: /teacher?c=반번호&t=hk
 const Q0 = new URLSearchParams(location.search);
-let classes = [], C = null, tab = /^(at|rp|hk|wr|bk|hw|sc|qa|up|st)$/.test(Q0.get('t')) ? Q0.get('t') : 'at', D = {};
+let classes = [], C = null, tab = /^(at|rp|hk|wr|bk|sc|qa|up|st)$/.test(Q0.get('t')) ? Q0.get('t') : Q0.get('t') === 'hw' ? 'hk' : 'at', D = {};
 
 if (DEMO) { $('lerr').textContent = '아직 데이터베이스가 연결되지 않았어요. config.js 에 Supabase 정보를 넣으면 쓸 수 있어요.'; document.querySelectorAll('#lform button').forEach(b => b.disabled = true); }
 
@@ -100,7 +100,7 @@ async function load(){
 
 function tabs(){ const open = D.questions.filter(x => !x.answer).length;
   const unchecked = D.hw?.length ? D.students.filter(st => !D.hwc.some(k => k.homework_id === D.hw[0].id && k.student_id === st.id && !k.self)).length : '';
-  return [['at','출결','',false,'출결','calendar'],['rp','오늘 리포트','',false,'리포트','send'],['hk','숙제장', unchecked, false,'숙제장','note'],['wr','틀린 문제','',false,'오답','redo'],['bk','정답지','',false,'정답지','book'],['hw','과제 영상','',false,'과제','play'],['sc','성적','',false,'성적','chart'],['qa','질문 답하기', open || '', open>0,'질문','ask'],['up','영상·자료 올리기','',false,'올리기','upload'],['st','학생·반 설정','',false,'설정','users']]; }
+  return [['at','출결','',false,'출결','calendar'],['rp','오늘 리포트','',false,'리포트','send'],['hk','숙제장', unchecked, false,'숙제장','note'],['wr','틀린 문제','',false,'오답','redo'],['bk','정답지','',false,'정답지','book'],['sc','성적','',false,'성적','chart'],['qa','질문 답하기', open || '', open>0,'질문','ask'],['up','영상·자료 올리기','',false,'올리기','upload'],['st','학생·반 설정','',false,'설정','users']]; }
 function render(){
   $('hello').textContent = `${C.name} 관리`;
   const t = tabs(); $('menu').style.setProperty('--n', t.length);
@@ -110,6 +110,7 @@ function render(){
   bindPlan(C, D, render); if (tab === 'st'){ bindFamily(classes, render, load); bindAdmin(() => tab === 'st' && render()); }
   $('main').innerHTML = (tab === 'at' || tab === 'rp' ? dayEnd(C, D) : '') + (tab === 'at' ? codePanel() + watchPanel() + dayPanel() : '') + (tab === 'rp' ? noticePanel(C, classes, render) : '') + V[tab]();
   if (tab === 'st') drawQR();
+  if (tab === 'rp') rpAfter();
 }
 $('menu').addEventListener('click', e => { const b = e.target.closest('.tab'); if (!b) return; tab = b.dataset.k; render(); window.scrollTo({ top: 0 }); });
 const empty = m => `<div class="empty">${m}</div>`;
@@ -193,29 +194,31 @@ function hkView(){
   if (D.hw === null) return `<h2>숙제장</h2>${empty('숙제장을 쓰려면 Supabase SQL Editor 에서 supabase/03_homework.sql 을 한 번 실행해 주세요.')}`;
   if (!D.hw.some(h => h.id === curHw)) curHw = D.hw[0]?.id ?? null;
   const h = D.hw.find(x => x.id === curHw), used = [...new Set([...D.hw.map(x => x.unit).filter(Boolean), ...UNITS])];
-  const form = `<form class="panel" id="hkf"><h3>숙제 내기</h3><p class="meta">수업 끝날 때 한 줄만 적어 두세요. 마감은 다음 수업 날로 들어가 있어요.</p>${micRow()}
+  const form = `<form class="panel" id="hkf"><h3>숙제 내기</h3><p class="meta">말로 내면 칸이 저절로 채워져요. 마감은 다음 수업 날로 들어가 있어요. 낸 숙제 범위가 '오늘 리포트'의 나간 진도로도 들어가요.</p>${micRow()}
     <label for="hkw">무슨 숙제</label><input id="hkw" placeholder="예: 오투 3-1 14쪽 1~8번, 15쪽 9~13번" maxlength="300"><p class="meta" id="hkp" role="status"></p>
+    <label for="hkd">마감</label><input id="hkd" type="date" value="${nextLesson()}">
+    ${D.books?.some(b => b.n) ? `<label for="hkb">문제집 (말로 내면 저절로 골라져요. 고르면 학생 화면에 답 버튼이 생겨요)</label><select id="hkb"><option value="">고르지 않음</option>${D.books.filter(b => b.n).map(b => `<option value="${b.id}">${esc(b.title)}</option>`).join('')}</select>` : ''}
+    <details class="more"><summary class="meta">단원·문항 수·정답 직접 넣기 (안 넣어도 돼요)</summary>
     <label for="hku">단원 (고르거나 적기)</label><input id="hku" list="hkul" placeholder="예: 화학 결합"><datalist id="hkul">${used.map(u => `<option value="${esc(u)}">`).join('')}</datalist>
     <label for="hkn">문항 수 (틀린 번호로 정답률을 내려면)</label><input id="hkn" type="number" min="1" max="200" inputmode="numeric" placeholder="예: 20">
-    <label for="hkd">마감</label><input id="hkd" type="date" value="${nextLesson()}">
-    ${D.books?.some(b => b.n) ? `<label for="hkb">문제집 (고르면 학생 화면에 답 버튼이 저절로 생겨요)</label><select id="hkb"><option value="">고르지 않음</option>${D.books.filter(b => b.n).map(b => `<option value="${b.id}">${esc(b.title)}</option>`).join('')}</select>` : ''}
     <label for="hka">정답 사진 (교재 해설을 찍으면 정답 글을 AI가 채워요)</label><input id="hka" type="file" accept="image/*,.pdf">
     <label for="hkt">정답 글 (선택)</label><textarea id="hkt" rows="2" placeholder="예: 1-③ 2-① 3-④ 또는 3 1 4 2"></textarea>
-    <p class="meta">정답 글을 넣으면 학생이 자기 답을 넣는 순간 번호별 O/X가 나오고 틀린 번호가 저절로 쌓여요. 정답은 학생이 채점하거나 푼 사진을 낸 뒤에만 보여요.</p>
+    <p class="meta">정답 글을 넣으면 학생이 자기 답을 넣는 순간 번호별 O/X가 나오고 틀린 번호가 저절로 쌓여요. 정답은 학생이 채점하거나 푼 사진을 낸 뒤에만 보여요. 문제집을 고르면 정답지에서 저절로 채워져서 안 넣어도 돼요.</p></details>
     <div><button class="pri" type="submit">${esc(C.name)}에 숙제 내기</button></div></form>`;
   const chips = D.hw.slice(0, 8).map(x => `<button type="button" class="chip" data-act="hkpick" data-id="${x.id}"${x.id === curHw ? ' aria-pressed="true"' : ''}>${kdate(x.given_on)} ${esc(x.what.slice(0, 14))}${x.what.length > 14 ? '…' : ''}${x.by_student ? ' · 학생이 적음' : ''}</button>`).join('');
   const rows = h ? D.students.map(st => { const k = chk(h.id, st.id); const cur = k?.status;
     return `<div class="hkrow"><b>${esc(st.name)}</b><div class="seg" role="group" aria-label="${esc(st.name)} 숙제">${Object.entries(ST).map(([v, [nm, c]]) => `<button type="button" class="${c}" data-act="hkset" data-sid="${st.id}" data-v="${v}" aria-pressed="${cur === v}">${nm}</button>`).join('')}</div>
       <span class="meta">${shotBtns(k)}${k?.answers ? `<button type="button" class="ghost" data-act="hkregrade" data-sid="${st.id}" style="min-height:36px;padding:0 10px" title="잘못 읽었을 때">다시 채점 허용</button> ` : ''}${k?.self && cur && !k?.answers ? '학생 표시' : ''}${pgOf(h.id, st.id).length ? ' · ' + pgTally(pgOf(h.id, st.id)) : ''}${(n => n ? ` · 안 푼 문제 ${n}개` : '')(blanks(h.id, st.id))}</span>
-      <input class="hkwr" data-sid="${st.id}" value="${esc((k?.wrong || []).join(' '))}" placeholder="틀린 번호 3 7 12" inputmode="numeric" aria-label="${esc(st.name)} 틀린 번호"></div>`; }).join('') : '';
+      ${pgOf(h.id, st.id).length || k?.answers ? '<span></span>' : `<input class="hkwr" data-sid="${st.id}" value="${esc((k?.wrong || []).join(' '))}" placeholder="틀린 번호 3 7 12" inputmode="numeric" aria-label="${esc(st.name)} 틀린 번호">`}</div>`; }).join('') : '';
   const check = h ? `<div class="item hot"><div class="row" style="justify-content:space-between"><h3>${esc(h.what)}</h3>${h.by_student ? `<span class="tag">${esc(name(h.by_student))} 학생이 적음</span>` : ''}</div>
       <p class="meta">${kdate(h.given_on)}에 냄${h.due ? ' · 마감 ' + kdate(h.due) : ''}${h.unit ? ' · ' + esc(h.unit) : ''}${h.items ? ' · ' + h.items + '문항' : ''}</p>
       <div class="row"><button type="button" class="acc" data-act="hkall">아직 안 누른 학생 모두 다 함</button>${h.by_student ? '<button type="button" data-act="hkok">맞는 숙제예요</button>' : ''}<button type="button" class="ghost" data-act="hkdel">이 숙제 지우기</button></div>
+      <details class="more"><summary class="meta">정답 고치기·사진 채점 시험해 보기</summary>
       <div class="row"><span class="meta">${h.answer_path || h.answer_text ? '정답 올라가 있음' : '정답 아직 없음'}</span>${h.answer_path ? `<a href="${esc(sb.storage.from('answers').getPublicUrl(h.answer_path).data.publicUrl)}" target="_blank" rel="noopener">정답 사진 보기</a>` : ''}<label for="hka2" class="meta" style="font-weight:700">정답 사진 ${h.answer_path ? '바꾸기' : '올리기'}</label><input id="hka2" type="file" accept="image/*,.pdf" style="max-width:16em"><button type="button" data-act="hkans">올리기</button></div>
-      <p class="meta">안 한 학생만 골라 누르면 돼요. 틀린 번호는 학생이 직접 적게 해도 되고, 칸에 적고 나가면 저장돼요.</p>
+      <p class="meta">학생이 답 번호를 누르거나 사진을 내면 다 함·틀린 번호가 저절로 들어가요. 안 낸 학생만 골라 누르면 돼요.</p>
       ${(() => { const w = wrongStats([h]).slice(0, 8); return w.length ? `<p class="meta"><b>많이 틀린 번호:</b> ${w.map(x => `${x.page ? x.page + '쪽 ' : ''}${esc(x.n)}번(${x.m}/${x.of}명)`).join(', ')}</p>` : ''; })()}
       <div class="row"><label for="hkt2" class="meta" style="font-weight:700">정답 글${h.answer_key ? ` (${h.answer_key.filter(Boolean).length}문항 들어 있음)` : ''}</label><input id="hkt2" value="${esc(h.answer_text || '')}" placeholder="1-③ 2-① 또는 3 1 4 2" style="flex:1;min-width:12em"><button type="button" data-act="hkkey">정답 글 저장</button></div>
-      <div class="row"><label for="hkx" class="meta" style="font-weight:700">학생 사진으로 채점해 보기 (기록 안 함)</label><input id="hkx" type="file" accept="image/*" multiple style="max-width:16em"><button type="button" data-act="hktry">읽어 보기</button></div><div id="hkxr"></div>
+      <div class="row"><label for="hkx" class="meta" style="font-weight:700">학생 사진으로 채점해 보기 (기록 안 함)</label><input id="hkx" type="file" accept="image/*" multiple style="max-width:16em"><button type="button" data-act="hktry">읽어 보기</button></div><div id="hkxr"></div></details>
       ${essays(h.id)}<div class="hklist">${rows || empty('학생 명단을 먼저 넣어 주세요.')}</div></div>` : empty('아직 낸 숙제가 없어요. ‘숙제 내기’에 한 줄 적어 보세요.');
   const recent = D.hw.slice(0, 8).reverse(), sym = { done: '○', part: '△', none: '✕' };
   const table = recent.length ? `<h2 style="margin-top:32px">학생별 기록</h2><div class="scroll"><table><thead><tr><th>학생</th>${recent.map(x => `<th class="c" title="${esc(x.what)}">${+x.given_on.slice(5,7)}/${+x.given_on.slice(8)}</th>`).join('')}<th class="c">해 온 비율</th><th>약한 단원</th></tr></thead><tbody>${D.students.map(st => {
@@ -349,6 +352,36 @@ function bkView(){
   return `<div class="split"><div><h2>정답지</h2>${list}</div>${form}</div>${rec}${hardT}`;
 }
 
+// ---------- 성적: 학생이 답 번호를 누르거나 사진을 내면 저절로 쌓여요 (선생님이 넣을 것 없음) ----------
+// 숙제 한 개의 점수: 사진·답 번호 채점(photo_grades)이 있으면 그걸로, 없으면 틀린 번호와 문항 수로
+function hwScore(h, sid){
+  const gs = pgOf(h.id, sid); if (gs.length) return { ok: gs.filter(g => g.ok).length, n: gs.length };
+  const k = chk(h.id, sid), n = h.items || h.answer_key?.filter(Boolean).length; if (k?.wrong && n) return { ok: Math.max(0, n - k.wrong.length), n };
+  return null;
+}
+const pct = x => Math.round(x.ok / x.n * 100);
+function scView(){
+  const hws = (D.hw || []).filter(h => !h.by_student && D.students.some(s => hwScore(h, s.id))).sort((a, b) => b.given_on.localeCompare(a.given_on) || b.id - a.id).slice(0, 8).reverse();
+  const head = `<h2>숙제 성적</h2><p class="meta" style="margin-bottom:20px">학생이 답 번호를 누르거나 푼 사진을 내면 채점 결과가 저절로 여기 쌓여요. 선생님이 넣을 건 없어요. 서술형은 빼고 계산해요.</p>`;
+  const tests = (() => { const last = D.tests[D.tests.length - 1]; if (!last) return '';
+    const bars = D.students.map(s => { const r = D.scores.find(x => x.test_id === last.id && x.student_id === s.id); return r ? `<div class="br"><span>${esc(s.name)}</span><div class="track"><i style="width:${+r.score}%"></i></div><b>${esc(r.score)}</b></div>` : ''; }).join('');
+    return bars ? `<h2 style="margin-top:32px">${esc(last.name)} <span class="meta" style="font-weight:400">예전에 넣은 시험 점수</span></h2><div class="bars">${bars}</div>` : ''; })();
+  if (!hws.length) return head + empty('아직 채점된 숙제가 없어요. 숙제장에서 문제집을 골라 숙제를 내면, 학생이 답을 낼 때마다 여기 채워져요.') + tests;
+  const per = D.students.map(s => { const xs = hws.map(h => hwScore(h, s.id)), got = xs.filter(Boolean), sum = got.reduce((a, x) => ({ ok: a.ok + x.ok, n: a.n + x.n }), { ok: 0, n: 0 });
+    const half = Math.floor(got.length / 2), early = got.slice(0, half), late = got.slice(half), r = a => { const t = a.reduce((m, x) => ({ ok: m.ok + x.ok, n: m.n + x.n }), { ok: 0, n: 0 }); return t.n ? pct(t) : null; };
+    const d = got.length >= 2 ? r(late) - r(early) : null;
+    return { s, xs, avg: sum.n ? pct(sum) : null, d, w: unitRates(s.id)[0] }; });
+  const all = per.filter(x => x.avg !== null), cls = all.length ? Math.round(all.reduce((a, x) => a + x.avg, 0) / all.length) : null;
+  const cell = x => { if (!x) return '<td class="c meta">-</td>'; const v = pct(x), a = Math.max(.06, Math.min(1, (100 - v) / 50)); return `<td class="c" style="background:rgba(255,90,54,${a.toFixed(2)});${a > .7 ? 'color:#fff;' : ''}font-weight:700" title="${x.ok}/${x.n}문제">${v}</td>`; };
+  const bars = per.filter(x => x.avg !== null).sort((a, b) => b.avg - a.avg).map(x => `<div class="br"><span>${esc(x.s.name)}</span><div class="track"><i style="width:${x.avg}%"></i></div><b>${x.avg}</b></div>`).join('');
+  return head + `<div class="split"><div><h3>학생별 평균 정답률${cls !== null ? ` <span class="meta" style="font-weight:400">반 평균 ${cls}</span>` : ''}</h3><div class="bars">${bars}</div></div>
+    <div class="panel"><h3>눈여겨볼 학생</h3>${(() => { const down = per.filter(x => x.d !== null && x.d <= -10).sort((a, b) => a.d - b.d), low = per.filter(x => x.avg !== null && x.avg < 60);
+      return down.length || low.length ? `<ul style="margin:0;padding-left:18px">${down.map(x => `<li><b>${esc(x.s.name)}</b> 최근 숙제 정답률이 ${-x.d} 내려갔어요</li>`).join('')}${low.filter(x => !down.includes(x)).map(x => `<li><b>${esc(x.s.name)}</b> 평균 ${x.avg}${x.w ? ` · 약한 단원 ${esc(x.w.unit)}` : ''}</li>`).join('')}</ul>` : '<p class="meta">크게 떨어진 학생이 없어요.</p>'; })()}</div></div>
+    <h2 style="margin-top:32px">숙제별 정답률</h2><div class="scroll"><table><thead><tr><th>학생</th>${hws.map(h => `<th class="c" title="${esc(h.what)}">${+h.given_on.slice(5, 7)}/${+h.given_on.slice(8)}</th>`).join('')}<th class="c">평균</th><th class="c">변화</th><th>약한 단원</th></tr></thead><tbody>
+    ${per.map(x => `<tr><td>${esc(x.s.name)}</td>${x.xs.map(cell).join('')}<td class="c"><b>${x.avg ?? '-'}</b></td><td class="c">${x.d === null ? '<span class="meta">-</span>' : x.d > 0 ? `<span class="tag yes">+${x.d}</span>` : x.d < 0 ? `<span class="tag no">${x.d}</span>` : '0'}</td><td>${x.w ? `${esc(x.w.unit)} ${x.w.rate}%` : '<span class="meta">-</span>'}</td></tr>`).join('')}</tbody></table></div>
+    <p class="note">숫자는 맞힌 비율(%)이에요. 진할수록 많이 틀렸어요. 변화는 최근 숙제 절반과 앞의 절반을 비교했어요.</p>` + tests;
+}
+
 const V = {
   hk: hkView,
   wr: () => wrView(D, C, render),
@@ -362,22 +395,12 @@ const V = {
       <p class="note">초록은 출석, 노랑은 지각, 주황은 결석이에요. ${todayStart() ? `오늘 ${esc(C.name)} 수업은 ${esc(todayStart())} 시작이라 10분 뒤부터 누르면 지각이 돼요.` : `오늘은 ${esc(C.name)} 수업이 없는 날이에요.`} 학생별로 시간을 따로 정한 경우엔 그 시간을 따라요.</p>
       <div class="row"><button class="acc" type="button" data-act="close">오늘 출석 안 한 학생 결석 처리</button></div>` : empty('학생 명단을 먼저 넣어 주세요. "학생·반 설정"에서 할 수 있어요.')}`;
   },
-  hw: () => { const hw = D.videos.filter(v => v.kind === 'homework');
-    if (!hw.length) return `<h2>과제 제출 현황</h2>${empty('올린 과제가 없어요. "영상·자료 올리기"에서 과제 영상을 올려 보세요.')}`;
-    return `<h2>과제 제출 현황</h2><div class="scroll"><table><thead><tr><th>학생</th>${hw.map(h => `<th>${esc(h.title)}<br><span class="meta">마감 ${kdate(h.due)}</span></th>`).join('')}</tr></thead><tbody>${D.students.map(s => `<tr><td>${esc(s.name)}</td>${hw.map(h => { const b = D.subs.find(x => x.student_id === s.id && x.video_id === h.id); return `<td>${b ? `<span class="tag yes">제출</span>${b.file_path ? ` <button type="button" class="ghost" data-act="view" data-path="${esc(b.file_path)}" style="min-height:36px;padding:0 10px">보기</button>` : ''}` : '<span class="tag no">미제출</span>'}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`; },
-  sc: () => { const last = D.tests[D.tests.length-1];
-    const bars = last ? D.students.map(s => { const r = D.scores.find(x => x.test_id === last.id && x.student_id === s.id); return r ? `<div class="br"><span>${esc(s.name)}</span><div class="track"><i style="width:${+r.score}%"></i></div><b>${esc(r.score)}</b></div>` : ''; }).join('') : '';
-    return `<div class="split"><div><h2>${last ? esc(last.name) + ' 결과' : '성적'}</h2>${bars || empty('아직 넣은 점수가 없어요.')}</div>
-      <form class="panel" id="sf"><h3>점수 한 번에 넣기</h3><p class="meta">엑셀에서 '이름'과 '점수' 두 칸을 복사해 붙여 넣으면 학생별 그래프가 바로 바뀌어요.</p>
-      <label for="tn">시험 이름</label><input id="tn" placeholder="예: 12월 단원평가" value="${last ? esc(last.name) : ''}">
-      <label for="sp">이름과 점수</label><textarea id="sp" rows="7" placeholder="김하늘	88&#10;정민재	74"></textarea><div><button class="pri" type="submit">점수 반영</button></div></form></div>`; },
+  sc: scView,
   qa: () => `<h2>질문 답하기</h2>${D.questions.length ? `<div class="list">${D.questions.map(x => `<div class="item${x.answer?'':' hot'}"><h3 style="font-family:inherit;font-weight:700;font-size:17px">${esc(x.body)}</h3><p class="meta">${esc(name(x.student_id))} · ${kdate(x.created_at)}</p><label for="a${x.id}">답변</label><textarea id="a${x.id}" rows="3">${esc(x.answer || '')}</textarea><div class="row"><button class="pri" type="button" data-act="ans" data-id="${x.id}">${x.answer ? '답변 고치기' : '답변 올리기'}</button></div></div>`).join('')}</div>` : empty('아직 들어온 질문이 없어요.')}`,
-  up: () => `<div class="split"><form class="panel" id="vf"><h3>수업·과제 영상 올리기</h3><p class="meta">유튜브에 '일부 공개'로 올린 뒤 링크를 붙여 넣으세요.</p>
-      <label for="vk">종류</label><select id="vk"><option value="lesson">수업 영상 (복습)</option><option value="homework">과제 영상</option></select>
+  up: () => `<div class="split"><form class="panel" id="vf"><h3>수업 영상 올리기 (복습)</h3><p class="meta">유튜브에 '일부 공개'로 올린 뒤 링크를 붙여 넣으세요. 학생 화면 '수업 영상'에 나와요.</p>
       <label for="vt">제목</label><input id="vt" placeholder="예: 물질의 규칙성과 결합 2강">
       <label for="vu">유튜브 링크</label><input id="vu" inputmode="url" placeholder="https://youtu.be/...">
-      <label for="vn">단원 (수업 영상)</label><input id="vn" placeholder="예: 물질">
-      <label for="vd">마감일 (과제)</label><input id="vd" type="date">
+      <label for="vn">단원</label><input id="vn" placeholder="예: 물질">
       <div><button class="pri" type="submit">${esc(C.name)}에 올리기</button></div></form>
     <form class="panel" id="mf"><h3>자료실 파일 올리기</h3><label for="mt">제목</label><input id="mt" placeholder="예: 2강 판서 정리">
       <label for="mk">종류</label><select id="mk"><option>수업 자료</option><option>연습지</option><option>시험 대비</option></select>
@@ -510,9 +533,9 @@ document.addEventListener('submit', async e => {
       toast(`${rows.length}명 반영${miss.length ? ', 명단에 없는 이름: ' + miss.join(', ') : ''}`);
     }
     if (f === 'vf'){
-      const kind = $('vk').value, title = $('vt').value.trim(), url = $('vu').value.trim();
+      const kind = 'lesson', title = $('vt').value.trim(), url = $('vu').value.trim();
       if (!title || !ytId(url)){ toast('제목과 유튜브 링크를 확인해 주세요'); return; }
-      await q(sb.from('videos').insert({ class_id: C.id, kind, title, youtube: url, unit: $('vn').value.trim() || null, due: kind === 'homework' ? ($('vd').value || null) : null }));
+      await q(sb.from('videos').insert({ class_id: C.id, kind, title, youtube: url, unit: $('vn').value.trim() || null }));
       toast(`${C.name}에 올렸어요`);
     }
     if (f === 'mf'){
