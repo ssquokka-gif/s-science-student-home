@@ -7,6 +7,7 @@ import { noticePanel } from './notice.js';
 import { bindPlan, dayPanel, watchPanel, examEve } from './plan.js';
 import { bindFamily, famRow } from './family.js';
 import { dayEnd } from './dayend.js';
+import { claim, tokenIn, adminPanel, bindAdmin } from './adminlink.js';
 
 const $ = id => document.getElementById(id);
 // 주소로 반과 화면을 바로 열기: /teacher?c=반번호&t=hk
@@ -40,13 +41,14 @@ $('forgot').addEventListener('click', async e => {
 });
 let outArm = 0;   // 실수로 눌러 로그아웃되지 않게 두 번 눌러야 나감
 $('out').addEventListener('click', async () => {
-  if (Date.now() - outArm > 4000){ outArm = Date.now(); toast('이 휴대폰에서 로그아웃하려면 한 번 더 누르세요'); return; }
+  if (Date.now() - outArm > 4000){ outArm = Date.now(); const { data } = await sb.auth.getSession(); toast(data.session?.user?.is_anonymous ? '나가면 관리자 링크를 다시 열어야 들어와요. 나가려면 한 번 더 누르세요' : '이 휴대폰에서 로그아웃하려면 한 번 더 누르세요'); return; }
   await sb.auth.signOut(); $('app').hidden = true; $('gate').hidden = false; });
 
 async function start(){
   const { data: ok, error: te } = await sb.rpc('is_teacher');
   if (te) { $('gate').hidden = false; $('lerr').innerHTML = '인터넷 연결을 확인해 주세요. 로그인은 그대로예요. <button type="button" id="retry">다시 시도</button>'; $('retry').onclick = start; return; }   // 잠깐 끊겨도 로그아웃하지 않음
-  if (ok === false) { $('lerr').textContent = '로그인은 됐지만 선생님으로 등록된 계정이 아니에요. 안내서의 "선생님 계정 등록"을 해 주세요.'; await sb.auth.signOut(); return; }
+  if (ok === false) { const { data: s } = await sb.auth.getSession(); $('gate').hidden = false; $('app').hidden = true;
+    $('lerr').textContent = s.session?.user?.is_anonymous ? '관리자 링크가 꺼졌거나 새로 바뀌었어요. 원장님께 새 링크를 받아 주세요.' : '로그인은 됐지만 선생님으로 등록된 계정이 아니에요. 안내서의 "선생님 계정 등록"을 해 주세요.'; await sb.auth.signOut(); return; }
   await sb.rpc('teacher_roll_schedule');
   await loadClasses(); C = classes.find(c => c.id === +Q0.get('c')) || classes.find(c => c.name === '통합과학1' && c.active !== false) || classes.find(c => c.active !== false) || classes[0];
   if (!C) { $('lerr').innerHTML = '반 목록을 읽지 못했어요. 인터넷 연결을 확인해 주세요. <button type="button" id="retry">다시 시도</button>'; $('retry').onclick = start; return; }
@@ -105,7 +107,7 @@ function render(){
   $('menu').innerHTML = tabHTML(t, tab); keepTab($('menu'));
   // 새로고침해도 보던 반·화면 그대로
   try { history.replaceState(null, '', `${location.pathname}?c=${C.id}&t=${tab}`); } catch {}
-  bindPlan(C, D, render); if (tab === 'st') bindFamily(classes, render, load);
+  bindPlan(C, D, render); if (tab === 'st'){ bindFamily(classes, render, load); bindAdmin(() => tab === 'st' && render()); }
   $('main').innerHTML = (tab === 'at' || tab === 'rp' ? dayEnd(C, D) : '') + (tab === 'at' ? codePanel() + watchPanel() + dayPanel() : '') + (tab === 'rp' ? noticePanel(C, classes, render) : '') + V[tab]();
   if (tab === 'st') drawQR();
 }
@@ -384,7 +386,7 @@ const V = {
       <div><button class="pri" type="submit">올리기</button></div></form></div>
     <h2 style="margin-top:32px">올린 영상</h2>${D.videos.length ? `<div class="list">${D.videos.map(v => `<div class="item"><div class="row" style="justify-content:space-between"><b>${esc(v.title)}</b><span class="tag">${v.kind === 'lesson' ? '수업' : '과제'}</span></div><p class="meta">${kdate(v.created_at)}${ytId(v.youtube) ? '' : ' · 링크를 확인하세요'}</p><div class="row"><button class="ghost" type="button" data-act="delv" data-id="${v.id}">지우기</button></div></div>`).join('')}</div>` : empty('아직 올린 영상이 없어요.')}`,
   st: () => `<div class="split"><form class="panel" id="nf"><h3>학생 넣기</h3><p class="meta">이름을 한 줄에 한 명씩 붙여 넣으세요. 이미 있는 이름은 건너뛰어요.</p><label for="nl">${esc(C.name)} 학생 이름</label><textarea id="nl" rows="7"></textarea><div><button class="pri" type="submit">명단에 넣기</button></div></form>
-    <div style="display:grid;gap:16px">${linkPanel()}${classPanel()}<form class="panel" id="pf"><h3>${esc(C.name)} 비밀번호 바꾸기</h3><label for="np">새 비밀번호</label><input id="np" inputmode="numeric" autocomplete="off"><div><button class="pri" type="submit">바꾸기</button></div></form>
+    <div style="display:grid;gap:16px">${linkPanel()}${adminPanel()}${classPanel()}<form class="panel" id="pf"><h3>${esc(C.name)} 비밀번호 바꾸기</h3><label for="np">새 비밀번호</label><input id="np" inputmode="numeric" autocomplete="off"><div><button class="pri" type="submit">바꾸기</button></div></form>
 </div></div>
     <h2 style="margin-top:32px">수업 시간표</h2><div class="sched3"><form class="panel" id="tf"><h3>${esc(C.name)} 요일별 수업 시간</h3><p class="meta">수업하는 요일에 체크하고 시작 시간을 넣으세요. 시간표가 바뀌면 여기서 고치면 되고, 지난 출석 기록은 그대로 남아요.</p>${weekForm('c', C.schedule, C.name)}<div><button class="pri" type="submit">시간표 저장</button></div></form>
     <form class="panel" id="yf"><h3>다음 시간표 미리 넣기</h3><p class="meta">방학이나 새 학기처럼 시간표가 통째로 바뀔 때 써요. 시작 날짜가 되면 저절로 바뀌어요.${C.next_from ? ` 지금 ${kdate(C.next_from)}부터 바뀔 시간표가 들어 있어요: ${esc(sched(C.next_schedule))}` : ''}</p>
@@ -535,8 +537,18 @@ document.addEventListener('submit', async e => {
 });
 
 bind({ get C(){ return C; }, get D(){ return D; }, load, render, nextLesson, books: () => { const u = id => (D.hw || []).findIndex(h => h.book_id === id); return [...(D.books || [])].sort((a, b) => (u(b.id) >= 0) - (u(a.id) >= 0) || u(a.id) - u(b.id)).map(b => b.title); }, units: () => [...new Set([...(D.hw || []).map(x => x.unit).filter(Boolean), ...UNITS])] });
+// 관리자 링크(#k=…)로 열었으면 로그인 없이 들어가기. 열쇠는 주소창에서 바로 지워요
+async function viaLink(tok){
+  $('lerr').textContent = '관리자 링크로 들어가는 중이에요…';
+  const err = await claim(tok);
+  if (err){ $('lerr').textContent = err; return; }
+  $('lerr').textContent = ''; start();
+}
+$('lkform')?.addEventListener('submit', e => { e.preventDefault(); const t = tokenIn($('lk').value); if (!t){ $('lerr').textContent = '받은 링크를 통째로 붙여 넣어 주세요.'; return; } viaLink(t); });
 if (!DEMO) {
-  const { data } = await sb.auth.getSession(); if (data.session) start();
+  const tok = tokenIn(location.hash);
+  if (tok){ try { history.replaceState(null, '', location.pathname + location.search); } catch {} viaLink(tok); }
+  else { const { data } = await sb.auth.getSession(); if (data.session) start(); }
   // 홈 화면 앱이 오래 쉬었다 열려도 로그인이 이어지게
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { sb.auth.startAutoRefresh(); sb.auth.getSession(); } else sb.auth.stopAutoRefresh(); });
 }
