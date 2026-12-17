@@ -1,5 +1,5 @@
 import { DEMO, student, esc, kdate, ytId, toast, friendly } from './api.js';
-import { tabHTML, icon } from './ui.js';
+import { tabHTML, icon, keepTab } from './ui.js';
 
 const $ = id => document.getElementById(id);
 const KEY = 'ss-student-token', ME = 'ss-student-me';
@@ -10,13 +10,15 @@ let jkey = null, pinName = '', pinNew = false;
 const getMe = () => { try { return JSON.parse(localStorage.getItem(ME) || 'null'); } catch { return null; } };
 
 if (DEMO) $('demoBar').hidden = false;
+// 첫 화면 안내 글이 화면 아래에 가려 안 보이면 그쪽으로 내려 줘요 (작은 휴대폰)
+new MutationObserver(() => { const r = $('gerr').getBoundingClientRect(); if ($('gerr').textContent.trim() && !$('gate').hidden && (r.bottom > innerHeight || r.top < 0)) $('gerr').scrollIntoView({ block: 'center', behavior: 'smooth' }); }).observe($('gerr'), { childList: true, characterData: true, subtree: true });
 
 // ---------- entrance ----------
 // 처음 한 번: (반 링크 또는 반+비밀번호) → 내 이름 → 내 숫자 4개 정하기
 // 그다음부터: 이 휴대폰에선 바로 내 화면. 로그인이 끝나도 내 이름 + 숫자만
 async function showGate(){
   $('app').hidden = true; $('gate').hidden = false;
-  $('nameStep').hidden = $('pinStep').hidden = true; $('notMe').hidden = true;
+  $('nameStep').hidden = $('pinStep').hidden = true; $('notMe').hidden = true; $('gerr').textContent = '';
   const me = getMe();
   if (me?.key && (!JK || JK === me.key)){ cls = me.cls; jkey = me.key; pw = ''; $('pickStep').hidden = true; return askPin(me.name, true, true); }
   if (JK){
@@ -81,7 +83,13 @@ $('out').addEventListener('click', () => { forget(); tok = null; showGate(); });
 // ---------- app ----------
 async function enter(){
   try { H = await student.home(tok); }
-  catch(err){ forget(); $('gerr').textContent = friendly(err); return showGate(); }
+  catch(err){
+    // 로그인이 정말 끝났을 때만 지워요. 학원 와이파이가 잠깐 끊긴 걸로 숫자를 다시 치게 하지 않아요
+    if (/session_expired|uuid/i.test(err?.message)){ forget(); await showGate(); $('gerr').textContent = friendly(err); return; }
+    $('app').hidden = true; $('gate').hidden = false; $('pickStep').hidden = $('nameStep').hidden = $('pinStep').hidden = true; $('notMe').hidden = true;
+    $('gerr').innerHTML = '인터넷이 잠깐 끊긴 것 같아요. <button type="button" class="ghost" id="retryIn">다시 열기</button> <button type="button" class="linkbtn" id="reIn">처음부터 들어가기</button>'; $('retryIn').onclick = () => { $('gerr').textContent = ''; enter(); }; $('reIn').onclick = () => { forget(); tok = null; showGate(); };
+    return;
+  }
   $('gate').hidden = true; $('app').hidden = false; render();
 }
 async function reload(){ try { H = await student.home(tok); render(); } catch(err){ toast(friendly(err)); } }
@@ -100,7 +108,7 @@ function render(){
   $('whoName').textContent = `${H.me.class} ${H.me.name}`;
   $('hello').textContent = H.me.class;
   const t = tabs(); $('menu').style.setProperty('--n', t.length);
-  $('menu').innerHTML = tabHTML(t, tab);
+  $('menu').innerHTML = tabHTML(t, tab); keepTab($('menu'));
   $('main').innerHTML = (tab === 'hw' ? '' : parentBlock() + missedBlock()) + V[tab]() + (tab === 'gr' && H.parentKey ? `<div class="panel" style="margin-top:32px;max-width:560px"><h3>부모님 리포트 링크</h3><p class="meta">부모님 휴대폰이 바뀌었거나 링크를 잃어버리셨으면 다시 보내 주세요.</p><div class="row">${parentBtn('ghost')}</div></div>` : '');
 }
 $('menu').addEventListener('click', e => { const b = e.target.closest('.tab'); if (!b) return; tab = b.dataset.k; render(); window.scrollTo({ top: 0 }); });
@@ -261,8 +269,9 @@ async function tapSend(b, id){
 
 document.addEventListener('submit', async e => {
   if (e.target.id !== 'qf') return; e.preventDefault();
-  const v = $('qt').value.trim(); if (v.length < 2){ toast('궁금한 내용을 적어 주세요'); return; }
-  try { await student.ask(tok, v); toast('질문을 올렸어요'); await reload(); } catch(err){ toast(friendly(err)); }
+  const v = $('qt').value.trim(), btn = e.target.querySelector('button[type=submit],button:not([type])'); if (v.length < 2){ toast('궁금한 내용을 적어 주세요'); return; }
+  if (btn?.disabled) return; if (btn) btn.disabled = true;   // 두 번 눌러 같은 질문이 두 번 올라가지 않게
+  try { await student.ask(tok, v); toast('질문을 올렸어요'); await reload(); } catch(err){ toast(friendly(err)); } finally { if (btn) btn.disabled = false; }
 });
 
 // ---------- start ----------
