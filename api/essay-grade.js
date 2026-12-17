@@ -57,7 +57,10 @@ module.exports = async (req, res) => {
     const list = (await rpc('student_essay_wait', { p_token: token, p_hw: +hw })).slice(0, 40);
     if (!list.length) return res.status(200).json({ n: 0 });
     const out = await grade(list, images);
-    const done = out.map((r, i) => ({ id: list[i].id, v: r.v, read: r.a?.read || r.b?.read || null, why: `${r.by === 'claude' ? 'Claude' : 'AI 두 개 일치'}: ${r.a?.why || r.b?.why || ''}` })).filter(x => x.v);
+    // 정한 것은 O/X로, 못 정한 것은 AI 생각만 선생님께 (예: "AI 생각 O·X 갈림: …")
+    const say = r => r ? `${r.v === 'o' ? 'O' : r.v === 'x' ? 'X' : '?'}${r.sure ? '' : '(확신 낮음)'}` : '없음';
+    const done = out.map((r, i) => ({ id: list[i].id, v: r.v, read: r.a?.read || r.b?.read || null,
+      why: r.v ? `${r.by === 'claude' ? 'Claude' : 'AI 두 개 일치'}: ${r.a?.why || r.b?.why || ''}` : `AI 생각 ${say(r.a)}${r.by === 'claude' ? '' : ` / ${say(r.b)}`}: ${r.a?.why || r.b?.why || ''}` })).filter(x => x.v || x.why);
     const n = done.length ? await rpc('student_essay_judge', { p_token: token, p_items: done }) : 0;
     return res.status(200).json({ n, left: list.length - (+n || 0) });
   } catch (e) {
