@@ -121,8 +121,17 @@ th{font-weight:700}
 .empty{border:2px dashed var(--line);border-radius:14px;padding:28px;text-align:center;color:var(--muted)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50;font-weight:700}
 .toast.on{opacity:1}
+/* 인터랙션: 스태거드 카드, 탭 전환, 로고 이스터에그 */
+#main.stag :is(.item,.panel,.empty){animation:enter .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*50ms)}
+.tab[aria-current=page]{view-transition-name:tabsel}
+::view-transition-group(tabsel){animation-duration:.28s;animation-timing-function:cubic-bezier(.2,.7,.2,1)}
+::view-transition-old(root),::view-transition-new(root){animation:none}
+.logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.logo img{-webkit-user-drag:none;transform-origin:50% 90%}
+.logo.hop img{animation:hop .7s cubic-bezier(.3,1.6,.5,1)}
+@keyframes hop{0%{transform:none}30%{transform:translateY(-10px) rotate(-12deg) scale(1.15)}60%{transform:translateY(0) rotate(8deg)}100%{transform:none}}
 
-@media(prefers-reduced-motion:reduce){[data-enter]{animation:none}*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){[data-enter],#main.stag *,.logo.hop img{animation:none!important}.tab[aria-current=page]{view-transition-name:none}*{transition:none!important}}
 @media(max-width:900px){.gwrap{grid-template-columns:minmax(0,1fr);min-height:0}.gr{display:none}.split{grid-template-columns:minmax(0,1fr)}.video{grid-template-columns:minmax(0,1fr)}}
 /* phone: bottom tab bar like an app */
 @media(max-width:600px){
