@@ -70,7 +70,7 @@ ${how} 문항마다 순서대로 적어요.
 JSON만: {"items":[{"num":1,"hand":"4","marks":[{"n":4,"shape":"체크"},{"n":2,"shape":"X"}],"mine":"4","other":["②에 X"]}]}`;
 const CROPS = '문항 하나씩 크게 자른 사진을 번호를 붙여 보내요. 가장자리에 옆 문항이 조금 보이면 무시해요. num에는 사진 앞에 붙인 번호("2-13")를 그대로 적어요.';
 // 모델이 엉뚱한 글을 보내면 다음 모델로 한 번 더. 1분에 15번 한도라 학생이 몰리면 기다렸다 다시 (서버 한도 300초 안에서)
-const lite = async (parts, models, tries = models.length > 1 ? 3 : 8) => { for (const [i, m] of models.entries()) try { return await gemini(parts, 0, [m], tries); } catch (e) { if (i === models.length - 1 || !String(e.code).startsWith('ai_')) throw e; } };
+const lite = async (parts, models, tries = models.length > 1 ? 3 : 8, think) => { for (const [i, m] of models.entries()) try { return await gemini(parts, 0, [m], tries, think); } catch (e) { if (i === models.length - 1 || !String(e.code).startsWith('ai_')) throw e; } };
 const itemsOf = j => (Array.isArray(j) ? j[0]?.items || j : j?.items) || [];
 const plain = v => { const t = circ(v, 300); if (t == null || !t || t === 'null') return null; const n = t.replace(/[\s번]/g, ''); if (!/^[1-9](,[1-9])*$/.test(n)) return t; const s = [...new Set(n.split(','))].sort(); return s.length > 3 ? null : s.join(','); };   // 보기를 거의 다 골랐다고 읽으면 빗금을 잘못 본 것
 // 풀이 흔적: 손글씨 목록(other)을 적은 첫 모델 말을 따라요. 실제 숙제로 재 보니 3.1-flash-lite 가 체크만 한 학생(0/13)과 푼 학생(10/13, 12/13)을 가장 잘 갈랐어요. 아무도 말이 없으면 모름
@@ -90,16 +90,16 @@ const clash = l => { let n = 0; l.forEach(({ box: a }, i) => l.slice(i + 1).forE
 const onePage = ps => { const seen = [...new Set(ps.map(p => +p?.seen || 0).filter(Boolean))], say = k => [...new Set(ps.map(p => p?.[k]).filter(Boolean))].join(' ');
   return seen.length !== 1 || ps.length < 2 ? ps : [{ foot: say('foot'), title: say('title'), seen: seen[0], page: seen[0], nums: [...new Set(ps.flatMap(p => [].concat(p?.nums || []).map(String)))] }]; };
 
-async function findLite(images, map){
+async function findLite(images, map, think){
   const on = p => map.find(x => { const [a, b] = String(x.p).split('~').map(Number); return p >= a && p <= (b || a); });
   const shots = w => { w = Array.isArray(w) ? w.flatMap(x => x?.photos || [x]) : w?.photos || []; return images.map((_, i) => (w.find(x => parseInt(String(x?.photo).replace(/\D/g, ''), 10) === i + 1) || w[i])?.pages || []); };   // 답 모양이 조금씩 달라요
-  const which = m => lite([{ text: WHICH(images.length, map) }, ...images.flatMap((d, i) => [{ text: `사진 ${i + 1}` }, img(d)])], m).then(w => { const s = shots(w); if (!s.some(p => p.length)) console.error('which_empty', JSON.stringify(w).slice(0, 400)); return s; });
+  const which = m => lite([{ text: WHICH(images.length, map) }, ...images.flatMap((d, i) => [{ text: `사진 ${i + 1}` }, img(d)])], m, undefined, think).then(w => { const s = shots(w); if (!s.some(p => p.length)) console.error('which_empty', JSON.stringify(w).slice(0, 400)); return s; });
   let seen = await which([L31, L35]); if (!seen.every(p => p.length)){ const more = await which([L35, L31]); seen = seen.map((p, i) => p.length ? p : more[i]); }
   const photos = images.map((_, i) => { const m = new Map();
     for (const p of onePage(seen[i])){ const nums = [].concat(p?.nums || []).map(n => String(n).slice(0, 20)); if (!nums.length) continue;
       const page = map.length ? fitPage(+p.seen || +p.page || null, nums, map) : +p.seen || null, o = m.get(page) || { page, section: [p.foot, p.title].filter(Boolean).join(' ') || null, nums: [] }; o.nums.push(...nums.filter(n => !o.nums.includes(n))); m.set(page, o); }
     return [...m.values()].map(o => { const x = o.page != null && map.filter(y => on(o.page) && String(y.p) === String(on(o.page).p)).flatMap(y => y.n); return { ...o, range: String(on(o.page)?.p ?? '').includes('~') ? on(o.page).p : null, nums: x?.length && !String(on(o.page).p).includes('~') ? [...new Set(x)] : o.nums }; }); });
-  return Promise.all(photos.map(async (ps, i) => { const out = await Promise.all(ps.map(async p => { const ask = m => lite([{ text: BOX(p.page, p.nums) }, photo(images[i])], m).then(j => boxesOf(j).filter(x => p.nums.some(n => key(n) === key(x.num))));
+  return Promise.all(photos.map(async (ps, i) => { const out = await Promise.all(ps.map(async p => { const ask = m => lite([{ text: BOX(p.page, p.nums) }, photo(images[i])], m, undefined, think).then(j => boxesOf(j).filter(x => p.nums.some(n => key(n) === key(x.num))));
       // 빠진 문항이나 겹친 자리가 있을 때만 다른 모델에 한 번 더 묻고, 흠이 적은 쪽을 써요
       const bad = l => p.nums.filter(n => !l.some(x => key(x.num) === key(n))).length + clash(l);
       let j = await ask([L31, L35]);
@@ -114,12 +114,13 @@ const byId = (got, ids) => { const n = x => String(x?.num).replace(/\s|번|문�
   return new Map(ids.map((d, i) => [d, got.find(x => n(x) === d) || ids.filter(o => tail(o) === tail(d)).length === 1 && got.find(x => key(n(x)) === tail(d)) || got.length === ids.length && got[i]]).filter(([, x]) => x)); };
 // 무료로 하루 20번씩 쓰는 더 좋은 모델 하나(한 번에 모든 쪽)와 가벼운 모델(쪽마다)이 따로 읽어요. 답은 좋은 모델 것만 써요(실제 숙제에서 34/38, 3.1-flash-lite 는 22/38이고 빈칸에 정답을 지어내요). 좋은 모델이 다 찼으면 가벼운 모델 둘의 표로
 const STRONG = ['gemini-3-flash-preview', 'gemini-3.6-flash', 'gemini-3.8-flash'];
-async function readLite(pages){
+async function readLite(pages, think){
   const id = (i, n) => `${i + 1}-${key(n)}`, crops = list => [{ text: PENCIL(CROPS) }, ...list.flatMap(([p, i]) => p.items.flatMap(x => [{ text: `문항 ${id(i, x.num)}번` }, photo(x.img)]))];
   const read = (list, run) => run(crops(list)).then(j => byId(itemsOf(j), list.flatMap(([p, i]) => p.items.map(x => id(i, x.num))))).catch(e => { if (!String(e.code).startsWith('ai_')) throw e; return null; });
-  const all = pages.map((p, i) => [p, i]), light = m => Promise.all(all.map(x => read([x], parts => lite(parts, m))));
-  const late = new Promise(r => setTimeout(r, 130000, null)), [best, a] = await Promise.all([Promise.race([read(all, parts => lite(parts, STRONG, 1)), late]), light([L31])]);
-  const b = best?.size ? [] : await light([L35, L31]);
+  const all = pages.map((p, i) => [p, i]), light = m => Promise.all(all.map(x => read([x], parts => lite(parts, m, undefined, think))));
+  // 빠른 방식(think='minimal'): 좋은 모델을 기다리지 않고 3.1-flash-lite 하나로 (12/15 시험 쪽마다 7~9초, 18/19)
+  const late = new Promise(r => setTimeout(r, 130000, null)), [best, a] = await Promise.all([think === 'minimal' ? null : Promise.race([read(all, parts => lite(parts, STRONG, 1)), late]), light([L31])]);
+  const b = best?.size || think === 'minimal' && a.some(x => x?.size) ? [] : await light([L35, L31]);
   if (!best?.size && ![...a, ...b].some(x => x?.size)) throw Object.assign(new Error('ai_quota'), { code: 'ai_quota' });
   return all.map(([p, i]) => { const get = (m, x) => m?.get(id(i, x.num));
     return { page: p.page, section: p.section, items: p.items.map(x => { const top = get(best, x), r = [b[i], a[i]].map(m => get(m, x));
@@ -147,7 +148,7 @@ module.exports = async (req, res) => {
   if (!process.env.GEMINI_API_KEY) return res.status(503).json({ error: 'no_ai_key' });
   let send = (code, obj) => res.status(code).json(obj);
   try {
-    const { token, book, hw, images, fix, find, guess, pages: given } = req.body || {};
+    const { token, book, hw, images, fix, find, guess, pages: given, fast } = req.body || {}, think = fast ? 'minimal' : undefined;
     const G = fix ? 'student_photo_fix' : 'student_photo_grade', J = fix ? 'student_photo_fix_judge' : 'student_photo_judge';   // fix: 틀린 문제를 고쳐 다시 찍은 사진 (한 번만)
     const okPages = Array.isArray(given) && given.length && given.length <= 4 && given.every(p => Array.isArray(p?.items) && p.items.length && p.items.length <= 40 && p.items.every(x => x?.num != null && typeof x.img === 'string'));
     if (!token || !book && !guess || !okPages && (!Array.isArray(images) || !images.length || images.length > (find ? 4 : 8))) return res.status(400).json({ error: 'bad_request' });
@@ -158,7 +159,7 @@ module.exports = async (req, res) => {
     const pics = okPages ? given.flatMap(p => p.items.flatMap(x => [{ text: `${p.page ? p.page + '쪽 ' : ''}${x.num}번` }, photo(x.img)])) : images.flatMap((d, i) => [{ text: `사진 ${(i >> 1) + 1} ${i % 2 ? '뒤' : '앞'} 조각` }, photo(d)]);   // 화면에서 사진마다 두 조각으로 보내요
     // 쪽마다 어떤 번호가 있는지 (정답은 빼고). 숙제에 쪽 범위가 적혀 있으면 그 쪽만. 13_photo_pages.sql 실행 전이면 빈 목록
     const map = await rpc('student_page_map', { p_token: token, p_book: +book, p_hw: hw ? +hw : null }).catch(e => { console.error('page_map', e.message); return []; });
-    if (find) return send(200, { photos: await findLite(images, map) });
+    if (find) return send(200, { photos: await findLite(images, map, think) });
     const look = async () => { const ask = [{ text: READ(images.length, map) }, ...pics], r = await claude(ask) || await gemini(ask, 0, VISION.slice(0, 1), 1), pages = (Array.isArray(r) ? r.flatMap(x => x?.pages || (x?.items ? [x] : [])) : r.pages) || []; if (!pages.some(p => p?.items?.length)) throw Object.assign(new Error('empty'), { code: 'ai_empty' }); return collect(pages); };
     // 읽은 것 → 쪽을 바로잡고 { '쪽|번호': 문항 } 으로
     const collect = async pages => {
@@ -172,7 +173,7 @@ module.exports = async (req, res) => {
       return all;
     };
     // Claude 가 먼저 읽고(실제 숙제 38/38), 못 쓰면 무료 모델 가운데 가장 잘 읽는 모델로 읽어요(빈 답이면 한 번 더). 붐비거나 한도가 차면 기다리지 않고 화면이 사진을 잘라서(okPages) 다시 보내요. 같은 긴 글로 다른 모델에 물으면 정답을 지어내니(56~72%) 넘기지 마세요
-    const all = okPages ? await collect(await readLite(given.map(p => ({ ...p, page: +p.page || null, items: p.items.map(x => ({ num: String(x.num).slice(0, 20), img: x.img })) })))) : await look().catch(e => { if (e.code === 'ai_empty') return look(); throw e; });
+    const all = okPages ? await collect(await readLite(given.map(p => ({ ...p, page: +p.page || null, items: p.items.map(x => ({ num: String(x.num).slice(0, 20), img: x.img })) })), think)) : await look().catch(e => { if (e.code === 'ai_empty') return look(); throw e; });
     const items = [...all.values()];
     if (!items.length) return send(422, { error: 'nothing_read' });
     const args = { p_token: token, p_book: +book, p_hw: hw ? +hw : null };
