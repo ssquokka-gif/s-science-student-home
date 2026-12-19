@@ -11,6 +11,11 @@ async function rpc(name, args, jwt){
   if (!r.ok) throw Object.assign(new Error(typeof d === 'object' ? d.message : String(d)), { db: true });
   return d;
 }
+// 학생 한 명이 하루에 AI를 부를 수 있는 횟수 (31_security2.sql). 그 SQL을 아직 안 돌렸으면 제한 없이 지나가요
+async function overLimit(token, max = 200){
+  try { return (await rpc('ai_gate', { p_token: token, p_max: max })) === false; }
+  catch (e) { if (String(e.message).includes('session_expired')) throw e; return false; }
+}
 async function isTeacher(jwt){ if (!jwt) return false; try { return (await rpc('is_teacher', {}, jwt)) === true; } catch { return false; } }
 
 // 첫 모델은 학생 답 읽기(무료 하루 20번), 나머지는 정답표에 없는 문항 풀기에 차례로 써요
@@ -89,4 +94,4 @@ const MARKS = `- 사진 한 장을 조금 겹치게 둘로 나눠 진하게 바�
 - 뒷장이 비쳐 거꾸로 보이는 글자는 무시해요.
 - 정답일 것 같은 보기를 적지 마세요. 학생이 틀린 답을 골랐으면 틀린 그대로 적어요.`;
 
-module.exports = { claude, jsonIn, keepAlive, geminiAny, mediaType, MARKS, VISION, photo, SB_URL, SB_KEY, INGEST_MODEL, rpc, isTeacher, gemini, img, circ };
+module.exports = { overLimit, claude, jsonIn, keepAlive, geminiAny, mediaType, MARKS, VISION, photo, SB_URL, SB_KEY, INGEST_MODEL, rpc, isTeacher, gemini, img, circ };
