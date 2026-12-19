@@ -1,5 +1,5 @@
 // 옆으로 누운 사진의 글자 위쪽이 왼쪽인지 오른쪽인지 알려 줘요 (채점 전에 화면에서 바로 세우려고).
-const { rpc, isTeacher, gemini, img, INGEST_MODEL } = require('./_gemini');
+const { rpc, overLimit, isTeacher, gemini, img, INGEST_MODEL } = require('./_gemini');
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
   if (!process.env.GEMINI_API_KEY) return res.status(503).json({ error: 'no_ai_key' });
@@ -7,7 +7,8 @@ module.exports = async (req, res) => {
     const { token, jwt, images } = req.body || {}, per = req.body?.per === 3 ? 3 : 2;   // per 3: 그대로 둔 사진(C)까지 세 장씩
     if (!Array.isArray(images) || !images.length || images.length > 4 * per) return res.status(400).json({ error: 'bad_request' });
     if (jwt ? !await isTeacher(jwt) : !token) return res.status(401).json({ error: 'session_expired' });
-    if (!jwt) await rpc('student_books', { p_token: token });   // 로그인 확인
+    if (!jwt){ await rpc('student_books', { p_token: token });   // 로그인 확인
+      if (await overLimit(token, 400)) return res.status(429).json({ error: 'ai_limit' }); }
     if (images.length % per) return res.status(400).json({ error: 'bad_request' });
     // 같은 사진을 시계 방향(A), 반시계 방향(B)으로 돌린 것과 그대로(C)
     const n = images.length / per;

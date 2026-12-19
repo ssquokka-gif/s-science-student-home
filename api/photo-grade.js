@@ -1,6 +1,6 @@
 // 학생이 찍은 문제집 페이지 → 쪽·번호·학생 답 읽기 → 정답표(answer_bank)로 바로 O/X.
 // 정답표에 없는 문항만 AI가 직접 풀어서 매기고 'AI'로 표시해요. 정답은 학생에게 보내지 않아요.
-const { rpc, claude, gemini, img, photo, circ, MARKS, VISION, INGEST_MODEL, keepAlive } = require('./_gemini');
+const { rpc, claude, gemini, img, photo, circ, MARKS, VISION, INGEST_MODEL, keepAlive, overLimit } = require('./_gemini');
 
 const JUDGE = list => `과학 문제 채점이에요. 문항마다 정답(해설)과 학생 답을 비교해 뜻이 맞는지만 판단해 주세요.
 - 표기만 다르면 맞음: 화학식과 이름(NaCl = 염화 나트륨), 단위 표기, 띄어쓰기, 같은 뜻의 다른 말.
@@ -153,6 +153,7 @@ module.exports = async (req, res) => {
     const okPages = Array.isArray(given) && given.length && given.length <= 4 && given.every(p => Array.isArray(p?.items) && p.items.length && p.items.length <= 40 && p.items.every(x => x?.num != null && typeof x.img === 'string'));
     if (!token || !book && !guess || !okPages && (!Array.isArray(images) || !images.length || images.length > (find ? 4 : 8))) return res.status(400).json({ error: 'bad_request' });
     const books = await rpc('student_books', { p_token: token }); // 로그인 확인도 같이 돼요
+    if (await overLimit(token, 300)) return res.status(429).json({ error: 'ai_limit' });
     if (guess){ send = keepAlive(res); return send(200, await guessBook(token, images)); }
     if (!books.some(b => b.id === +book)) return res.status(400).json({ error: 'no_book' });
     send = keepAlive(res);
