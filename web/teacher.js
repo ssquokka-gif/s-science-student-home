@@ -595,7 +595,8 @@ async function viaLink(tok){
 $('lkform')?.addEventListener('submit', e => { e.preventDefault(); const t = tokenIn($('lk').value); if (!t){ $('lerr').textContent = '받은 링크를 통째로 붙여 넣어 주세요.'; return; } viaLink(t); });
 if (!DEMO) {
   const tok = tokenIn(location.hash);
-  if (tok){ try { history.replaceState(null, '', location.pathname + location.search); } catch {} viaLink(tok); }
+  if (tok){ try { const m = document.querySelector('link[rel=manifest]'); if (m) m.href = '/api/manifest?k=' + tok; } catch {}   // 홈 화면에 추가해도 같은 링크로 열리게(아이폰은 앱·사파리 저장 공간이 따로)
+    try { history.replaceState(null, '', location.pathname + location.search); } catch {} viaLink(tok); }
   else { const { data } = await sb.auth.getSession(); if (data.session) start(); }
   // 홈 화면 앱이 오래 쉬었다 열려도 로그인이 이어지게
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { sb.auth.startAutoRefresh(); sb.auth.getSession(); } else sb.auth.stopAutoRefresh(); });
