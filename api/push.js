@@ -3,18 +3,9 @@
 //  GET  /api/push?a=manifest&k=…   → 학부모 화면을 홈 화면에 추가할 때 쓰는 앱 정보(그 학생 주소로 열리게)
 //  POST /api/push {token} 또는 {jwt} → 쌓인 알림 보내기 (학생은 자기 것만, 선생님은 전부)
 // 알림 서명 키는 따로 넣지 않아도 되게 GEMINI_API_KEY 에서 만들어요. 그 키를 바꾸면 학부모님이 알림을 한 번 다시 켜야 해요.
-const crypto = require('crypto');
 const webpush = require('web-push');
 const { rpc } = require('./_gemini');
-
-function vapid(){
-  const seed = process.env.VAPID_SEED || process.env.GEMINI_API_KEY;
-  if (!seed) return null;
-  const ecdh = crypto.createECDH('prime256v1');
-  ecdh.setPrivateKey(crypto.createHmac('sha256', seed).update('s-science-vapid-1').digest());
-  const b64 = b => b.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  return { publicKey: b64(ecdh.getPublicKey()), privateKey: b64(ecdh.getPrivateKey()) };
-}
+const vapid = require('./_vapid');
 
 module.exports = async (req, res) => {
   const a = req.query?.a;

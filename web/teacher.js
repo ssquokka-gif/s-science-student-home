@@ -123,6 +123,30 @@ const readWeek = id => { const o = {}; document.querySelectorAll(`[data-w="${id}
 const todayStart = () => { const t = todayKST(), ch = D.changes.find(x => x.day === t); if (ch) return ch.start ? String(ch.start).slice(0,5) : null; const w = C.next_from && t >= C.next_from ? C.next_schedule : C.schedule; return (w || {})[((new Date(t + 'T00:00:00').getDay() + 6) % 7) + 1] || null; };
 
 
+
+// ---------- 선생님 폰 알림: 밤 11시 13분에 서버가 '내일 수업 전 할 일'을 보내요 (PC 크롬이 꺼져 있어도 와요) ----------
+let tpOn = null;
+if ('serviceWorker' in navigator && 'PushManager' in window) navigator.serviceWorker.getRegistration('/sw.js').then(r => r?.pushManager.getSubscription()).then(s => { tpOn = !!s; if (tab === 'st') render(); }).catch(() => {});
+function phonePanel(){
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent), app = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const ok = 'serviceWorker' in navigator && 'PushManager' in window;
+  return `<div class="panel"><h3>내 폰 알림</h3><p class="meta">매일 밤 11시 13분에 결석·지각, 숙제 안 한 학생, 답이 안 달린 질문을 한 번에 알려 드려요. 이 폰에서 한 번만 켜 두세요.</p>
+    ${ok ? `<div class="row"><button type="button" class="${tpOn ? 'ghost' : 'acc'}" data-act="tpush">${tpOn ? '이 폰 알림 켜져 있음 (다시 등록)' : '이 폰에서 알림 켜기'}</button></div>`
+      : `<p class="meta">${ios ? '아이폰은 사파리에서 공유 > 홈 화면에 추가를 한 뒤, 그 앱을 열어서 켜 주세요.' : '이 브라우저는 알림을 지원하지 않아요.'}</p>`}
+    ${ok && ios && !app ? '<p class="meta">아이폰은 홈 화면에 추가한 앱에서만 알림이 와요.</p>' : ''}</div>`;
+}
+async function tpushOn(){
+  const ok = await Notification.requestPermission(); if (ok !== 'granted'){ toast('알림을 허용해 주세요'); return; }
+  const reg = await navigator.serviceWorker.register('/sw.js'); await navigator.serviceWorker.ready;
+  const { key } = await fetch('/api/push?a=key').then(r => r.json());
+  const raw = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((key.length + 3) % 4)), c => c.charCodeAt(0));
+  const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw });
+  const { error } = await sb.rpc('teacher_push_subscribe', { p_sub: sub.toJSON() });
+  if (error){ toast(/function|schema/i.test(error.message) ? '아직 준비 중이에요. 잠시 뒤에 다시 눌러 주세요' : '켜지 못했어요. 다시 눌러 주세요'); return; }
+  reg.showNotification('알림이 켜졌어요', { body: '매일 밤 11시 13분에 내일 수업 전 할 일을 알려 드려요.', icon: '/img/icon-192.png', tag: 'hello' }).catch(() => {});
+  tpOn = true; render();
+}
+
 // ---------- 개설 강좌(반) ----------
 // 18 반 링크 + QR: 학생은 이 링크로 처음 한 번 이름 고르고 자기 숫자 4개를 정해요
 const joinUrl = () => `${location.origin}/?j=${C.join_key}`;
@@ -409,7 +433,7 @@ const V = {
       <div><button class="pri" type="submit">올리기</button></div></form></div>
     <h2 style="margin-top:32px">올린 영상</h2>${D.videos.length ? `<div class="list">${D.videos.map(v => `<div class="item"><div class="row" style="justify-content:space-between"><b>${esc(v.title)}</b><span class="tag">${v.kind === 'lesson' ? '수업' : '과제'}</span></div><p class="meta">${kdate(v.created_at)}${ytId(v.youtube) ? '' : ' · 링크를 확인하세요'}</p><div class="row"><button class="ghost" type="button" data-act="delv" data-id="${v.id}">지우기</button></div></div>`).join('')}</div>` : empty('아직 올린 영상이 없어요.')}`,
   st: () => `<div class="split"><form class="panel" id="nf"><h3>학생 넣기</h3><p class="meta">이름을 한 줄에 한 명씩 붙여 넣으세요. 이미 있는 이름은 건너뛰어요.</p><label for="nl">${esc(C.name)} 학생 이름</label><textarea id="nl" rows="7"></textarea><div><button class="pri" type="submit">명단에 넣기</button></div></form>
-    <div style="display:grid;gap:16px">${linkPanel()}${adminPanel()}${classPanel()}<form class="panel" id="pf"><h3>${esc(C.name)} 비밀번호 바꾸기</h3><label for="np">새 비밀번호</label><input id="np" inputmode="numeric" autocomplete="off"><div><button class="pri" type="submit">바꾸기</button></div></form>
+    <div style="display:grid;gap:16px">${phonePanel()}${linkPanel()}${adminPanel()}${classPanel()}<form class="panel" id="pf"><h3>${esc(C.name)} 비밀번호 바꾸기</h3><label for="np">새 비밀번호</label><input id="np" inputmode="numeric" autocomplete="off"><div><button class="pri" type="submit">바꾸기</button></div></form>
 </div></div>
     <h2 style="margin-top:32px">수업 시간표</h2><div class="sched3"><form class="panel" id="tf"><h3>${esc(C.name)} 요일별 수업 시간</h3><p class="meta">수업하는 요일에 체크하고 시작 시간을 넣으세요. 시간표가 바뀌면 여기서 고치면 되고, 지난 출석 기록은 그대로 남아요.</p>${weekForm('c', C.schedule, C.name)}<div><button class="pri" type="submit">시간표 저장</button></div></form>
     <form class="panel" id="yf"><h3>다음 시간표 미리 넣기</h3><p class="meta">방학이나 새 학기처럼 시간표가 통째로 바뀔 때 써요. 시작 날짜가 되면 저절로 바뀌어요.${C.next_from ? ` 지금 ${kdate(C.next_from)}부터 바뀔 시간표가 들어 있어요: ${esc(sched(C.next_schedule))}` : ''}</p>
@@ -444,6 +468,7 @@ document.addEventListener('click', async e => {
     if (a === 'hkans'){ const f = $('hka2').files[0], p = await upAnswer(f); if (!p){ toast('정답 사진을 먼저 골라 주세요'); return; } const h = D.hw.find(x => x.id === curHw), up = { answer_path: p };
       if (!h.answer_key){ toast('정답 사진을 읽는 중이에요…'); const t = await readKey(f, h.what), key = parseKey(t); if (key){ up.answer_text = t; up.answer_key = key; up.items = h.items || key.filter(Boolean).length; } }
       await q(sb.from('homeworks').update(up).eq('id', curHw)); toast(up.answer_key ? `정답 ${up.answer_key.filter(Boolean).length}문항을 읽어 넣었어요. 맞는지 한 번 봐 주세요` : '정답 사진을 올렸어요'); }
+    if (a === 'tpush'){ try { await tpushOn(); } catch (e) { console.error(e); toast('켜지 못했어요. 다시 눌러 주세요'); } return; }
     if (a === 'cname'){ const v = document.querySelector(`[data-cn="${id}"]`).value.trim(); if (!v){ toast('반 이름을 적어 주세요'); return; } await q(sb.from('classes').update({ name: v }).eq('id', id)); await loadClasses(); C = classes.find(c => c.id === C.id); fillClassSelect(); toast('반 이름을 바꿨어요'); }
     if (a === 'cact'){ const c = classes.find(x => x.id === id); await q(sb.from('classes').update({ active: !c.active }).eq('id', id)); await loadClasses(); C = classes.find(x => x.id === C.id); fillClassSelect(); toast(c.active ? '반을 닫았어요. 학생 첫 화면에서 사라져요' : '반을 다시 열었어요'); }
     if (a === 'hktry'){ const fs = [...$('hkx').files].slice(0, 4); if (!fs.length){ toast('푼 페이지 사진을 골라 주세요'); return; } const h = D.hw.find(x => x.id === curHw), key = h.answer_key || [];

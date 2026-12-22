@@ -60,5 +60,11 @@
       "source": "/p/:key",
       "destination": "/parent"
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/nightly",
+      "schedule": "13 14 * * *"
+    }
   ]
 }
