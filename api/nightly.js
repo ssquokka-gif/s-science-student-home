@@ -2,7 +2,7 @@
 //  Vercel 크론이 매일 23:13(한국) 에 부르고, 학생 기록은 인터넷에 올리지 않고 선생님 폰 알림으로만 나가요.
 //  GET /api/nightly            → 알림 보내기 (Authorization: Bearer CRON_SECRET 필요)
 //  GET /api/nightly?dry=1      → 보내지 않고 글만 돌려주기 (같은 비밀번호 필요)
-// 필요한 설정(Vercel 환경 변수): SUPABASE_SERVICE_KEY, CRON_SECRET. 그리고 supabase/32_teacher_push.sql 한 번 실행.
+// 필요한 설정(Vercel 환경 변수): SUPABASE_SERVICE_KEY (CRON_SECRET 은 넣으면 더 안전). 그리고 supabase/32_teacher_push.sql 한 번 실행.
 const webpush = require('web-push');
 const vapid = require('./_vapid');
 
@@ -57,8 +57,9 @@ async function build(){
 
 module.exports = async (req, res) => {
   const secret = process.env.CRON_SECRET;
-  if (!KEY || !secret) return res.status(503).json({ error: 'not_ready' });
-  if ((req.headers.authorization || '') !== `Bearer ${secret}`) return res.status(401).json({ error: 'unauthorized' });
+  if (!KEY) return res.status(503).json({ error: 'not_ready' });
+  // CRON_SECRET 이 있으면 항상 맞아야 하고, 없으면 알림 보내기만 되고(글은 안 돌려줘요) 글 보기(dry)는 막혀요
+  if (secret ? (req.headers.authorization || '') !== `Bearer ${secret}` : req.query?.dry) return res.status(401).json({ error: 'unauthorized' });
   try {
     const msg = await build();
     if (req.query?.dry) return res.status(200).json(msg);
