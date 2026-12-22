@@ -19,13 +19,13 @@ create or replace function _nm(a text[]) returns text language sql immutable as 
   select array_to_string(a[1:4], '·') || case when cardinality(a) > 4 then ' 외 ' || (cardinality(a) - 4) || '명' else '' end
 $$;
 
-create or replace function nightly_build() returns jsonb
+create or replace function nightly_build(p_today date default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
-  today date := (now() at time zone 'Asia/Seoul')::date;
-  dw int := extract(isodow from (now() at time zone 'Asia/Seoul')::date)::int;
+  today date := coalesce(p_today, (now() at time zone 'Asia/Seoul')::date);
+  dw int := extract(isodow from coalesce(p_today, (now() at time zone 'Asia/Seoul')::date))::int;
   c record; ch record; hw record; w jsonb; had boolean; parts text[]; lines text[] := '{}';
-  absent text[]; late text[]; undone text[]; q int;
+  absent text[]; late text[]; undone text[]; q int; sunday boolean := (dw = 7); wk date := today - 6; att_n int; att_o int; hw_n int; hw_d int; hard text; wlines text[] := '{}';
 begin
   for c in select * from classes where coalesce(active, true) order by sort loop
     if not exists (select 1 from students where class_id = c.id and active) then continue; end if;
@@ -56,13 +56,38 @@ begin
       parts := parts || '오늘 리포트 안 보냄';
     end if;
     if cardinality(parts) > 0 then lines := lines || (c.name || ': ' || array_to_string(parts, ', ')); end if;
+    if sunday then   -- 일요일: 이번 주(최근 7일) 반별 출석률·숙제 해 온 비율·자주 틀리는 문항
+      select count(*), count(*) filter (where a.status <> 'x') into att_n, att_o from attendance a join students s on s.id = a.student_id where s.class_id = c.id and s.active and a.day between wk and today;
+      select count(*), count(*) filter (where k.status = 'done') into hw_n, hw_d from hw_checks k join homeworks h on h.id = k.homework_id join students s on s.id = k.student_id where s.class_id = c.id and s.active and h.given_on between wk and today;
+      select string_agg(x.t, ', ' order by x.r desc, x.m desc) into hard from (
+        select h.what || ' ' || g.n || '번(' || g.m || '/' || g.of || '명)' as t, g.m::numeric / g.of as r, g.m
+          from (
+            select k.homework_id as hid, u.wn::text as n, count(*) as m,
+                   (select count(*) from hw_checks k2 join students s2 on s2.id = k2.student_id where k2.homework_id = k.homework_id and k2.wrong is not null and s2.class_id = c.id and s2.active) as of
+              from hw_checks k join students s on s.id = k.student_id, unnest(k.wrong) as u(wn)
+             where s.class_id = c.id and s.active and k.wrong is not null group by k.homework_id, u.wn
+            union all
+            select pg.homework_id, pg.num::text, count(*) filter (where not pg.ok), count(*)
+              from photo_grades pg join students s on s.id = pg.student_id
+             where s.class_id = c.id and s.active and pg.ok is not null group by pg.homework_id, pg.num
+          ) g join homeworks h on h.id = g.hid
+         where h.given_on between wk and today and g.of >= 2 and g.m > 0 and g.m::numeric / g.of >= 0.4
+         order by r desc, g.m desc limit 3) x;
+      if att_n > 0 or hw_n > 0 then
+        wlines := wlines || (c.name || ': 출석 ' || case when att_n > 0 then round(100.0 * att_o / att_n) || '%' else '-' end
+          || ', 숙제 ' || case when hw_n > 0 then round(100.0 * hw_d / hw_n) || '%' else '-' end
+          || coalesce(', 다시 짚기 ' || hard, ''));
+      end if;
+    end if;
   end loop;
-  return jsonb_build_object('title', '내일 수업 전 할 일',
-    'body', case when cardinality(lines) = 0 then '아직 기록 없음. 내일 수업 전에 할 일은 없어요.' else array_to_string(lines[1:8], E'\n') end,
+  if sunday and cardinality(wlines) > 0 then lines := lines || '— 이번 주 —' || wlines; end if;
+  return jsonb_build_object('title', case when sunday then '내일 수업 전 할 일 · 주간 정리' else '내일 수업 전 할 일' end,
+    'body', case when cardinality(lines) = 0 then '아직 기록 없음. 내일 수업 전에 할 일은 없어요.' else array_to_string(lines[1:14], E'\n') end,
     'lines', cardinality(lines),
     'subs', (select coalesce(jsonb_agg(jsonb_build_object('endpoint', endpoint, 'keys', jsonb_build_object('p256dh', p256dh, 'auth', auth))), '[]'::jsonb) from teacher_push_subs));
 end $$;
-revoke all on function nightly_build() from public, anon, authenticated;
+drop function if exists nightly_build();
+revoke all on function nightly_build(date) from public, anon, authenticated;
 
 -- 매일 23:13(한국) = 14:13(UTC)
 select cron.unschedule('nightly-teacher-push') where exists (select 1 from cron.job where jobname = 'nightly-teacher-push');
