@@ -38,11 +38,11 @@ begin
     end if;
     if had then
       absent := array(select s.name from students s where s.class_id = c.id and s.active
-        and coalesce((select a.mark from attendance a where a.student_id = s.id and a.day = today limit 1), 'x') = 'x' order by s.name);
+        and coalesce((select a.status from attendance a where a.student_id = s.id and a.day = today limit 1), 'x') = 'x' order by s.name);
       if cardinality(absent) > 0 then parts := parts || ('결석 ' || _nm(absent)); end if;
     end if;
     late := array(select s.name from students s where s.class_id = c.id and s.active
-      and exists (select 1 from attendance a where a.student_id = s.id and a.day = today and a.mark = 'l') order by s.name);
+      and exists (select 1 from attendance a where a.student_id = s.id and a.day = today and a.status = 'l') order by s.name);
     if cardinality(late) > 0 then parts := parts || ('지각 ' || _nm(late)); end if;
     select * into hw from homeworks where class_id = c.id and given_on >= today - 14 and due >= today - 1 order by given_on desc, id desc limit 1;
     if found then
