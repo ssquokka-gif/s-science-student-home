@@ -62,10 +62,10 @@ begin
       select string_agg(x.t, ', ' order by x.r desc, x.m desc) into hard from (
         select h.what || ' ' || g.n || '번(' || g.m || '/' || g.of || '명)' as t, g.m::numeric / g.of as r, g.m
           from (
-            select k.homework_id as hid, w::text as n, count(*) as m,
+            select k.homework_id as hid, u.wn::text as n, count(*) as m,
                    (select count(*) from hw_checks k2 join students s2 on s2.id = k2.student_id where k2.homework_id = k.homework_id and k2.wrong is not null and s2.class_id = c.id and s2.active) as of
-              from hw_checks k join students s on s.id = k.student_id, unnest(k.wrong) w
-             where s.class_id = c.id and s.active and k.wrong is not null group by k.homework_id, w
+              from hw_checks k join students s on s.id = k.student_id, unnest(k.wrong) as u(wn)
+             where s.class_id = c.id and s.active and k.wrong is not null group by k.homework_id, u.wn
             union all
             select pg.homework_id, pg.num::text, count(*) filter (where not pg.ok), count(*)
               from photo_grades pg join students s on s.id = pg.student_id
