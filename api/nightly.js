@@ -13,7 +13,17 @@ async function tokenOk(t){
   return r.ok && (await r.json()) === true;
 }
 
+// GET ?k=열쇠: 아이폰 '홈 화면에 추가'는 사파리와 저장 공간이 따로라서, 관리자 링크로 연 채 추가하면 홈 화면 앱도 같은 링크(#k=열쇠)로 열리게
+//  열쇠가 든 앱 설명서(manifest)를 만들어 줘요. 열쇠는 저장·기록하지 않고 모양(48자리 16진수)만 확인해요. (Vercel 무료 플랜 함수 12개 제한 때문에 여기에 같이 둠)
+function manifest(req, res){
+  const k = String(req.query?.k || ''), ok = /^[0-9a-f]{48}$/.test(k);
+  res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8'); res.setHeader('Cache-Control', 'private, no-store');
+  res.status(200).send(JSON.stringify({ name: 'S과학 선생님', short_name: 'S과학 선생님', start_url: ok ? `/teacher#k=${k}` : '/teacher', scope: '/', display: 'standalone', background_color: '#ffffff', theme_color: '#ffffff', lang: 'ko',
+    icons: [{ src: '/img/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/img/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] }));
+}
+
 module.exports = async (req, res) => {
+  if (req.method === 'GET') return manifest(req, res);
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
   try {
     if (!(await tokenOk(req.headers['x-nightly-token']))) return res.status(401).json({ error: 'unauthorized' });
