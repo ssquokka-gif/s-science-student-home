@@ -9,7 +9,7 @@ export const G = 9.8;
 export function gplot(cv, get) {
   return () => {
     const f = fitCv(cv); if (!f) return; const { x, W, H } = f, o = get(), sm = W < 420;
-    const L = sm ? 40 : 50, R = sm ? 12 : 18, Tp = sm ? 17 : 22, B = sm ? 21 : 28, w = W - L - R, h = H - Tp - B;
+    const L = sm ? 40 : 50, R = sm ? 12 : 18, Tp = sm ? 17 : 22, B = sm ? 33 : 40, w = W - L - R, h = H - Tp - B;
     const X = v => L + (v - o.x[0]) / (o.x[1] - o.x[0]) * w, Y = v => Tp + h - (v - o.y[0]) / (o.y[1] - o.y[0]) * h;
     const fx = o.x[3] || (v => num(v, o.x[2] < 1 ? 1 : 0)), fy = o.y[3] || (v => num(v, o.y[2] % 1 ? 1 : 0)), fs = sm ? 10.5 : 12.5;
     x.font = FONT(fs).replace('700', '700'); x.textBaseline = 'middle';
@@ -18,7 +18,7 @@ export function gplot(cv, get) {
     x.lineWidth = 1;
     for (let i = 0; i <= ny; i++) { const v = o.y[0] + i * o.y[2], zero = Math.abs(v) < 1e-9; x.strokeStyle = zero ? 'rgba(220,238,240,.85)' : 'rgba(160,205,215,.2)'; x.lineWidth = zero ? 1.6 : 1; x.beginPath(); x.moveTo(L, Y(v) + .5); x.lineTo(L + w, Y(v) + .5); x.stroke(); x.fillStyle = '#b9d2d6'; x.textAlign = 'right'; x.fillText(fy(v), L - 5, Y(v)); }
     for (let i = 0; i <= nx; i++) { const v = o.x[0] + i * o.x[2]; x.strokeStyle = i === 0 ? 'rgba(220,238,240,.85)' : 'rgba(160,205,215,.2)'; x.lineWidth = i === 0 ? 1.6 : 1; x.beginPath(); x.moveTo(X(v) + .5, Tp); x.lineTo(X(v) + .5, Tp + h); x.stroke(); x.fillStyle = '#b9d2d6'; x.textAlign = 'center'; x.fillText(fx(v), X(v), Tp + h + (sm ? 10 : 13)); }
-    x.fillStyle = '#eaf6f7'; x.font = FONT(sm ? 11.5 : 13.5); x.textAlign = 'left'; x.fillText(o.yl, 4, 8); x.textAlign = 'right'; x.fillText(o.xl, W - 4, H - (sm ? 9 : 11));
+    x.fillStyle = '#eaf6f7'; x.font = FONT(sm ? 11.5 : 13.5); x.textAlign = 'left'; x.fillText(o.yl, 4, 8); x.textAlign = 'right'; x.fillText(o.xl, W - 4, H - (sm ? 8 : 10));
     x.save(); x.beginPath(); x.rect(L, Tp - 2, w + 2, h + 4); x.clip();
     for (const l of o.hl || []) { x.strokeStyle = l.color; x.lineWidth = 1.8; x.setLineDash(l.dash === false ? [] : [6, 4]); x.beginPath(); x.moveTo(L, Y(l.y)); x.lineTo(L + w, Y(l.y)); x.stroke(); x.setLineDash([]); if (l.t) { x.fillStyle = l.color; x.font = FONT(sm ? 10.5 : 12.5); x.textAlign = 'right'; x.fillText(l.t, L + w - 4, Y(l.y) - 8); } }
     for (const s of o.series) {
@@ -40,4 +40,11 @@ export function sheet(btn, box) {
   box.querySelector('.x')?.addEventListener('click', () => set(false));
   addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
   return set;
+}
+
+/* 자리가 고정된 식: 칸 너비가 정해져 있어 숫자가 바뀌어도 흔들리지 않아요 */
+export function eq(el, cells) {
+  el.innerHTML = cells.map(c => typeof c === 'string' ? `<span class="eo">${c}</span>` : `<span class="ec" data-k="${c.k}" style="--c:${c.color}"><small>${c.name}</small><b>-</b></span>`).join('');
+  const R = {}; el.querySelectorAll('.ec').forEach(e => { R[e.dataset.k] = e.querySelector('b'); });
+  return { set(v) { for (const k in v) { const b = R[k]; if (b && b._t !== v[k]) { b._t = v[k]; b.textContent = v[k]; } } } };
 }
