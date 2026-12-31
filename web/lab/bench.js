@@ -26,17 +26,20 @@ export const letterTex = (ch, bg, fg = '#fff', w = 256, h = 256, size = 150) => 
 
 /* ---------- 재질 ---------- */
 const std = o => new T.MeshStandardMaterial(o);
+const phy = o => new T.MeshPhysicalMaterial(o);
+const scuff = (() => { let t; return () => t ??= (() => { const q = tex(256, 256, (x, w, h) => { x.fillStyle = '#808080'; x.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { x.globalAlpha = .05 + rnd() * .14; x.strokeStyle = rnd() > .5 ? '#fff' : '#222'; const a = rnd() * w, b = rnd() * h, l = 4 + rnd() * 40; x.beginPath(); x.moveTo(a, b); x.lineTo(a + l, b + (rnd() - .5) * 5); x.stroke(); } x.globalAlpha = 1; }, false); q.wrapS = q.wrapT = T.RepeatWrapping; return q; })(); })();
 export const mat = {
-  copper: () => std({ color: '#d07a45', metalness: .95, roughness: .28 }),
-  steel: () => std({ color: '#c9d0d3', metalness: .95, roughness: .3 }),
-  brass: () => std({ color: '#d9ab4e', metalness: .95, roughness: .28 }),
-  dark: () => std({ color: '#26343a', metalness: .1, roughness: .5 }),
-  white: () => std({ color: '#f4f6f5', roughness: .55 }),
-  rubber: c => std({ color: c, roughness: .65 }),
-  wood: (r = 1) => { const m = woodTex(); m.wrapS = m.wrapT = T.RepeatWrapping; m.repeat.set(r, r); return std({ map: m, roughness: .5 }); },
-  paint: (c, r = .35) => std({ color: c, roughness: r, metalness: .05 }),
-  glass: (c = '#ffffff', o = .22) => new T.MeshPhysicalMaterial({ color: c, transparent: true, opacity: o, roughness: .06, metalness: 0, clearcoat: 1, side: T.DoubleSide, depthWrite: false }),
-  flat: (c, o = 1) => new T.MeshBasicMaterial({ color: c, transparent: o < 1, opacity: o, toneMapped: false })
+  copper: () => std({ color: '#d2703a', metalness: 1, roughness: .24 }),
+  steel: () => std({ color: '#cfd6d9', metalness: 1, roughness: .34, roughnessMap: null }),
+  brushed: () => std({ color: '#c3cbce', metalness: 1, roughness: .55, roughnessMap: scuff() }),
+  brass: () => std({ color: '#dba845', metalness: 1, roughness: .24 }),
+  dark: () => phy({ color: '#1d2a30', metalness: .1, roughness: .42, clearcoat: .5, clearcoatRoughness: .3 }),
+  white: () => std({ color: '#eef1f0', roughness: .5 }),
+  rubber: c => std({ color: c, roughness: .55 }),
+  wood: () => { const m = woodTex('#7c4c2d', '#3f2413'), b = m.clone(); b.colorSpace = ''; m.wrapS = m.wrapT = T.RepeatWrapping; return phy({ map: m, roughness: .42, clearcoat: .55, clearcoatRoughness: .22, bumpMap: b, bumpScale: .6 }); },
+  paint: (c, r = .35) => phy({ color: c, roughness: r + .08, clearcoat: 1, clearcoatRoughness: .1 }),
+  glass: (c = '#ffffff', o = .22) => phy({ color: c, transparent: true, opacity: o, roughness: .04, metalness: 0, clearcoat: 1, clearcoatRoughness: .02, envMapIntensity: 1.6, side: T.DoubleSide, depthWrite: false }),
+  flat: (c, o = 1) => new T.MeshBasicMaterial({ color: c, transparent: o < 1, opacity: o })
 };
 export function mesh(g, m, p, cast = true, recv = true) { const o = new T.Mesh(g, m); if (p) o.position.set(...p); o.castShadow = cast; o.receiveShadow = recv; return o; }
 export const rbox = (w, h, d, r = .08, s = 4) => new T.RoundedBoxGeometry(w, h, d, s, r);
@@ -52,85 +55,121 @@ export function merge(list) {
 }
 
 /* ---------- 실험대 ---------- */
-export function createBench(host, { target = [0, 1.6, 0], dir = [0, .5, 1], size = [12, 6], az = 1.25, floor = true } = {}) {
+const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+// 사진 스튜디오처럼 길쭉한 조명판 몇 개로 금속·유리에 또렷한 빛줄기를 만들어요
+function studioEnv(R) {
+  const s = new T.Scene(), room = new T.Mesh(new T.SphereGeometry(20, 32, 20), new T.MeshBasicMaterial({ side: T.BackSide, map: tex(16, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#41606a'); g.addColorStop(.5, '#1c343d'); g.addColorStop(1, '#141d20'); x.fillStyle = g; x.fillRect(0, 0, w, h); }) })); s.add(room);
+  const pan = (w, h, p, c, k) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k), side: T.DoubleSide })); m.position.set(...p); m.lookAt(0, 0, 0); s.add(m); };
+  pan(11, 3, [0, 11, 5], '#fff4e2', 9); pan(2.2, 9, [-11, 4, 5], '#fff1dc', 8); pan(1.6, 10, [11, 4, 3], '#bfe4ff', 7); pan(9, 1.2, [0, 5, -12], '#d4efff', 6); pan(5, 1.6, [3, 2.5, 13], '#ffffff', 2.2);
+  const p = new T.PMREMGenerator(R), t = p.fromScene(s, .012).texture; p.dispose(); return t;
+}
+const backdrop = () => tex(1024, 640, (x, w, h) => { x.fillStyle = '#0b1d24'; x.fillRect(0, 0, w, h); const g = x.createRadialGradient(w * .5, h * .42, 10, w * .5, h * .46, w * .62); g.addColorStop(0, '#3f6f78'); g.addColorStop(.4, '#24474f'); g.addColorStop(1, 'rgba(11,29,36,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); const d = x.getImageData(0, 0, w, h); for (let i = 0; i < d.data.length; i += 4) { const n = (rnd() - .5) * 5; d.data[i] += n; d.data[i + 1] += n; d.data[i + 2] += n; } x.putImageData(d, 0, 0); });
+
+export function createBench(host, { target = [0, 1.6, 0], dir = [0, .5, 1], size = [12, 6], az = 1.25 } = {}) {
   const view = host.querySelector('.view'), cv = view.querySelector('canvas.gl'), lbs = view.querySelector('.lbs');
   let R;
   try { R = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); }
   catch { const d = document.createElement('p'); d.className = 'nogl'; d.textContent = '이 기기에서는 입체 화면을 켤 수 없어요. 크롬이나 사파리를 최신으로 바꾸고 다시 열어 주세요.'; view.append(d); throw new Error('no webgl'); }
-  R.outputColorSpace = T.SRGBColorSpace; R.toneMapping = T.NeutralToneMapping; R.toneMappingExposure = 1.02;
+  R.outputColorSpace = T.SRGBColorSpace; R.toneMapping = T.NeutralToneMapping; R.toneMappingExposure = 1.05;
   R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap;
-  const env = new T.PMREMGenerator(R).fromScene(new T.RoomEnvironment(), .04).texture;
-  const cam = new T.PerspectiveCamera(30, 1, .1, 200), tgt = V(...target);
+  const env = studioEnv(R), wall = backdrop();
+  const cam = new T.PerspectiveCamera(28, 1, .1, 200), tgt = V(...target);
   const ctl = new T.OrbitControls(cam, cv); ctl.enablePan = false; ctl.enableDamping = true; ctl.dampingFactor = .12; ctl.rotateSpeed = .7;
   ctl.minPolarAngle = .25; ctl.maxPolarAngle = 1.5;
-  const b = { R, cam, ctl, cv, view, frames: [], stage: null };
+  // 빛 번짐: 밝은 전류·전구에만. 느린 기기에서는 스스로 꺼져요.
+  const comp = new T.EffectComposer(R, new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4 })), rp = new T.RenderPass(new T.Scene(), cam), bloom = new T.UnrealBloomPass(new T.Vector2(4, 4), .24, .45, 1.7); comp.addPass(rp); comp.addPass(bloom); comp.addPass(new T.OutputPass());
+  const b = { R, cam, ctl, cv, view, stage: null, q: 2, bloom, fix: /[?&]q=2/.test(location.search) };
+  const fade = tex(512, 512, (x, w) => { const g = x.createRadialGradient(256, 256, 30, 256, 256, 256); g.addColorStop(0, '#fff'); g.addColorStop(.45, '#aaa'); g.addColorStop(1, '#000'); x.fillStyle = g; x.fillRect(0, 0, w, w); }, false);
 
-  // 실험마다 장면 하나. 벽 색은 안개로 이어 붙여 실험대가 끝없이 보이게 해요.
   b.newStage = (o = {}) => {
-    const sc = new T.Scene(), wall = new T.Color('#d5e3e1'); sc.background = wall; sc.environment = env; sc.environmentIntensity = .55; sc.fog = new T.Fog(wall, 26, 60);
-    const key = new T.DirectionalLight('#fff6e8', 2.1); key.position.set(-6, 13, 7); key.castShadow = true;
-    const q = o.shadow || 9; Object.assign(key.shadow.camera, { left: -q, right: q, top: q, bottom: -q, near: 1, far: 34 }); key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -.0004; key.shadow.normalBias = .03; key.shadow.radius = 5;
-    const fill = new T.DirectionalLight('#dcecff', .5); fill.position.set(8, 6, 4);
-    sc.add(key, fill, new T.HemisphereLight('#ffffff', '#b9c9c6', .55));
-    if (floor) { const f = mesh(new T.PlaneGeometry(160, 160), std({ color: '#dfe9e7', roughness: .85 }), [0, 0, 0], false); f.rotation.x = -Math.PI / 2; sc.add(f); }
-    const st = { scene: sc, labels: [], drags: [], view: { target: V(...(o.target || target)), dir: V(...(o.dir || dir)).normalize(), size: o.size || size, az: o.az ?? az } };
+    const sc = new T.Scene(); sc.background = wall; sc.environment = env; sc.environmentIntensity = o.env ?? 1.05;
+    const key = new T.SpotLight('#ffedd2', 620, 0, .62, .75, 2); key.position.set(-6.5, 13, 8.5); key.target.position.set(...(o.target || target)); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.camera.near = 4; key.shadow.camera.far = 34; key.shadow.bias = -.0003; key.shadow.normalBias = .03; key.shadow.radius = 4;
+    const rim = new T.DirectionalLight('#8fd0ff', 1.5); rim.position.set(7, 6, -9); const fill = new T.DirectionalLight('#cfe6ff', .45); fill.position.set(6, 5, 9);
+    sc.add(key, key.target, rim, fill);
+    const fl = new T.Mesh(new T.CircleGeometry(17, 72), new T.MeshStandardMaterial({ color: '#31525a', roughness: .42, metalness: .15, transparent: true, alphaMap: fade, depthWrite: false })); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; fl.renderOrder = -5; sc.add(fl);
+    const st = { scene: sc, labels: [], drags: [], key, view: { target: V(...(o.target || target)), dir: V(...(o.dir || dir)).normalize(), size: o.size || size, az: o.az ?? az } };
     st.label = (text, cls = '') => { const e = document.createElement('div'); e.className = 'lb ' + cls; e.textContent = text; e.hidden = true; lbs.append(e); const l = { e, pos: V(0, 0, 0), on: true, set(t) { if (e.textContent !== t) e.textContent = t; } }; st.labels.push(l); return l; };
     st.drag = (obj, h) => st.drags.push({ obj, ...h });
     return st;
   };
-  let W = 1, H = 1;
-  b.home = () => {
-    const { target: t, dir: d, size: s, az: a } = b.stage.view, fv = T.MathUtils.degToRad(cam.fov) / 2, fh = Math.atan(Math.tan(fv) * cam.aspect);
-    const dist = Math.max(s[1] / 2 / Math.tan(fv), s[0] / 2 / Math.tan(fh)) + 1.5;
-    ctl.target.copy(t); cam.position.copy(t).addScaledVector(d, dist); ctl.minDistance = dist * .4; ctl.maxDistance = dist * 1.35;
-    const az0 = Math.atan2(d.x, d.z); ctl.minAzimuthAngle = az0 - a; ctl.maxAzimuthAngle = az0 + a;
-    b.stage.scene.fog.near = dist * 1.25; b.stage.scene.fog.far = dist * 2.6; ctl.update();
-  };
-  b.show = st => { b.stage?.labels.forEach(l => l.e.hidden = true); b.stage = st; b.home(); };
-  const resize = () => { const r = view.getBoundingClientRect(); if (!r.width || !r.height) return; const wasW = W; W = r.width; H = r.height; R.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); R.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); if (b.stage && (wasW === 1 || true)) b.home(); };
+  let W = 1, H = 1, fly = null;
+  const homePose = () => { const { target: t, dir: d, size: s } = b.stage.view, fv = T.MathUtils.degToRad(cam.fov) / 2, fh = Math.atan(Math.tan(fv) * cam.aspect), dist = Math.max(s[1] / 2 / Math.tan(fv), s[0] / 2 / Math.tan(fh)) + 1.5; return { t: t.clone(), p: t.clone().addScaledVector(d, dist), dist }; };
+  const lim = on => { const h = homePose(), d = b.stage.view.dir, a = Math.atan2(d.x, d.z), z = b.stage.view.az; ctl.minDistance = on ? h.dist * .35 : 0; ctl.maxDistance = on ? h.dist * 1.35 : 99; ctl.minAzimuthAngle = on ? a - z : -Infinity; ctl.maxAzimuthAngle = on ? a + z : Infinity; };
+  b.home = (smooth = false) => { const h = homePose(); if (smooth && !still) { b.flyTo(h.p, h.t, .8); return; } fly = null; ctl.enabled = true; ctl.target.copy(h.t); cam.position.copy(h.p); lim(true); ctl.update(); };
+  b.flyTo = (p, t, dur, from, done) => { lim(false); if (from) { cam.position.copy(from.p); ctl.target.copy(from.t); } fly = { p0: cam.position.clone(), t0: ctl.target.clone(), p, t, dur, k: 0, done }; ctl.enabled = false; };
+  // 첫 장면: 가까이에서 시작해 실험대 전체로 물러나요
+  b.intro = (p, t, dur = 3.4) => { if (still) return b.home(); const h = homePose(); b.flyTo(h.p, h.t, dur, { p: V(...p), t: V(...t) }); };
+  b.show = st => { b.stage?.labels.forEach(l => l.e.hidden = true); b.stage = st; rp.scene = st.scene; b.home(); };
+  const resize = () => { const r = view.getBoundingClientRect(); if (!r.width || !r.height) return; W = r.width; H = r.height; const pr = Math.min(devicePixelRatio || 1, b.q === 2 ? 2 : b.q === 1 ? 1.5 : 1.25); R.setPixelRatio(pr); R.setSize(W, H, false); comp.setPixelRatio(pr); comp.setSize(W, H); cam.aspect = W / H; const a = 1024 / 640, k = cam.aspect / a; wall.repeat.set(k < 1 ? k : 1, k < 1 ? 1 : 1 / k); wall.offset.set((1 - wall.repeat.x) / 2, (1 - wall.repeat.y) / 2); cam.updateProjectionMatrix(); if (b.stage) { if (fly) { const h = homePose(); fly.p = h.p; fly.t = h.t; } else b.home(); } };
   new ResizeObserver(resize).observe(view); resize();
 
   /* 끌기: 물체를 잡으면 시점 회전을 잠깐 꺼요 */
   const ray = new T.Raycaster(), P = new T.Vector2(); let act = null;
   const aim = e => { const r = cv.getBoundingClientRect(); P.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(P, cam); return ray; };
   const pick = e => { aim(e); let best = null; for (const d of b.stage.drags) { if (d.off?.()) continue; const h = ray.intersectObject(d.obj, true)[0]; if (h && (!best || h.distance < best.h.distance)) best = { d, h }; } return best; };
-  cv.addEventListener('pointerdown', e => { if (act) return; const p = pick(e); if (!p) return; act = { d: p.d, id: e.pointerId }; ctl.enabled = false; try { cv.setPointerCapture(e.pointerId); } catch {} cv.style.cursor = 'grabbing'; p.d.start?.(ray.ray, p.h.point); }, true);
-  cv.addEventListener('pointermove', e => { if (act) { if (e.pointerId === act.id) { aim(e); act.d.move(ray.ray); } } else if (e.pointerType === 'mouse' && !e.buttons) cv.style.cursor = pick(e) ? 'pointer' : 'grab'; }, true);
-  const end = e => { if (!act || e.pointerId !== act.id) return; act.d.end?.(); act = null; ctl.enabled = true; cv.style.cursor = 'grab'; };
+  cv.addEventListener('pointerdown', e => { snd.wake(); b.stage.touch?.(); if (fly) { fly.dur = Math.min(fly.dur, fly.k * fly.dur + .35); } if (act) return; const p = pick(e); if (!p) return; act = { d: p.d, id: e.pointerId }; ctl.enabled = false; try { cv.setPointerCapture(e.pointerId); } catch {} cv.style.cursor = 'grabbing'; p.d.start?.(ray.ray, p.h.point); }, true);
+  cv.addEventListener('pointermove', e => { if (act) { if (e.pointerId === act.id) { aim(e); act.d.move(ray.ray); } } else if (e.pointerType === 'mouse' && !e.buttons) { const p = pick(e); cv.style.cursor = p ? 'pointer' : 'grab'; b.hover = p?.d || null; } }, true);
+  const end = e => { if (!act || e.pointerId !== act.id) return; act.d.end?.(); act = null; ctl.enabled = !fly; cv.style.cursor = 'grab'; };
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => cv.addEventListener(n, end));
-  b.dragging = () => !!act;
+  b.dragging = () => act?.d || null;
 
-  const v = V(0, 0, 0); let last = performance.now();
+  const v = V(0, 0, 0); let last = performance.now(), acc = 0, nf = 0;
   function frame(now) {
-    requestAnimationFrame(frame); if (document.hidden || !b.stage) { last = now; return; }
-    const dt = Math.min(.05, (now - last) / 1000); last = now; ctl.update(); b.stage.tick?.(dt, now / 1000);
+    requestAnimationFrame(frame); if (document.hidden || !b.stage) { last = now; acc = nf = 0; return; }
+    const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now;
+    // 2초마다 속도를 보고 느리면 화질을 한 단계 낮춰요
+    if (raw < .5) { acc += raw; nf++; } if (acc > 2) { const f = nf / acc; acc = nf = 0; if (f < 40 && b.q > 0 && !b.fix) { b.q--; resize(); } }
+    if (fly) { fly.k = Math.min(1, fly.k + dt / fly.dur); const e = fly.k < .5 ? 4 * fly.k ** 3 : 1 - (-2 * fly.k + 2) ** 3 / 2; cam.position.lerpVectors(fly.p0, fly.p, e); ctl.target.lerpVectors(fly.t0, fly.t, e); cam.lookAt(ctl.target); if (fly.k >= 1) { const d = fly.done; fly = null; lim(true); ctl.enabled = !act; d?.(); } } else ctl.update();
+    b.flying = !!fly; b.stage.tick?.(dt, now / 1000);
     for (const l of b.stage.labels) {
-      if (!l.on) { l.e.hidden = true; continue; }
+      if (!l.on || (fly && fly.dur > 1)) { l.e.hidden = true; continue; }
       v.copy(l.pos).project(cam); const hide = v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05; l.e.hidden = hide;
-      if (!hide) l.e.style.transform = `translate(${((v.x + 1) / 2 * W).toFixed(1)}px,${((1 - v.y) / 2 * H).toFixed(1)}px) translate(-50%,-50%)`;
+      if (!hide) { const hw = l.e.offsetWidth / 2 + 6, X = clamp((v.x + 1) / 2 * W, hw, W - hw); l.e.style.transform = `translate(${X.toFixed(1)}px,${((1 - v.y) / 2 * H).toFixed(1)}px) translate(-50%,-50%)`; }
     }
-    R.render(b.stage.scene, cam);
+    if (b.q > 0) comp.render(); else R.render(b.stage.scene, cam);
   }
   requestAnimationFrame(frame);
   return b;
 }
+
+/* ---------- 소리 (파일 없이 바로 만들어요) ---------- */
+export const snd = (() => {
+  let A = null, out, mute = false; try { mute = localStorage.getItem('ss-lab-mute') === '1'; } catch {}
+  let hum = null; const o = {
+    get mute() { return mute; }, set mute(m) { mute = m; try { localStorage.setItem('ss-lab-mute', m ? '1' : '0'); } catch {} if (out) out.gain.setTargetAtTime(m ? 0 : .5, A.currentTime, .03); },
+    wake() { if (!A) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; A = new C(); out = A.createGain(); out.gain.value = mute ? 0 : .5; out.connect(A.destination); } if (A.state === 'suspended') A.resume(); },
+    hum(k, f = 98) { if (!A) return; if (!hum) { const g = A.createGain(), lp = A.createBiquadFilter(); lp.type = 'lowpass'; g.gain.value = 0; lp.connect(g); g.connect(out); const os = [1, 2.005, 3.01].map((m, i) => { const x = A.createOscillator(), q = A.createGain(); x.type = i ? 'triangle' : 'sawtooth'; q.gain.value = [.5, .5, .25][i]; x.connect(q); q.connect(lp); x.start(); return [x, m]; }); hum = { g, lp, os }; } const t = A.currentTime; hum.g.gain.setTargetAtTime(k < .04 ? 0 : Math.min(.13, k * .12), t, .05); hum.lp.frequency.setTargetAtTime(180 + k * 900, t, .05); hum.os.forEach(([x, m]) => x.frequency.setTargetAtTime(f * m * (1 + k * .06), t, .05)); },
+    tone(f, d = .15, v = .2, type = 'sine', f2 = f) { if (!A || mute) return; const x = A.createOscillator(), g = A.createGain(), t = A.currentTime; x.type = type; x.frequency.setValueAtTime(f, t); x.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + d); x.connect(g); g.connect(out); x.start(t); x.stop(t + d + .02); },
+    noise(d = .1, v = .2, f = 1800, q = 1) { if (!A || mute) return; const n = Math.floor(A.sampleRate * d), B = A.createBuffer(1, n, A.sampleRate), D = B.getChannelData(0); for (let i = 0; i < n; i++) D[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2; const s = A.createBufferSource(), F = A.createBiquadFilter(), g = A.createGain(); s.buffer = B; F.type = 'bandpass'; F.frequency.value = f; F.Q.value = q; g.gain.value = v; s.connect(F); F.connect(g); g.connect(out); s.start(); },
+    tap() { o.noise(.03, .12, 2600, 2); }, metal() { [1240, 1870, 2960].forEach((f, i) => o.tone(f, .22 - i * .05, .05)); o.noise(.05, .16, 900); }, plop() { o.tone(420, .1, .22, 'sine', 980); }, ok() { o.tone(660, .16, .12); setTimeout(() => o.tone(990, .26, .12), 90); }
+  }; return o;
+})();
+document.addEventListener('visibilitychange', () => { if (document.hidden) snd.hum(0); });
+
+/* ---------- 도선을 흐르는 빛 ---------- */
+export const CURC = '#38e8ff';
+// 도선 재질: 전류가 흐르면 밝은 빛 덩어리가 도선을 따라 달려요. u 는 도선 길이 방향(0~1), reps 는 빛 덩어리 수
+export function wireMat(base, reps, off = 0, gain = 1) {
+  const u = { uI: { value: 0 }, uD: { value: 1 }, uP: { value: 0 }, uK: { value: reps }, uO: { value: off } };
+  base.onBeforeCompile = s => {
+    Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vL;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=uv.x;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vL;uniform float uI,uD,uP,uK,uO;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      { float s=fract((vL*uK+uO)*uD-uP); float c=smoothstep(.18,.86,s)*(1.-smoothstep(.93,1.,s)); vec3 cc=vec3(.02,.62,.86); float k=min(1.,uI*1.6)*c; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.,.05,.07),k); roughnessFactor=mix(roughnessFactor,.8,k); metalnessFactor*=1.-k; totalEmissiveRadiance+=cc*(min(1.,uI*2.)*.035+pow(c,1.5)*min(1.5,.35+uI)*step(.001,uI)*${(1.6 * gain).toFixed(2)}); }`);
+  };
+  base.customProgramCacheKey = () => 'wire' + gain; base.u = u; if (!base.defines) base.defines = {}; base.defines.USE_UV = ''; return base;
+}
+// 전류 하나를 여러 도선이 같이 써요
+export function current(...mats) { let ph = 0; return { mats, set(i, dt) { const a = Math.abs(i), k = a < .035 ? 0 : clamp(.3 + a * .9, 0, 1.25); ph = (ph + dt * (.55 + 1.9 * Math.min(1.3, a))) % 1; this.mats.forEach(m => { const u = m.u; u.uI.value += (k - u.uI.value) * (1 - Math.exp(-dt * 22)); if (u.uI.value < .004) u.uI.value = 0; if (k) u.uD.value = i > 0 ? 1 : -1; u.uP.value = ph; }); } }; }
+// 방향을 알려 주는 큰 화살표 하나. pts: 화살표가 놓일 길(진행 방향이 +)
+export function bigArrow(pts, r = .075, head = .26, color = CURC) {
+  const g = new T.Group(), m = new T.MeshBasicMaterial({ color: new T.Color(color).multiplyScalar(1.3), transparent: true, opacity: 1 }), mk = P => { const c = curve(P), k = new T.Group(), n = c.getPointAt(.78), t = c.getTangentAt(.86), body = curve(c.getSpacedPoints(24).slice(0, 20)); k.add(new T.Mesh(tube(body, r, 30, 12), m)); const h = new T.Mesh(new T.ConeGeometry(head, head * 2.1, 24), m); h.position.copy(n).addScaledVector(t, head * .9); h.quaternion.setFromUnitVectors(V(0, 1, 0), t); k.add(h); const e = new T.Mesh(new T.SphereGeometry(r, 12, 8), m); e.position.copy(c.getPointAt(0)); k.add(e); g.add(k); return k; };
+  const P = pts.map(p => p.isVector3 ? p : V(...p)), f = mk(P), b = mk(P.slice().reverse()); let s = 0; g.visible = false;
+  g.set = (i, dt) => { const on = Math.abs(i) > .07 ? 1 : 0; s += (on - s) * (1 - Math.exp(-dt * 16)); g.visible = s > .03; if (on) { f.visible = i > 0; b.visible = i <= 0; } m.opacity = s; };
+  return g;
+}
 /* 화면에서 고른 점을 어떤 평면 위 좌표로 */
 export function onPlane(ray, normal, point) { const p = new T.Plane().setFromNormalAndCoplanarPoint(normal, point), o = V(0, 0, 0); return ray.intersectPlane(p, o) ? o : null; }
 
-/* ---------- 도선을 따라 흐르는 전류 화살표 ---------- */
-export function flow(curveObj, n, size = .13, color = '#ffc21a') {
-  const g = new T.ConeGeometry(size, size * 2.5, 14); const grp = new T.Group();
-  const A = new T.InstancedMesh(g, mat.flat(color), n), g2 = new T.ConeGeometry(size * 1.32, size * 3.2, 14), B = new T.InstancedMesh(g2, new T.MeshBasicMaterial({ color: '#4a3100', side: T.BackSide, toneMapped: false }), n);
-  A.frustumCulled = B.frustumCulled = false; grp.add(B, A); let ph = 0; const m = new T.Matrix4(), q = new T.Quaternion(), up = V(0, 1, 0), s = V(1, 1, 1);
-  const N = 400, pts = curveObj.getSpacedPoints(N), tan = pts.map((p, i) => pts[Math.min(N, i + 1)].clone().sub(pts[Math.max(0, i - 1)]).normalize());
-  grp.update = (i, dt) => { // i: -1~1, + 는 곡선 진행 방향
-    ph = (ph + i * dt * .45 / n * 4 + 1) % 1; const k = clamp(Math.abs(i) * 3.2, 0, 1) * (.75 + .45 * Math.min(1, Math.abs(i))); grp.visible = k > .12;
-    if (!grp.visible) return;
-    for (let j = 0; j < n; j++) { const u = (j / n + ph) % 1, a = Math.round(u * N), t = tan[a].clone().multiplyScalar(i < 0 ? -1 : 1); q.setFromUnitVectors(up, t); s.setScalar(k * Math.min(1, u * 12, (1 - u) * 12)); m.compose(pts[a], q, s); A.setMatrixAt(j, m); B.setMatrixAt(j, m); }
-    A.instanceMatrix.needsUpdate = B.instanceMatrix.needsUpdate = true;
-  };
-  return grp;
-}
 /* 굵은 화살표(힘·속도) */
 export function arrow3(color, r = .09) {
   const g = new T.Group(), m = mat.flat(color), s = new T.Mesh(cyl(r, 1, 16), m), h = new T.Mesh(new T.ConeGeometry(r * 2.4, r * 5, 20), m); g.add(s, h);
@@ -138,32 +177,78 @@ export function arrow3(color, r = .09) {
   return g;
 }
 
-/* ---------- 시간 그래프 ---------- */
+/* ---------- 시간 그래프 (오실로스코프처럼) ---------- */
+export const FONT = s => `700 ${s}px "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif`;
+export function fitCv(cv) { const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2), W = r.width, H = r.height, x = cv.getContext('2d'); if (!W) return null; if (cv.width !== Math.round(W * d) || cv.height !== Math.round(H * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); } x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, W, H); return { x, W, H }; }
+function nameAt(x, tr, cy, W) { x.fillStyle = tr.color; x.font = FONT(W < 520 ? 12.5 : 14); x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillText(tr.name, 16, cy); }
 export function scope(cv, traces, span = 6) {
-  const x = cv.getContext('2d'), D = []; let t = 0;
-  const o = { push(dt, ...vals) { t += dt; D.push([t, ...vals]); while (D.length && D[0][0] < t - span) D.shift(); }, clear() { D.length = 0; },
+  const D = []; let t = 0;
+  return { push(dt, ...vals) { t += dt; D.push([t, ...vals]); while (D.length && D[0][0] < t - span) D.shift(); }, clear() { D.length = 0; },
     draw() {
-      const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2), W = r.width, H = r.height; if (!W) return;
-      if (cv.width !== Math.round(W * d) || cv.height !== Math.round(H * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); }
-      x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, W, H); const L = W < 520 ? 104 : 168, w = W - L - 16, n = traces.length;
+      const f = fitCv(cv); if (!f) return; const { x, W, H } = f, L = W < 520 ? 96 : 150, w = W - L - 18, n = traces.length;
       traces.forEach((tr, k) => {
-        const h = H / n, cy = h * k + h / 2, a = h / 2 - 7; x.strokeStyle = '#d3dedd'; x.lineWidth = 1; x.beginPath(); x.moveTo(L, cy + .5); x.lineTo(W - 16, cy + .5); x.stroke();
-        if (k) { x.beginPath(); x.moveTo(0, h * k + .5); x.lineTo(W, h * k + .5); x.stroke(); }
-        x.fillStyle = tr.color; x.font = `700 ${W < 520 ? 12.5 : 14}px "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif`; x.textBaseline = 'middle';
-        (W < 520 && tr.short ? tr.short : tr.name).split('\n').forEach((s, i, A) => x.fillText(s, 14, cy + (i - (A.length - 1) / 2) * 17));
+        const h = H / n, cy = h * k + h / 2, a = h / 2 - 6; x.strokeStyle = 'rgba(160,205,215,.22)'; x.lineWidth = 1; x.beginPath(); x.moveTo(L, cy + .5); x.lineTo(W - 18, cy + .5); x.stroke(); nameAt(x, tr, cy, W);
         x.strokeStyle = tr.color; x.lineWidth = 2.4; x.lineJoin = 'round'; x.beginPath(); D.forEach((p, i) => { const X = L + w * (1 - (t - p[0]) / span), Y = cy - clamp(p[k + 1], -1, 1) * a; i ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.stroke();
         const e = D[D.length - 1]; if (e) { x.fillStyle = tr.color; x.beginPath(); x.arc(L + w, cy - clamp(e[k + 1], -1, 1) * a, 4, 0, 7); x.fill(); }
       });
     } };
-  return o;
 }
+
+/* ---------- 살아 움직이는 공식 ----------
+   parts: 글자 { k, sym, name, color } 또는 기호 문자열, 분수 { top:[..], bot:[..] }.  set({k:{t:'표시 글', n:0~1 크기, v:값}}) */
+export function formula(el, parts) {
+  const R = {}, item = p => { if (typeof p === 'string') return `<span class="op">${p}</span>`; if (p.top) return `<span class="frac"><span>${p.top.map(item).join('')}</span><span>${p.bot.map(item).join('')}</span></span>`; return `<span class="sy" data-k="${p.k}" style="--c:${p.color}"><b>${p.sym}</b><small>${p.name}</small><em></em><i><u></u></i></span>`; };
+  el.innerHTML = parts.map(item).join(''); el.querySelectorAll('.sy').forEach(e => R[e.dataset.k] = { e, b: e.querySelector('b'), m: e.querySelector('em'), u: e.querySelector('u'), n: 0, last: null, tr: '', hold: 0 });
+  return { set(vals, dt) { for (const k in vals) { const r = R[k], o = vals[k]; if (!r) continue; r.n += (clamp(o.n, 0, 1) - r.n) * (1 - Math.exp(-dt * 14)); r.hold -= dt; const a = Math.abs(o.v ?? 0), q = o.q ?? .02; if (r.last === null) r.last = a; const d = a - r.last; if (Math.abs(d) > q) { r.tr = d > 0 ? '▲' : '▼'; r.hold = .5; r.last = a; } else if (r.hold < 0) r.tr = ''; r.b.style.transform = `scale(${(.78 + .5 * r.n).toFixed(3)})`; r.u.style.transform = `scaleX(${r.n.toFixed(3)})`; const t = `${o.t}<span class="tr">${r.tr}</span>`; if (r.t !== t) { r.t = t; r.m.innerHTML = t; } } } };
+}
+// 중학교·고등학교 고르기. 모든 실험실이 같은 선택을 기억해요.
+export function level(fn) { let v = '고'; try { v = localStorage.getItem('ss-lab-level') || '고'; } catch {} const el = seg('level', x => { try { localStorage.setItem('ss-lab-level', x); } catch {} document.body.dataset.level = x; fn(x); }); el.set(v); document.body.dataset.level = v; fn(v); return () => document.body.dataset.level; }
 
 /* ---------- 조작판 ---------- */
 export function seg(id, fn) { const el = $(id); el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; el.set(b.dataset.v); fn(b.dataset.v); }); el.set = v => el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === String(v))); return el; }
-export const html = (el, h) => { if (el._h !== h) { el._h = h; el.innerHTML = h; } };
+export const html = (el, h) => { if (el._h !== h) { el._h = h; el.innerHTML = h; if (el.id === 'say') { const c = $('cap'); if (c) c.innerHTML = h; } } };
 export function chrome(app, bench) {
-  $('home').onclick = () => bench.home();
+  $('home').onclick = () => bench.home(true); const mu = $('mute'), mi = () => { mu.setAttribute('aria-pressed', snd.mute); mu.setAttribute('aria-label', snd.mute ? '소리 켜기' : '소리 끄기'); }; mu.onclick = () => { snd.wake(); snd.mute = !snd.mute; mi(); }; mi(); document.addEventListener('click', e => { if (e.target.closest('button')) { snd.wake(); snd.tap(); } });
   $('wide').onclick = () => { const on = app.classList.toggle('wide'); $('wide').setAttribute('aria-pressed', on); if (on) document.documentElement.requestFullscreen?.().catch(() => {}); else if (document.fullscreenElement) document.exitFullscreen(); };
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && app.classList.contains('wide')) { app.classList.remove('wide'); $('wide').setAttribute('aria-pressed', false); } });
 }
-export function todo(el) { const s = {}; return { ok(k) { if (s[k]) return; s[k] = 1; el.querySelector(`[data-k="${k}"]`)?.classList.add('ok'); } }; }
+export function todo(el) { const s = {}; return { ok(k) { if (s[k]) return; s[k] = 1; el.querySelector(`[data-k="${k}"]`)?.classList.add('ok'); snd.ok(); } }; }
+
+/* ---------- x-y 그래프 ---------- */
+export function plot(cv, get) { // get() → {x:[0,max,step], y:[min,max,step], xl, yl, vline, series:[{color,pts,dash,dots}]}
+  const x = cv.getContext('2d');
+  return () => {
+    const f = fitCv(cv); if (!f) return; const { W, H } = f;
+    const o = get(), L = 48, B = 26, Tp = 22, w = W - L - 18, h = H - B - Tp, X = v => L + (v - o.x[0]) / (o.x[1] - o.x[0]) * w, Y = v => Tp + h - (v - o.y[0]) / (o.y[1] - o.y[0]) * h, F = FONT;
+    x.font = F(12); x.lineWidth = 1; x.textBaseline = 'middle';
+    x.textAlign = 'right'; for (let v = o.y[0]; v <= o.y[1] + 1e-6; v += o.y[2]) { x.strokeStyle = v === o.y[0] ? 'rgba(200,228,232,.6)' : 'rgba(160,205,215,.16)'; x.beginPath(); x.moveTo(L, Y(v) + .5); x.lineTo(L + w, Y(v) + .5); x.stroke(); x.fillStyle = '#a9c4c9'; x.fillText(v, L - 7, Y(v)); }
+    x.textAlign = 'center'; for (let v = o.x[0]; v <= o.x[1] + 1e-6; v += o.x[2]) x.fillText(v, X(v), H - B + 13);
+    x.textAlign = 'right'; x.fillStyle = '#e6f1f2'; x.fillText(o.xl, L + w, Y(o.y[0]) - 10); x.textAlign = 'left'; x.fillText(o.yl, 10, 10);
+    if (o.vline !== undefined && o.vline !== null) { x.strokeStyle = '#5fe0b8'; x.setLineDash([5, 4]); x.lineWidth = 1.5; x.beginPath(); x.moveTo(X(o.vline), Tp); x.lineTo(X(o.vline), Tp + h); x.stroke(); x.setLineDash([]); x.fillStyle = '#5fe0b8'; x.textAlign = 'center'; x.fillText(o.vname || '', X(o.vline), 10); }
+    for (const s of o.series) { if (!s.pts.length) continue; x.strokeStyle = x.fillStyle = s.color; x.lineWidth = s.w || 2.6; x.lineJoin = 'round'; x.setLineDash(s.dash || []); x.beginPath(); s.pts.forEach((p, i) => i ? x.lineTo(X(p[0]), Y(p[1])) : x.moveTo(X(p[0]), Y(p[1]))); if (s.line !== false) x.stroke(); x.setLineDash([]); (s.dots ? s.pts : s.pts.slice(-1)).forEach(p => { x.beginPath(); x.arc(X(p[0]), Y(p[1]), s.dots ? 5 : 4.2, 0, 7); x.fill(); }); }
+  };
+}
+
+/* ---------- 유리 기구 ---------- */
+export function glassware(r, h, { marks = [], lip = .1, name = '' } = {}) { // 비커·눈금실린더
+  const g = new T.Group(), m = mat.glass('#eef8fa', .2), p = [[0, .05], [r - .12, .05], [r - .03, .1], [r, .2], [r, h - .1], [r + lip, h]].map(a => new T.Vector2(...a));
+  const wall = new T.Mesh(new T.LatheGeometry(p, 72), m); wall.renderOrder = 6; g.add(wall);
+  const rim = new T.Mesh(new T.TorusGeometry(r + lip, .035, 10, 72), mat.glass('#ffffff', .75)); rim.rotation.x = Math.PI / 2; rim.position.y = h; rim.renderOrder = 7; g.add(rim);
+  const base = new T.Mesh(cyl(r - .06, .06, 60), mat.glass('#dfeef0', .55)); base.position.y = .05; g.add(base);
+  if (marks.length) { const t = tex(256, 512, (x, w, H) => { x.clearRect(0, 0, w, H); x.fillStyle = x.strokeStyle = '#ffffff'; x.lineWidth = 7; x.font = '800 40px Arial'; x.textBaseline = 'middle'; marks.forEach(([y, s]) => { const Y = H - y / h * H; x.beginPath(); x.moveTo(20, Y); x.lineTo(s ? 100 : 70, Y); x.stroke(); if (s) x.fillText(s, 116, Y); }); }); const a = .62, q = new T.Mesh(new T.CylinderGeometry(r + .012, r + .012, h, 24, 1, true, .55, a), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false })); q.position.y = h / 2; q.renderOrder = 8; g.add(q); }
+  return g;
+}
+export function liquid(r, color, o = .42) { const g = new T.Group(), m = new T.MeshPhysicalMaterial({ color, transparent: true, opacity: o, roughness: .12, depthWrite: false, side: T.FrontSide }), t = new T.MeshPhysicalMaterial({ color, transparent: true, opacity: Math.min(.8, o + .18), roughness: .08, depthWrite: false }); const b = new T.Mesh(cyl(r, 1, 60, r, true), m), s = new T.Mesh(new T.CircleGeometry(r, 60), t); s.rotation.x = -Math.PI / 2; b.renderOrder = 4; s.renderOrder = 5; g.add(b, s); g.set = (y0, h) => { b.scale.y = Math.max(.001, h); b.position.y = y0 + h / 2; s.position.y = y0 + h; g.visible = h > .01; }; g.tint = (c, op) => { m.color.set(c); t.color.set(c); if (op) { m.opacity = op; t.opacity = Math.min(.8, op + .18); } }; return g; }
+
+/* ---------- 이온 구슬 ---------- */
+const ballG = new T.SphereGeometry(1, 28, 20), ballM = {}, ballL = {};
+export const sup = s => s.replace(/\^([0-9]*[+\-−])/g, '<sup>$1</sup>').replace(/_([0-9]+)/g, '<sub>$1</sub>');
+export function ionBall(kind, color, text, r = .24, fg = '#fff') { // text 예: 'SO_4^2−'
+  ballM[kind] ??= new T.MeshStandardMaterial({ color, roughness: .32, metalness: .02, emissive: color, emissiveIntensity: .18 });
+  ballL[kind] ??= new T.SpriteMaterial({ depthTest: true, depthWrite: false, toneMapped: false, map: tex(256, 256, x => {
+    const parts = text.match(/\^[0-9]*[+\-−]|_[0-9]+|[^\^_]+/g), size = p => p[0] === '^' || p[0] === '_' ? 62 : 100, clean = p => p.replace(/^[\^_]/, ''); let w = 0; parts.forEach(p => { x.font = `800 ${size(p)}px Arial`; w += x.measureText(clean(p)).width; });
+    const k = Math.min(1, 212 / w); x.translate(128, 128); x.scale(k, k); let c = -w / 2; x.textBaseline = 'middle'; x.fillStyle = fg; parts.forEach(p => { x.font = `800 ${size(p)}px Arial`; x.fillText(clean(p), c, p[0] === '^' ? -36 : p[0] === '_' ? 34 : 6); c += x.measureText(clean(p)).width; });
+  }) });
+  const g = new T.Group(), b = new T.Mesh(ballG, ballM[kind]), l = new T.Sprite(ballL[kind]); b.scale.setScalar(r); b.castShadow = false; l.scale.setScalar(r * 2.1); b.renderOrder = 1; l.renderOrder = 2; l.material.depthTest = true; g.add(b, l); g.kind = kind; g.r = r; g.v = V(0, 0, 0); g.face = cam => { l.position.copy(cam).sub(g.getWorldPosition(new T.Vector3())).normalize().multiplyScalar(r * 1.02); }; return g;
+}
+export function waterMol(r = .17) { const g = new T.Group(), o = new T.MeshStandardMaterial({ color: '#6fa9c9', roughness: .3, transparent: true, opacity: .95 }), h = new T.MeshStandardMaterial({ color: '#ffffff', roughness: .3, transparent: true, opacity: .95 }); const a = new T.Mesh(ballG, o); a.scale.setScalar(r); g.add(a); [-1, 1].forEach(s => { const b = new T.Mesh(ballG, h); b.scale.setScalar(r * .62); b.position.set(s * r * .85, -r * .66, 0); g.add(b); }); g.kind = 'H2O'; g.r = r; g.v = V(0, 0, 0); g.fade = k => { o.opacity = h.opacity = k; }; return g; }

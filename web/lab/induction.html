@@ -7,19 +7,21 @@
 <header class="bar">
   <a class="icb" href="/" aria-label="실험·게임 목록으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
   <h1>전자기 유도 실험실</h1>
-  <div class="tabs" role="tablist" id="tabs"><button role="tab" data-t="coil" aria-selected="true">자석과 코일</button><button role="tab" data-t="gen" aria-selected="false">손발전기</button><button role="tab" data-t="drop" aria-selected="false">구리관 낙하</button></div>
+  <div class="tabs" role="tablist" id="tabs"><button role="tab" data-t="coil" aria-selected="true">자석과 코일</button><button role="tab" data-t="gen" aria-selected="false">발전기</button><button role="tab" data-t="drop" aria-selected="false">구리관 낙하</button></div>
 </header>
 <section class="stage" aria-label="실험대">
   <div class="view"><canvas class="gl" tabindex="0" aria-label="입체 실험 화면. 왼쪽·오른쪽 화살표 키로도 움직여요."></canvas><div class="lbs" aria-hidden="true"></div>
-    <div class="vbtn"><button id="home" type="button" aria-label="처음 시점으로"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg></button><button id="wide" type="button" aria-label="크게 보기" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
-    <div class="hint" id="hint"></div></div>
+    <div class="vbtn"><button id="mute" type="button" aria-label="소리 끄기" aria-pressed="false"><svg class="on" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg><svg class="off" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/></svg></button><button id="home" type="button" aria-label="처음 시점으로"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg></button><button id="wide" type="button" aria-label="크게 보기" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+    <p class="cap" id="cap" aria-hidden="true"></p><div class="hint" id="hint"></div></div>
+  <div class="fx" id="fx" role="img" aria-label="유도 전압 공식: V는 마이너스 N 곱하기 자기 선속 변화 나누기 걸린 시간"></div>
   <div class="scope" id="scopeBox"><canvas id="scope" role="img" aria-label="시간에 따른 자기력선과 전류 그래프"></canvas></div>
 </section>
 <main class="dock">
- <div class="live" aria-live="off"><strong id="say"></strong><ol id="why"></ol></div>
+ <div class="lv"><div class="seg" id="level" role="group" aria-label="학교급"><button data-v="중" aria-pressed="false">중학교</button><button data-v="고" aria-pressed="true">고등학교</button></div></div>
+ <div class="live" aria-live="off"><strong id="say"></strong><ol id="why"></ol><p class="mid note" id="midn">중학교는 공식 없이 움직임과 말로만 보여 줘요.</p></div>
 
  <div data-p="coil">
-  <section class="sec"><dl class="nums"><div><dt>코일 속 자기력선</dt><dd id="c_f"></dd></div><div><dt>유도 전류</dt><dd id="c_i"></dd></div></dl></section>
+  <section class="sec"><dl class="nums"><div><dt>코일을 지나는 자기력선</dt><dd id="c_f"></dd><div class="bar2"><i id="c_fb"></i></div></div><div><dt>유도 전류</dt><dd id="c_i"></dd><div class="bar2" style="--b:#0796b3"><i id="c_ib"></i></div></div></dl></section>
   <section class="sec ctl">
    <div class="btns"><button class="btn go" id="flip" type="button">자석 뒤집기</button><button class="btn" id="auto" type="button" aria-pressed="false">자동으로 왕복</button></div>
    <div id="spdBox" hidden><div class="l"><span>왕복 빠르기</span><output id="spdv"></output></div><input id="spd" type="range" min="1" max="10" value="4" aria-label="왕복 빠르기"></div>
@@ -35,17 +37,19 @@
  </div>
 
  <div data-p="gen" hidden>
-  <section class="sec"><dl class="nums"><div><dt>코일 속 자기력선</dt><dd id="g_f"></dd></div><div><dt>도는 빠르기</dt><dd id="g_w"></dd></div><div><dt>유도 전류</dt><dd id="g_i"></dd></div><div><dt>전구 밝기</dt><dd id="g_b"></dd></div></dl></section>
+  <section class="sec"><dl class="nums"><div><dt>코일의 ㉮ 면</dt><dd id="g_a"></dd></div><div><dt>코일의 ㉯ 면</dt><dd id="g_bb"></dd></div><div><dt>도는 빠르기</dt><dd id="g_w"></dd></div><div><dt>전구</dt><dd id="g_b"></dd></div></dl></section>
   <section class="sec ctl">
-   <div><div class="l">돌리는 방법</div><div class="seg" id="drive"><button data-v="hand" aria-pressed="true">손으로</button><button data-v="motor" aria-pressed="false">자동으로</button></div></div>
-   <div id="rpmBox" hidden><div class="l"><span>도는 빠르기</span><output id="rpmv"></output></div><input id="rpm" type="range" min="1" max="20" value="6" aria-label="도는 빠르기"></div>
-   <div id="angBox"><div class="l"><span>코일 각도</span><output id="angv"></output></div><input id="ang" type="range" min="0" max="360" value="20" aria-label="코일 각도"></div>
-   <div><div class="l">자석 세기</div><div class="seg" id="gmg"><button data-v="1" aria-pressed="true">보통</button><button data-v="1.8" aria-pressed="false">세게</button></div></div>
+   <div><div class="l">돌리는 방법</div><div class="seg" id="drive"><button data-v="hand" aria-pressed="true">손으로</button><button data-v="motor" aria-pressed="false">자동으로</button><button data-v="step" aria-pressed="false">한 단계씩</button></div></div>
+   <div id="rpmBox" hidden><div class="l"><span>도는 빠르기</span><output id="rpmv"></output></div><input id="rpm" type="range" min="1" max="24" value="5" aria-label="도는 빠르기"></div>
+   <div id="stepBox" hidden><div class="btns"><button class="btn" id="prev" type="button">45° 뒤로</button><button class="btn go" id="next" type="button">45° 돌리기</button></div><p class="note" style="margin-top:8px">1초에 한 바퀴로 돌던 순간을 멈춰서 보여 줘요.</p></div>
+   <div><div class="l">코일 감은 수</div><div class="seg" id="gn"><button data-v="10" aria-pressed="false">10번</button><button data-v="20" aria-pressed="true">20번</button><button data-v="40" aria-pressed="false">40번</button></div></div>
+   <div><div class="l">자석 세기</div><div class="seg" id="gmg"><button data-v="1" aria-pressed="true">보통</button><button data-v="1.6" aria-pressed="false">세게</button></div></div>
+   <label class="tog">자기력선 보기<input type="checkbox" id="gfl" checked></label>
   </section>
   <section class="sec"><h2>직접 해 보기</h2><ul class="todo" id="todoG">
-   <li data-k="on"><span>손잡이를 돌려 전구 켜기<small>돌리는 힘이 전기가 되고, 전기가 빛이 돼요</small></span></li>
-   <li data-k="max"><span>자기력선이 가장 많이 지나는 각도에 멈추기<small>멈추면 자기력선이 많아도 전구는 꺼져요</small></span></li>
-   <li data-k="ac"><span>아래 그래프에서 전류가 0을 지나 뒤집히는 순간 찾기<small>반 바퀴마다 방향이 바뀌는 전류가 교류예요</small></span></li></ul></section>
+   <li data-k="on"><span>손잡이를 돌려 전구 켜기<small>운동 에너지가 전기 에너지로 바뀌어요</small></span></li>
+   <li data-k="ac"><span>㉮ 면이 N극에서 S극으로 바뀌는 순간 찾기<small>코일을 지나는 자기력선이 가장 많을 때, 반 바퀴마다 바뀌어요</small></span></li>
+   <li data-k="max"><span>한 단계씩 돌려 전류가 가장 센 각도 찾기<small>90°와 270°. 자기력선 수는 0이지만 가장 빨리 변하는 순간이에요</small></span></li></ul></section>
  </div>
 
  <div data-p="drop" hidden>
