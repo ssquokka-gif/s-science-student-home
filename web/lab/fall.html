@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>자유 낙하 실험실 · S과학수학학원</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="bench.css"><link rel="stylesheet" href="phys.css"><link rel="modulepreload" href="../vendor/three.js">
+</head>
+<body class="ph"><div class="app" id="app">
+<header class="bar">
+  <a class="icb" href="/" aria-label="실험·게임 목록으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <h1>자유 낙하</h1>
+  <div class="seg lvs" id="level" role="group" aria-label="학교급"><button data-v="중" aria-pressed="false">중학교</button><button data-v="고" aria-pressed="true">고등학교</button></div>
+  <div class="tabs" role="tablist" id="tabs"><button role="tab" data-t="free" aria-selected="true">자유 낙하</button><button role="tab" data-t="throw" aria-selected="false" class="hi">수평으로 던진 물체와 비교</button></div>
+</header>
+<section class="view" aria-label="실험대"><canvas class="gl" tabindex="0" aria-label="입체 실험 화면"></canvas><div class="lbs" aria-hidden="true"></div>
+  <div class="vbtn"><button id="mute" type="button" aria-label="소리 끄기" aria-pressed="false"><svg class="on" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg><svg class="off" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/></svg></button><button id="home" type="button" aria-label="처음 시점으로"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg></button><button id="wide" type="button" aria-label="크게 보기" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M4 9V4h5"/></svg></button></div>
+  <p class="cap" id="cap" aria-live="off"></p><div class="hint" id="hint"></div></section>
+<div class="gr"><canvas id="graph" role="img" aria-label="실험 결과 그래프"></canvas><div class="seg gtab" id="gsel" role="group" aria-label="그래프 고르기"></div></div>
+<div class="fx" id="fx" role="img" aria-label="공식"></div>
+<section class="side">
+  <div class="row"><button class="btn go" id="run" type="button">떨어뜨리기</button><button class="btn" id="reset" type="button">처음으로</button><button class="btn sm" id="slow" type="button" aria-pressed="false">천천히</button></div>
+  <div class="row" id="rMode" data-p="free"><span class="l">물체</span><div class="seg" id="mode"><button data-v="balls" aria-pressed="true">질량 다른 공 3개</button><button data-v="feather" aria-pressed="false">쇠구슬과 깃털</button></div></div>
+  <div class="row" id="rAir" data-p="free" hidden><span class="l">공기</span><div class="seg" id="air"><button data-v="vac" aria-pressed="true">없음(진공)</button><button data-v="air" aria-pressed="false">있음</button></div></div>
+  <div class="row" id="rV0" data-p="throw" hidden><span class="l">B의 수평 속력</span><div class="seg" id="v0"><button data-v="5" aria-pressed="false">5 m/s</button><button data-v="10" aria-pressed="true">10 m/s</button><button data-v="15" aria-pressed="false">15 m/s</button></div></div>
+  <p class="say" id="msg"></p>
+  <button class="more" id="more" type="button" aria-expanded="false" aria-controls="sheet"><span>자세히 · 직접 해 보기</span><output id="qn"></output></button>
+  <section class="sheet" id="sheet" aria-label="자세한 설명"><button class="x" type="button" aria-label="닫기">×</button>
+   <section class="quest"><h2>직접 해 보기</h2>
+    <ul class="todo" id="todoF" data-p="free">
+     <li data-k="three"><span>공 3개를 한꺼번에 떨어뜨리기<small>질량이 달라도 속력 그래프 선이 하나로 겹쳐요</small></span></li>
+     <li data-k="vac"><span>진공에서 쇠구슬과 깃털 떨어뜨리기<small>공기가 없으면 둘이 함께 닿아요</small></span></li>
+     <li data-k="air"><span>같은 실험을 공기 속에서 해 보기<small>깃털은 공기 저항을 크게 받아 천천히 떨어져요</small></span></li>
+     <li data-k="dist"><span>그래프를 '이동 거리–시간'으로 바꿔 보기<small>곡선이에요. 갈수록 같은 시간에 더 멀리 가요</small></span></li></ul>
+    <ul class="todo" id="todoT" data-p="throw" hidden>
+     <li data-k="same"><span>A와 B를 동시에 출발시켜 닿는 순간 비교하기<small>높이가 같을 때 동시에 바닥에 닿아요</small></span></li>
+     <li data-k="fast"><span>B의 수평 속력을 15 m/s로 바꿔 다시 하기<small>더 멀리 가지만 닿는 시간은 그대로예요</small></span></li>
+     <li data-k="vx"><span>그래프를 '수평 속력–시간'으로 바꿔 보기<small>B는 일정, A는 0이에요</small></span></li></ul></section>
+   <h2>측정표</h2><table id="tb"></table>
+   <h2>이렇게 생각해요</h2><ol class="why" id="why"></ol>
+   <p class="note" id="note"></p>
+  </section>
+</section>
+</div>
+<script type="module" src="fall.js"></script></body></html>
