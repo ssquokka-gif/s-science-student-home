@@ -5,6 +5,7 @@ export const LAB = [
   { id: 'neutral', kind: 'exp', title: '중화 반응 실험실', desc: '뷰렛으로 한 방울씩 떨어뜨리며 이온을 세고, 산과 염기를 부어 언제 가장 뜨거운지 찾아요. 입체 실험.', href: '/lab/neutral.html' },
   { id: 'acid', kind: 'exp', title: '산과 염기의 세기 실험실', desc: '같은 농도인데 왜 산마다 pH가 다를까? 입자·전구·아연 기포로 이온화도를 보고, 이온화 상수로 pH를 구해요. 고등학교 화학 반응의 세계. 입체 실험.', href: '/lab/acid.html' },
   { id: 'redox', kind: 'exp', title: '산화·환원 실험실', desc: '금속판을 담가 전자가 옮겨 가는 걸 보고, 산화 구리에서 산소를 떼어 붉은 구리를 만들어요. 입체 실험.', href: '/lab/redox.html' },
+  { id: 'bigbang', kind: 'exp', title: '우주 초기 입자 실험실', desc: '빅뱅부터 38만 년까지 시간 막대를 밀며 쿼크, 양성자·중성자, 헬륨 원자핵, 원자가 차례로 생기는 걸 봐요. 통합과학1.', href: '/lab/bigbang.html' },
   { id: 'atom', kind: 'exp', title: '원자 전자 배치 실험실', desc: '1~20번 원소의 전자를 껍질에 직접 채워 봐요.', href: '/lab/atom.html' },
   { id: 'gravity', kind: 'exp', title: '중력 실험실', desc: '행성마다 공이 떨어지는 속도와 몸무게가 어떻게 다른지 봐요.', href: '/lab/gravity.html' },
   { id: 'geo', kind: 'game', title: '지질 시대 대탐험', desc: '지질 시대를 순서대로 맞히며 시대 표를 완성해요.', href: '/lab/geo.html' },
