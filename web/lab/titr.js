@@ -2,7 +2,7 @@
 import { T, $, V, clamp, mat, mesh, rbox, cyl, tex, createBench, html, chrome, todo, glassware, liquid, ionBall, sup, formula, snd, fitCv, FONT } from './bench.js';
 const app = $('app'), bench = createBench(app), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), R = Math.random;
 const hint = t => { $('hint').textContent = t; $('hint').classList.toggle('off', !t); };
-const KW = 1e-14, V0 = 20, CC = .1, VE = 20, VMAX = 40, DROP = .05, MM = .1;
+const KW = 1e-14, V0 = 20, CC = .1, VE = 20, VMAX = 40, DROP = .05, MM = .4;
 const fp = v => (Math.round(v * 100) / 100).toFixed(2).replace(/0$/, '');
 
 /* ---------- 짝: 비커 용액 + 뷰렛 용액 (교재 Kₐ·K_b) ---------- */
@@ -32,7 +32,7 @@ const eqPH = () => chem(VE).pH;
 const KD = { H3O: ['#e2402e', 'H_3O^+', 'H₃O⁺'], OH: ['#2d6fe6', 'OH^−', 'OH⁻'], Cl: ['#1e9a5c', 'Cl^−', 'Cl⁻'], A: ['#1e9a5c', 'A^−', 'A⁻'], HA: ['#6b7f8e', 'HA', 'HA'], Na: ['#9450d6', 'Na^+', 'Na⁺'], BH: ['#9450d6', 'BH^+', 'BH⁺'], B: ['#6b7f8e', 'B', 'B'] };
 const LC = { H3O: '#ff7a6b', OH: '#6aa8ff', Cl: '#55d494', A: '#55d494', HA: '#b9c6cf', Na: '#c795ff', BH: '#c795ff', B: '#b9c6cf' };
 function amounts(c = chem(s.Vb)) { // 각 입자의 개수(0.1 mmol = 1개)
-  const o = cb(), r = {}, f = x => Math.round(x / MM + 1e-9);
+  const o = cb(), r = {}, f = x => { const u = x / MM; return u > .01 ? Math.max(1, Math.round(u + 1e-9)) : 0; };
   r.H3O = f(c.H); r.OH = f(c.OH);
   if (o.acid.strong) r[o.side === 'a' ? 'Cl' : 'Cl'] = f(c.A); else { r.A = f(c.A); r.HA = f(c.HA); }
   if (o.base.strong) r.Na = f(c.C); else { r.BH = f(c.C); r.B = f(c.B); }
@@ -64,7 +64,7 @@ let liq, glow, burL, valve; const parts = [], drops = [], tipP = V(0, 3.75, 0);
 }
 const lbA = S1.label(''), lbT = S1.label(''); lbA.pos.set(0, BY + BH + .3, BR * .6); lbT.pos.set(1.35, 4.5, 0);
 const rndIn = () => { const a = R() * 6.283, r = Math.sqrt(R()) * (BR - .35); return V(Math.cos(a) * r, BY + .3 + R() * (LV0 - .55), Math.sin(a) * r); };
-function addP(k) { const o = ionBall(k, KD[k][0], KD[k][1], .17); o.position.copy(rndIn()); o.v.set(R() - .5, R() - .5, R() - .5); o.scale.setScalar(.01); S1.scene.add(o); parts.push(o); }
+function addP(k) { const o = ionBall(k, KD[k][0], KD[k][1], .2); o.position.copy(rndIn()); o.v.set(R() - .5, R() - .5, R() - .5); o.scale.setScalar(.01); S1.scene.add(o); parts.push(o); }
 function sync(want) {
   for (let i = parts.length - 1; i >= 0; i--) if (!(parts[i].kind in want)) { S1.scene.remove(parts[i]); parts.splice(i, 1); }
   for (const k in want) { let L = parts.filter(o => o.kind === k); while (L.length > want[k]) { const o = L.pop(); S1.scene.remove(o); parts.splice(parts.indexOf(o), 1); } while (L.length < want[k]) { addP(k); L = parts.filter(o => o.kind === k); } }
@@ -135,10 +135,10 @@ S1.tick = dt => {
   burL.set(3.2, 2.3 * (1 - clamp(s.Vb / 50, 0, .95)));
   for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; if (d.gr < .16) { d.gr += dt; const u = Math.min(d.gr / .16, 1); d.scale.set(.3 + .7 * u, .3 + .8 * u, .3 + .7 * u); d.position.y = tipP.y - .02 - .1 * u; continue; } d.vy += 16 * dt; d.position.y -= d.vy * dt; const sy = 1 + Math.min(d.vy * .07, .9); d.scale.set(1 / Math.sqrt(sy), sy, 1 / Math.sqrt(sy)); if (d.position.y < BY + LV0 + .1) { S1.scene.remove(d); drops.splice(i, 1); snd.plop(); const r = new T.Mesh(gR, new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .75, depthWrite: false, side: T.DoubleSide })); r.rotation.x = -Math.PI / 2; r.position.set(d.position.x, BY + LV0 + .02, d.position.z); r.life = 0; r.renderOrder = 9; S1.scene.add(r); rip.push(r); } }
   for (let i = rip.length - 1; i >= 0; i--) { const r = rip[i]; r.life += dt; const u = r.life / .7; if (u >= 1) { S1.scene.remove(r); rip.splice(i, 1); continue; } r.scale.setScalar(1 + u * 6); r.material.opacity = .75 * (1 - u); }
-  if (s.line) { let ri = 0; const PER = 14; for (const k of KORD()) { const L = parts.filter(o => o.kind === k), n = L.length; L.forEach((p, i) => { const rw = Math.floor(i / PER), cnt = Math.min(PER, n - rw * PER); p.tg = p.tg || V(0, 0, 0); p.tg.set((i % PER - (cnt - 1) / 2) * .17, BY + LV0 - .24 - (ri + rw) * .18, 0); }); ri += Math.ceil(n / PER); } }
+  if (s.line) { let ri = 0; const PER = 10; for (const k of KORD()) { const L = parts.filter(o => o.kind === k), n = L.length; L.forEach((p, i) => { const rw = Math.floor(i / PER), cnt = Math.min(PER, n - rw * PER); p.tg = p.tg || V(0, 0, 0); p.tg.set((i % PER - (cnt - 1) / 2) * .25, BY + LV0 - .26 - (ri + rw) * .27, 0); }); ri += Math.ceil(n / PER); } }
   for (const p of parts) {
     p.visible = s.tab !== 'q'; const q = p.position;
-    if (s.line && p.tg) { q.lerp(p.tg, 1 - Math.exp(-7 * dt)); p.v.set(0, 0, 0); p.scale.setScalar(damp(p.scale.x, s.off[p.kind] ? .22 : .5, 8, dt)); p.face(cp); continue; } p.scale.setScalar(damp(p.scale.x, s.off[p.kind] ? .3 : 1, 8, dt));
+    if (s.line && p.tg) { q.lerp(p.tg, 1 - Math.exp(-7 * dt)); p.v.set(0, 0, 0); p.scale.setScalar(damp(p.scale.x, s.off[p.kind] ? .3 : .8, 8, dt)); p.face(cp); continue; } p.scale.setScalar(damp(p.scale.x, s.off[p.kind] ? .3 : 1, 8, dt));
     p.v.x += (R() - .5) * 9 * dt - q.z * .5 * dt; p.v.z += (R() - .5) * 9 * dt + q.x * .5 * dt; p.v.y += (R() - .5) * 9 * dt; if (p.v.length() > .8) p.v.multiplyScalar(1 - Math.min(1, dt * 3));
     for (const e of parts) { if (e === p) continue; const dx = q.x - e.position.x, dy = q.y - e.position.y, dz = q.z - e.position.z, d2 = dx * dx + dy * dy + dz * dz; if (d2 < .15 && d2 > 1e-6) { const f = dt * 5 * (.39 - Math.sqrt(d2)) / Math.sqrt(d2); p.v.x += dx * f; p.v.y += dy * f; p.v.z += dz * f; } }
     q.addScaledVector(p.v, dt); const Rr = BR - .27, h = Math.hypot(q.x, q.z); if (h > Rr) { q.x *= Rr / h; q.z *= Rr / h; p.v.x -= q.x * .8; p.v.z -= q.z * .8; } const lo = BY + .25, hi = BY + LV0 - .2; if (q.y < lo) { q.y = lo; p.v.y = Math.abs(p.v.y); } if (q.y > hi) { q.y = hi; p.v.y = -Math.abs(p.v.y); } p.face(cp);
