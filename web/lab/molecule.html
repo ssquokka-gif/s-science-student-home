@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>분자 만들기 실험실 · S과학수학학원</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="bench.css"><link rel="stylesheet" href="cosmos.css"><link rel="stylesheet" href="molecule.css"><link rel="modulepreload" href="../vendor/three.js">
+</head>
+<body class="cx mo"><div class="app" id="app">
+<header class="bar">
+  <a class="icb" href="/" aria-label="실험·게임 목록으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <h1>분자 만들기 실험실</h1>
+</header>
+<section class="stage" aria-label="분자 입체 장면">
+  <div class="view"><canvas class="gl" tabindex="0" aria-label="입체 분자 화면. 끌어서 돌려 볼 수 있어요."></canvas><div class="lbs" aria-hidden="true"></div>
+    <div class="vbtn"><button id="mute" type="button" aria-label="소리 끄기" aria-pressed="false"><svg class="on" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg><svg class="off" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/></svg></button><button id="home" type="button" aria-label="처음 시점으로"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg></button><button id="wide" type="button" aria-label="크게 보기" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+    <div class="cx-hud mo-hud"><div><small>분자 구조</small><b id="shape">-</b></div><div><small>결합각</small><b id="angle">-</b></div></div>
+    <div class="mo-dom" id="dom"></div>
+    <div class="mo-pol" id="pol"></div>
+  </div>
+</section>
+<aside class="cx-panel">
+  <p class="cx-say" id="say"></p>
+  <div class="mo-chips" id="chips" role="group" aria-label="만들 분자 고르기"></div>
+  <div class="mo-tools" id="tools">
+    <button type="button" id="build" class="go"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg>만들기</button>
+    <button type="button" data-t="lobe" aria-pressed="true">전자쌍</button>
+    <button type="button" data-t="ang" aria-pressed="false">결합각</button>
+    <button type="button" data-t="dip" aria-pressed="false">쌍극자</button>
+  </div>
+  <section class="quest cx-q" id="qbox">
+    <button class="cx-qh" id="qh" type="button" aria-expanded="false"><span>직접 해 보기 <output id="qn"></output></span><em id="qnow"></em><i></i></button>
+    <ul class="todo" id="todoA">
+      <li data-k="build" data-ask="전자쌍 3개가 서로 가장 멀어질 때 결합각은?|120°|109.5°|0"><span>‘만들기’를 눌러 전자쌍이 서로 밀어내며 모양이 잡히는 걸 보기<small>전자쌍은 모두 (−)라서 서로 밀어내요</small></span></li>
+      <li data-k="lp" data-ask="셋 중 결합각이 가장 작은 분자는?|NH₃|H₂O|1"><span>CH₄ → NH₃ → H₂O 를 차례로 눌러 결합각 비교하기<small>비공유 전자쌍이 늘수록 결합각이 작아져요</small></span></li>
+      <li data-k="dip" data-ask="CO₂ 의 쌍극자 모멘트 합은?|0이다|0이 아니다|0"><span>‘쌍극자’를 켜고 CO₂ 와 H₂O 의 합 화살표 비교하기<small>CO₂ 는 서로 상쇄, H₂O 는 한쪽으로 남아요</small></span></li>
+      <li data-k="fin"><span>마지막 문제! 극성 분자는?<span class="fo"><button type="button" data-a="0">CO₂</button><button type="button" data-a="1">CH₃Cl</button><button type="button" data-a="0">BF₃</button></span></span></li>
+    </ul>
+  </section>
+</aside>
+</div>
+<script type="module" src="molecule.js"></script></body></html>
