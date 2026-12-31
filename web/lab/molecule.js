@@ -36,7 +36,7 @@ function load(m) {
   m.lig.forEach(() => { const a = arrow3('#ff9f1c', .055); M.add(a); c.dips.push(a); }); c.net = arrow3('#ffe14a', .08); M.add(c.net);
   for (let i = 0; i < 24; i++) { const d = new T.Mesh(ball, dotM); d.scale.setScalar(.04); d.visible = false; M.add(d); c.dots.push(d); }
   c.lb = [S.label(m.center, ''), ...m.lig.map(l => S.label(l[0], ''))]; c.alb = (m.pairs || []).map(() => S.label('', 'big')); c.nlb = S.label('', 'big');
-  c.dp = dipoles(m); c.bbox = bbox(c); M.position.copy(c.bbox).multiplyScalar(-1); cur = c; place(c, 1, 1);
+  c.segs = []; c.dp = dipoles(m); c.bbox = bbox(c); M.position.copy(c.bbox).multiplyScalar(-1); cur = c; place(c, 1, 1);
 }
 // 끝 모양에서 원자들이 차지하는 범위의 가운데
 function bbox(c) { const P = [V(0, 0, 0), ...c.dirs.slice(0, c.m.lig.length).map((d, i) => d.clone().multiplyScalar(c.L[i]))], r = V(0, 0, 0); for (const ax of ['x', 'y', 'z']) r[ax] = (Math.min(...P.map(p => p[ax])) + Math.max(...P.map(p => p[ax]))) / 2; return r; }
@@ -88,7 +88,7 @@ S.tick = (dt, t) => {
   bench.ctl.minAzimuthAngle = -Infinity; bench.ctl.maxAzimuthAngle = Infinity;
   since += dt; if (anim.on) { since = 0; anim.t = Math.min(1, anim.t + dt / T_BUILD); if (anim.t >= 1) { anim.on = false; if (anim.press) td.ok('build'); } }
   const e = anim.on ? ease((anim.t - .3) / .7) : 1, ap = anim.on ? 1 + 2.4 * (1 - clamp(anim.t / .38, 0, 1)) ** 2 : 1;
-  place(c, e, ap); G.rotation.y = Math.sin(t * .5) * .5;
+  place(c, e, ap); G.rotation.y = window.__yaw ?? Math.sin(t * .5) * .5;
   const done = !anim.on;
   c.lens.forEach(q => q[3].visible = tools.lobe); c.lobes.forEach(q => q[1].visible = tools.lobe);
   c.pushes.forEach(([, , a, b]) => { a.visible = b.visible = tools.lobe && since < 1.6; });
@@ -96,10 +96,10 @@ S.tick = (dt, t) => {
   c.dips.forEach((a, i) => {
     const dl = EN[m.lig[i][0]] - EN[m.center]; if (!tools.dip || Math.abs(dl) < .01) { a.visible = false; return; }
     const d = c.d[i], off = perp(d).multiplyScalar(.78), len = Math.min(c.L[i] * ap * .8, .35 + .45 * Math.abs(dl)), mid = c.pos[i].clone().multiplyScalar(.5).add(off);
-    a.set(mid.clone().addScaledVector(d, -Math.sign(dl) * len / 2), d.clone().multiplyScalar(Math.sign(dl)), len);
+    const f0 = mid.clone().addScaledVector(d, -Math.sign(dl) * len / 2); c.segs[i] = [f0, f0.clone().addScaledVector(d, Math.sign(dl) * len)]; a.set(f0, d.clone().multiplyScalar(Math.sign(dl)), len);
   });
   const dp = c.dp;
-  if (tools.dip && dp.mag > .05) { const nd = dv(dp.net).normalize(), len = .6 + dp.mag * .45; c.net.set(V(0, 0, .62).addScaledVector(nd, -len * .25), nd, len); } else c.net.visible = false;
+  if (tools.dip && dp.mag > .05) { const nd = dv(dp.net).normalize(), len = .6 + dp.mag * .45; const f1 = V(0, 0, .62).addScaledVector(nd, -len * .25); c.segs.push([f1, f1.clone().addScaledVector(nd, len)]); c.net.set(f1, nd, len); } else c.net.visible = false;
   // 결합각 점선과 숫자
   c.dots.forEach(d => d.visible = false); let k = 0;
   (m.pairs || []).forEach(([i, j], n) => { const l = c.alb[n]; l.on = tools.ang && done; if (!l.on) return; const pts = arcDots(c, i, j); pts.forEach(p => { const d = c.dots[k++]; d.visible = true; d.position.copy(p).multiplyScalar(.82); }); const mid = pts[5].clone().multiplyScalar(1.3); M.localToWorld(mid); l.pos.copy(mid); l.set((m.angs && m.angs[n]) || m.angT); l.e.className = 'lb ang'; });
@@ -117,4 +117,5 @@ S.tick = (dt, t) => {
   if (($('qbox')._t = ($('qbox')._t || 0) + dt) > .4) { $('qbox')._t = 0; const li = [...$('todoA').querySelectorAll('li')].find(l => !l.classList.contains('ok')); html($('qnow'), li ? 'Q' + (1 + [...li.parentNode.children].indexOf(li)) + ' ' + li.querySelector('span').childNodes[0].textContent.slice(0, 22) : '모두 끝!'); }
 };
 chrome(app, bench); bench.show(S); pick('H2O', true);
-window.__lab = { bench, S, pick, get cur() { return cur; }, tools, anim: () => anim };
+const proj = p => { const w = p.clone(); M.localToWorld(w); w.project(bench.cam); const r = bench.cv.getBoundingClientRect(); return [(w.x + 1) / 2 * r.width + r.left, (1 - w.y) / 2 * r.height + r.top]; };
+window.__lab = { bench, S, pick, proj, finish() { anim = { on: false, t: 1, press: false }; since = 9; }, get cur() { return cur; }, tools, anim: () => anim };
