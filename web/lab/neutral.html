@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>중화 반응 실험실 · S과학수학학원</title><link rel="stylesheet" href="lab.css">
+<style>.ion{display:inline-grid;place-items:center;min-width:34px;height:34px;border-radius:50%;border:2px solid var(--ink);font-size:12px;font-weight:800;margin:2px;color:#fff}
+.Hp{background:#ef4444}.OHm{background:#2f6bff}.Nap{background:#7c3aed}.Clm{background:#0f8a5f}.H2O{background:#9ca3af}
+.beaker{min-height:130px;border:2px solid var(--ink);border-top:none;border-radius:0 0 16px 16px;padding:8px;background:#eef6ff}
+.lbl{font-size:13px;color:var(--muted);margin:6px 0 0}
+.bars{display:flex;gap:6px;align-items:flex-end;height:120px;margin-top:8px}
+.bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:12px;font-weight:700}
+.bars i{display:block;width:100%;border:2px solid var(--ink);border-radius:6px 6px 0 0;min-height:2px;transition:height .25s}</style></head>
+<body><div class="wrap">
+<div class="top"><a class="back" href="/">← 실험·게임으로</a><span class="brand">S과학수학학원 · 쿼카T</span></div>
+<h1>중화 반응 실험실</h1>
+<p class="lead">비커에는 염산(HCl) 10칸이 들어 있어요. 수산화 나트륨(NaOH)을 한 칸씩 넣으며 이온이 어떻게 변하는지 보세요.</p>
+<div class="stage" style="padding:12px">
+ <div class="row" style="justify-content:space-between;margin:0"><span class="big" id="ph">pH 1.0</span><span class="meter" id="col"></span></div>
+ <div class="lbl">비커 속 입자 (색 = 이온 종류)</div>
+ <div class="beaker" id="bk"></div>
+ <div class="lbl">이온 수 막대 그래프</div>
+ <div class="bars" id="bars"></div>
+</div>
+<div class="panel">
+ <div class="row"><button class="b pri" id="add" type="button">NaOH 1칸 넣기</button><button class="b" id="add5" type="button">5칸 넣기</button><button class="b" id="reset" type="button">처음부터</button></div>
+ <div class="note">넣은 NaOH: <b id="n">0</b>칸 / 염산 10칸 기준</div>
+ <div class="row" id="msg" style="font-weight:700"></div>
+</div>
+<div class="panel"><h2>생각해 봐요</h2>
+ <div class="q"><b>Q1.</b> 완전히 중화되는 순간(NaOH 10칸) 비커에 많은 이온은?
+  <div class="row"><button class="b" data-a="0" type="button">H⁺, OH⁻</button><button class="b" data-a="1" type="button">Na⁺, Cl⁻</button></div><div class="note"></div></div>
+ <div class="q"><b>Q2.</b> 중화점을 지나 계속 넣으면 어떤 이온이 늘어날까요?
+  <div class="row"><button class="b" data-a="0" type="button">H⁺</button><button class="b" data-a="1" type="button">OH⁻</button></div><div class="note"></div></div>
+</div>
+<p class="note">H⁺ + OH⁻ → H₂O 로 물이 생기는 것이 중화 반응이에요. 구경꾼 이온(Na⁺, Cl⁻)은 반응하지 않고 그대로 있어요. 이 실험은 설명을 돕는 모형이에요.</p>
+</div>
+<script>
+const $=id=>document.getElementById(id);let n=0;const A=10;
+function state(){const H=Math.max(0,A-n),OH=Math.max(0,n-A),Na=n,Cl=A,W=Math.min(n,A);return{H,OH,Na,Cl,W}}
+function ph(s){const vol=A+n; // 전체 부피 ~ (10+n)에 비례하게 농도 계산 (모형)
+ if(s.H>0)return Math.max(0,-Math.log10(h*0.1)).toFixed(1);if(s.OH>0)return(14+Math.log10(oh*0.1)).toFixed(1);return'7.0'}
+function render(){const s=state();$('n').textContent=n;
+ const dot=(c,t,k)=>Array.from({length:k},()=>`<span class="ion ${c}">${t}</span>`).join('');
+ $('bk').innerHTML=dot('Hp','H⁺',s.H)+dot('OHm','OH⁻',s.OH)+dot('Nap','Na⁺',s.Na)+dot('Clm','Cl⁻',s.Cl)+dot('H2O','H₂O',s.W);
+ const mx=20,bar=(c,l,v)=>`<div>${v}<i style="height:${v/mx*90}px;background:var(--c-${c})"></i>${l}</div>`;
+ $('bars').style.cssText='';document.documentElement.style.cssText='--c-H:#ef4444;--c-OH:#2f6bff;--c-Na:#7c3aed;--c-Cl:#0f8a5f;--c-W:#9ca3af';
+ $('bars').innerHTML=bar('H','H⁺',s.H)+bar('OH','OH⁻',s.OH)+bar('Na','Na⁺',s.Na)+bar('Cl','Cl⁻',s.Cl)+bar('W','물',s.W);
+ const p=ph(s);$('ph').textContent='pH '+p;$('col').textContent=n<A?'산성':n===A?'중성 (중화점)':'염기성';
+ $('col').style.color=n<A?'#ef4444':n===A?'#0f8a5f':'#2f6bff';$('bk').style.background=n<A?'#fff0ee':n===A?'#effaf4':'#eef3ff';
+ $('msg').textContent=n===0?'염산 속에는 H⁺와 Cl⁻가 있어요.':n<A?'H⁺가 OH⁻와 만나 물이 되어 줄어들어요. Na⁺는 쌓여요.':n===A?'H⁺와 OH⁻가 모두 물이 됐어요! 남은 건 Na⁺와 Cl⁻ (염화 나트륨 수용액).':'OH⁻가 남아서 염기성이 됐어요.'}
+$('add').onclick=()=>{if(n<20){n++;render()}};$('add5').onclick=()=>{n=Math.min(20,n+5);render()};$('reset').onclick=()=>{n=0;render()};
+document.querySelectorAll('.q [data-a]').forEach(b=>b.onclick=()=>{const ok=b.dataset.a==='1',q=b.closest('.q'),i=[...document.querySelectorAll('.q')].indexOf(q);
+ q.querySelector('.note').textContent=ok?['맞아요! 중화점에서는 H⁺와 OH⁻가 거의 없고 Na⁺·Cl⁻만 남아요.','맞아요! 더 넣은 NaOH의 OH⁻가 반응할 H⁺가 없어서 늘어나요.'][i]:'아니에요. 위 실험에서 직접 확인해 봐요.'});
+render();
+</script></body></html>

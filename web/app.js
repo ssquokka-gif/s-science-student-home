@@ -1,5 +1,7 @@
 import { DEMO, student, esc, kdate, ytId, toast, friendly } from './api.js';
 import { tabHTML, icon, keepTab } from './ui.js';
+import { wtReport } from './wtest.js';
+import { LAB, KIND } from './lab/list.js';
 
 const $ = id => document.getElementById(id);
 const KEY = 'ss-student-token', ME = 'ss-student-me';
@@ -102,6 +104,7 @@ function tabs(){
     ['hw', '숙제', notDone || '', notDone > 0, '숙제', 'note'],
     ['qa', '질문게시판', H.questions.length || '', false, '질문', 'ask'],
     ['lb', '자료실', H.materials.length || '', false, '자료', 'folder'],
+    ['lab', '실험·게임', '', false, '실험', 'flask'],
     ['gr', '내 성적', (H.tests?.length || H.scores.length) ? (H.tests?.length || H.scores.length) + '회' : '', false, '성적', 'chart']];
 }
 function render(){
@@ -243,6 +246,7 @@ const V = {
   hw: () => hwBlock() + (H.hw && !H.homework.length ? '' : `<h2${H.hw ? ' style="margin-top:32px"' : ''}>과제 영상</h2>` + (H.homework.length ? `<div class="list">${H.homework.map(h => `<div class="item${h.done?'':' hot'} video">${yt(h.youtube, h.title)}<div style="display:grid;gap:8px"><div class="row" style="justify-content:space-between"><h3>${esc(h.title)}</h3>${h.done ? '<span class="tag yes">제출함</span>' : '<span class="tag no">미제출</span>'}</div><p class="meta">${h.due ? '마감 ' + kdate(h.due) : '마감일 없음'}</p><label for="f${h.id}" style="font-size:14px">${h.done ? '다시 내기' : '과제 사진이나 파일'}</label><input id="f${h.id}" type="file" accept="image/*,.pdf,.hwp,.hwpx,.docx"><div class="row"><button class="pri" type="button" data-act="submit" data-id="${h.id}">${h.done ? '다시 제출하기' : '제출하기'}</button></div></div></div>`).join('')}</div>` : empty('지금 낼 과제가 없어요.'))),
   qa: () => `<div class="split"><div><h2>질문게시판</h2>${H.questions.length ? `<div class="list">${H.questions.map(q => `<div class="item"><h3 style="font-family:inherit;font-weight:700;font-size:17px">${esc(q.body)}</h3><p class="meta">${esc(q.who)} · ${kdate(q.date)}</p>${q.answer ? `<div class="panel" style="border-width:0"><b>선생님 답변</b>${esc(q.answer)}</div>` : '<span class="tag">답변 기다리는 중</span>'}</div>`).join('')}</div>` : empty('첫 질문을 남겨 보세요.')}</div><form class="panel" id="qf"><h3>질문 남기기</h3><label for="qt">궁금한 내용</label><textarea id="qt" rows="5" maxlength="2000" placeholder="몇 강 몇 분인지 같이 적으면 더 빨리 답할 수 있어요"></textarea><div><button class="pri" type="submit">질문 올리기</button></div></form></div>`,
   lb: () => `<h2>수강생 자료실</h2>${H.materials.length ? `<div class="scroll"><table><thead><tr><th>자료</th><th>종류</th><th>올린 날</th><th></th></tr></thead><tbody>${H.materials.map(m => { const url = student.fileUrl(m.path); return `<tr><td>${esc(m.title)}</td><td>${esc(m.kind)}</td><td>${kdate(m.date)}</td><td>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">받기</a>` : '<span class="meta">시안</span>'}</td></tr>`; }).join('')}</tbody></table></div>` : empty('아직 올라온 자료가 없어요.')}`,
+  lab: () => `<h2>실험·게임</h2><p class="meta">눈으로 보고 손으로 해 보면 더 잘 기억나요. 휴대폰으로도 열려요.</p><div class="labgrid">${LAB.map(l => `<${l.href ? `a href="${esc(l.href)}"${/^https?:/.test(l.href) ? ' target="_blank" rel="noopener"' : ''}` : 'div aria-disabled="true"'} class="labcard k-${l.kind}${l.href ? '' : ' soon'}"><span class="labk">${KIND[l.kind] || ''}</span><b>${esc(l.title)}</b><span>${esc(l.desc)}</span><em>${l.href ? '열기' : '준비 중'}</em></${l.href ? 'a' : 'div'}>`).join('')}</div>`,
   gr: () => { const s = H.scores, u = H.hw?.units || [];
     const units = u.length ? `<h2 style="margin-top:32px">단원별 숙제 정답률</h2><div class="bars">${u.map(x => `<div class="br"><span>${esc(x.unit)}</span><div class="track"><i style="width:${Math.max(0,Math.min(100,+x.rate))}%"></i></div><b>${esc(x.rate)}%</b></div>`).join('')}</div><p class="note">틀린 번호를 적은 숙제로 계산해요. 맨 위가 가장 약한 단원이에요.</p>` : '';
     if (H.tests?.length) return `<h2>내 성적</h2>${wtReport(H.tests)}${units}`;
