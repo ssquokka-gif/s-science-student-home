@@ -1,9 +1,10 @@
 // 스펙트럼 탐정 실험실: 연속·방출·흡수 스펙트럼, 별의 흡수선으로 원소 찾기 (통합과학1 II-1-01 A·B)
+import { finQ } from './cosmos-q.js';
 import { T, $, V, clamp, mat, mesh, rbox, cyl, createBench, chrome, todo, html, snd, FONT, fitCv } from './bench.js';
 const app = $('app'), bench = createBench(app);
 const W0 = 380, W1 = 780, sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const EL = { H: { n: '수소', c: '#ff5c8a', L: [410.2, 434.0, 486.1, 656.3], g: '#ff4d79' }, He: { n: '헬륨', c: '#ffd24a', L: [447.1, 501.6, 667.8, 706.5], g: '#ffe08a' }, Na: { n: '나트륨', c: '#ff9f1a', L: [568.8, 589.0], g: '#ffc21a' }, Ca: { n: '칼슘', c: '#4dd0a8', L: [393.4, 396.8, 422.7, 616.2], g: '#ff9a5c' } };
-const STAR = { A: { n: '별 A', el: { H: 1, He: .55, Na: .65 }, col: '#ffe9a8' }, B: { n: '별 B', el: { H: .8, Ca: 1 }, col: '#ffc48a' } };
+const EL = { H: { n: '수소', c: '#ff5c8a', L: [410.2, 434.0, 486.1, 656.3], g: '#ff4d79' }, He: { n: '헬륨', c: '#ffd24a', L: [447.1, 501.6, 587.6, 667.8, 706.5], g: '#ffe08a' }, Na: { n: '나트륨', c: '#ff9f1a', L: [568.8, 589.0], g: '#ffc21a' }, Ca: { n: '칼슘', c: '#4dd0a8', L: [393.4, 396.8, 422.7, 616.2], g: '#ff9a5c' } };
+const STAR = { A: { n: '별 A', el: { H: 1, He: .55, Ca: .65 }, col: '#ffe9a8' }, B: { n: '별 B', el: { H: .8, Na: 1 }, col: '#ffc48a' } };
 const starLines = k => Object.entries(STAR[k].el).flatMap(([e, m]) => EL[e].L.map(l => ({ l, w: m * (l === 656.3 ? 1 : .86), e })));
 function wl2rgb(w) { let r = 0, g = 0, b = 0; if (w < 440) { r = -(w - 440) / 60; b = 1; } else if (w < 490) { g = (w - 440) / 50; b = 1; } else if (w < 510) { g = 1; b = -(w - 510) / 20; } else if (w < 580) { r = (w - 510) / 70; g = 1; } else if (w < 645) { r = 1; g = -(w - 645) / 65; } else r = 1; const f = w < 420 ? .3 + .7 * (w - 380) / 40 : w > 700 ? .3 + .7 * (780 - w) / 80 : 1; return [r, g, b].map(v => Math.round(255 * Math.pow(clamp(v * f, 0, 1), .8))); }
 const LUT = Array.from({ length: 401 }, (_, i) => wl2rgb(W0 + i));
@@ -90,7 +91,7 @@ cv.addEventListener('click', e => {
 });
 
 /* ---------- 조작 ---------- */
-const td = todo($('todoA')), qh = $('qh'); qh.onclick = () => { const o = $('qbox').classList.toggle('open'); qh.setAttribute('aria-expanded', o); };
+const td = todo($('todoA')), fin = finQ($('todoA'), td, 'fin', '1'), qh = $('qh'); qh.onclick = () => { const o = $('qbox').classList.toggle('open'); qh.setAttribute('aria-expanded', o); };
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#qbox')) { $('qbox').classList.remove('open'); qh.setAttribute('aria-expanded', false); } });
 $('chips').innerHTML = Object.entries(EL).map(([k, v]) => `<button type="button" data-e="${k}" style="--c:${v.c}">${k}<small>${v.n}</small></button>`).join('');
 $('modes').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.mode = b.dataset.v; st.pick = null; st.res = null; if (st.mode === 'tube') st.tubes.add(st.el); sync(); };
