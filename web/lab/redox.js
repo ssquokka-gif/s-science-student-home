@@ -1,5 +1,5 @@
 // 산화·환원 실험실: 1 금속 담그기 · 2 A·B·C 추리 · 3 산소 떼어 내기
-import { T, $, V, clamp, mat, mesh, rbox, cyl, curve, tube, tex, createBench, seg, html, chrome, todo, plot, glassware, liquid, ionBall, scuffT, sup, formula, snd, onPlane } from './bench.js';
+import { T, $, V, clamp, mat, mesh, rbox, cyl, curve, tube, tex, createBench, seg, html, chrome, todo, plot, glassware, liquid, ionBall, scuffT, sup, formula, snd, onPlane, holdBar } from './bench.js';
 const app = $('app'), bench = createBench(app), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), R = Math.random;
 const hint = t => { $('hint').textContent = t; $('hint').classList.toggle('off', !t); };
 const lcm = (a, b) => { let x = a, y = b; while (y) [x, y] = [y, x % y]; return a * b / x; };
@@ -88,16 +88,28 @@ function runJob(j, dt) {
   if (!j.done && t > T1) {
     j.done = true; j.ms.forEach((o, i) => { rm(o); const n = addIon(j.M, j.mp[i]); n.v.set(-1.7 - R(), .5 - R(), 1.2); flash(j.mp[i]); }); j.ms = [];
     j.xs.forEach((o, i) => { rm(o); ions.splice(ions.indexOf(o), 1); const a = atomB(j.X); a.position.copy(j.xp[i]); j.xa.push(a); flash(j.xp[i]); });
-    q.ions[j.X] -= j.b; q.ions[j.M] = (q.ions[j.M] || 0) + j.a; q.left -= j.a; q.lost += j.a; q.dep[j.X] = (q.dep[j.X] || 0) + j.b; q.e += j.l; q.hist.push([q.e, { ...q.ions }]); snd.tone(520, .25, .09, 'sine', 780);
+    q.ions[j.X] -= j.b; q.ions[j.M] = (q.ions[j.M] || 0) + j.a; q.left -= j.a; q.lost += j.a; q.dep[j.X] = (q.dep[j.X] || 0) + j.b; q.e += j.l; q.hist.push([q.e, { ...q.ions }, snap()]); snd.tone(520, .25, .09, 'sine', 780);
     crystal(j.X).tg = clamp(q.dep[j.X] / (q.mode === 'dip' ? q.n0 : 10), 0, 1); ui();
   }
   if (j.done) { const u = clamp((t - T1) / .5, 0, 1); j.xa.forEach(a => { a.scale.setScalar(1 - u * .95); a.position.z = .24 - u * .16; a.face(cam); }); if (u >= 1) { j.xa.forEach(rm); return true; } }
   return false;
 }
-function newPlate() { clearJobs(); for (const k in crys) { crys[k].im.removeFromParent(); crys[k].im.dispose?.(); delete crys[k]; } q.left = q.mode === 'dip' ? Infinity : q.amt; q.lost = 0; q.dep = {}; q.ended = 0; const d = M[q.plate]; plateM.material.color.set(d.c); plateM.material.emissive.set(d.c); plateM.material.roughness = d.rough + .16; plateM.scale.setScalar(1); mkFx(); }
+/* 그래프를 누르면 전자가 그만큼 옮겨 간 순간으로 가서 멈춰요. 아직 안 간 곳은 미리 계산해요 */
+const snap = () => ({ plate: q.plate, left: q.left, lost: q.lost, dep: { ...q.dep } }), hbA = holdBar(() => q.mode === 'burn' ? burnGo() : resume());
+function eqUi() { const m = mainRx(), P = q.plate, go = m.X && !m.no && q.om !== 'hide' || q.mode === 'dip' && m.X && !m.no || q.lost > 0 && m.X; const n = k => k > 1 ? k : ''; html($('eqs'), q.mode === 'burn' ? `<b>산화·환원</b>2CuO + C → 2Cu + CO<sub>2</sub>` : go ? `<b>산화</b>${P} → ${ionH(P)} + ${n(M[P].z)}e<sup>−</sup><br><b>환원</b>${ionH(m.X)} + ${n(M[m.X].z)}e<sup>−</sup> → ${m.X}` : ''); }
+// 이온 줄 세우기: 판에서 녹아 나온 이온은 왼쪽, 처음부터 있던 이온은 오른쪽
+function lineUp() { [-1, 1].forEach(sd => { const L = list().filter(k => (k === q.plate ? -1 : 1) === sd).flatMap(k => ions.filter(o => o.el === k && !o.busy)), c = L.length > 12 ? 3 : 2, rows = Math.max(4, Math.ceil(L.length / c)), g = Math.min(.43, (LV - .5) / rows); L.forEach((o, i) => { o.slot = V(sd * (.94 + (i % c) * .37), BY + LV - .3 - Math.floor(i / c) * g, .62); }); }); }
+function resume() { if (!q.hold) return; q.hold = 0; hbA(false); q.hist = q.hist.filter(h => h[0] <= q.e); }
+function rxAt(e) {
+  const H = q.hist, wasE = q.e; clearJobs(); q.hold = 0; let z = H[H.length - 1], I = { ...z[1] }, st = z[2]; for (let n = 0; z[0] < e && n < 60; n++) { const r = nextRx(I, st.left); if (!r) break; I = { ...I, [r.X]: I[r.X] - r.b, [q.plate]: (I[q.plate] || 0) + r.a }; st = { plate: q.plate, left: st.left - r.a, lost: st.lost + r.a, dep: { ...st.dep, [r.X]: (st.dep[r.X] || 0) + r.b } }; z = [z[0] + r.l, I, st]; H.push(z); }
+  z = H.reduce((m, h) => Math.abs(h[0] - e) < Math.abs(m[0] - e) ? h : m); st = z[2]; if (st.plate !== q.plate) { q.plate = st.plate; newPlate(); if (q.mode === 'abc') { q.vp = st.plate; $('vm').set(st.plate); } }
+  q.ions = { ...z[1] }; q.e = z[0]; q.left = st.left; q.lost = st.lost; q.dep = { ...st.dep }; q.ended = 0; list().forEach(k => { const L = ions.filter(o => o.el === k), n = q.ions[k] || 0; while (L.length > n) { const o = L.pop(); rm(o); ions.splice(ions.indexOf(o), 1); } for (let i = L.length; i < n; i++) addIon(k); });
+  for (const k in crys) crys[k].tg = 0; for (const k in q.dep) crystal(k).tg = clamp(q.dep[k] / (q.mode === 'dip' ? q.n0 : 10), 0, 1); if (!q.down) setDown(true); q.hold = 1; hbA(!!remainE()); hint(''); if (wasE !== q.e || !q.hk) ui(); q.hk = 1;
+}
+function newPlate() { resume(); clearJobs(); for (const k in crys) { crys[k].im.removeFromParent(); crys[k].im.dispose?.(); delete crys[k]; } q.left = q.mode === 'dip' ? Infinity : q.amt; q.lost = 0; q.dep = {}; q.ended = 0; const d = M[q.plate]; plateM.material.color.set(d.c); plateM.material.emissive.set(d.c); plateM.material.roughness = d.rough + .16; plateM.scale.setScalar(1); mkFx(); }
 function reset() {
   q.plate = q.mode === 'dip' ? q.pp || 'Cu' : q.vp; newPlate(); ions.splice(0).forEach(rm); q.e = 0; q.swaps = 0; q.ions = {}; list().forEach(k => q.ions[k] = q.mode === 'dip' ? (k === q.sol ? q.n0 : 0) : q.vi[k]);
-  list().forEach(k => { for (let i = 0; i < q.ions[k]; i++) addIon(k); }); q.hist = [[0, { ...q.ions }]]; if (q.down) { q.down = false; q.ty = UP; $('dipb').textContent = '금속판 담그기'; S1.view.target.copy(FAR.t); S1.view.size = FAR.s; if (bench.stage === S1) bench.home(true); } mkFx(); ui();
+  list().forEach(k => { for (let i = 0; i < q.ions[k]; i++) addIon(k); }); q.hold = 0; hbA(false); q.hist = [[0, { ...q.ions }, snap()]]; if (q.down) { q.down = false; q.ty = UP; $('dipb').textContent = '금속판 담그기'; S1.view.target.copy(FAR.t); S1.view.size = FAR.s; if (bench.stage === S1) bench.home(true); } mkFx(); ui();
 }
 function mainRx() { const P = q.plate, L = list().filter(k => k !== P && (q.ions[k] > 0 || q.dep[k])), t = L.filter(k => rank(k) > rank(P)).sort((a, b) => rank(b) - rank(a)); const X = t.find(k => q.ions[k] > 0) || t.pop(); if (X) { const l = lcm(M[P].z, M[X].z); return { X, a: l / M[P].z, b: l / M[X].z, l }; } return { X: L[0] || null, no: true }; }
 let fx, fxKey = ''; const n1 = n => n > 1 ? n : '';
@@ -107,7 +119,7 @@ function mkFx() { if (q.mode === 'burn') return; const r = mainRx(), P = q.plate
   if (r.no || secret) { fx = formula($('fx'), [{ k: 'm', sym: P, name: '금속판', color: D.line, up: 1 }, '+', { k: 'x', sym: ionH(r.X), name: '용액 속 이온', color: X.line, up: 1 }, '→', `<span style="font-size:18px">${secret ? '담가 보면 알아요' : '반응하지 않아요'}</span>`]); return; }
   fx = formula($('fx'), [{ k: 'm', sym: n1(r.a) + P, name: '녹아요(산화)', color: '#ff9a6b', up: 1 }, '+', { k: 'x', sym: n1(r.b) + ionH(r.X), name: '붙어요(환원)', color: X.line, up: 1 }, '→', { k: 'mi', sym: n1(r.a) + ionH(P), name: '생긴 이온', color: D.line, up: 1 }, '+', { k: 'xm', sym: n1(r.b) + r.X, name: '붙은 금속', color: '#ffd76b', up: 1 }]);
 }
-function ui() {
+function ui() { eqUi();
   if (q.mode === 'burn') return; const P = q.plate, r = mainRx(), key = [P, r.X, r.no, M[P].z, r.X && M[r.X].z].join(); if (key !== fxKey || (q.mode === 'abc' && q.e && !fx?.full)) { mkFx(); if (fx) fx.full = !!q.e; }
   const L = list(), tot = L.reduce((s, k) => s + q.ions[k], 0), show = L.filter(k => q.mode === 'abc' || q.ions[k] || k === P || k === q.sol);
   html($('ions'), show.map(i => `<button type="button" data-i="${i}" aria-pressed="${!q.off[i]}" style="--k:${M[i].ion}"><i></i><span>${ionH(i)}</span><b>${q.ions[i]}</b></button>`).join('') + `<button type="button" data-i="tot" aria-pressed="${!q.off.tot}" style="--k:#c77700"><i></i>전체<b>${tot}</b></button>`);
@@ -125,14 +137,14 @@ function ui() {
 function table() { if (q.mode !== 'dip') return; html($('rt'), `<tr><th></th>${REAL.map(k => `<th>${ionH(k)}</th>`).join('')}</tr>` + REAL.map(p => `<tr><th>${p}</th>${REAL.map(s => { const v = q.tried[p + s], now = p === q.plate && s === q.sol; return `<td class="${v || ''}${now ? ' now' : ''}">${v ? v === 'o' ? '반응' : '없음' : ''}</td>`; }).join('')}</tr>`).join('')); const n = Object.keys(q.tried).length, o = REAL.map(p => REAL.filter(s => q.tried[p + s] === 'o').length); html($('rtn'), n < 6 ? `담가 본 짝이 표에 채워져요. ${n}칸 채웠어요.` : `반응한 칸은 ${REAL.map((p, i) => `${p} ${o[i]}칸`).join(', ')}이에요. 칸이 많은 금속일수록 반응성이 커요.`); }
 const tdA = todo($('todoA')), tdB = todo($('todoB')), tdC = todo($('todoC'));
 const nice = v => v <= 24 ? 1 : v <= 48 ? 2 : 5;
-const g1 = plot($('graph'), () => { const xm = Math.max(6, q.e + remainE()), xs = nice(xm), L = list(), tm = Math.max(6, ...q.hist.map(h => L.reduce((s, k) => s + h[1][k], 0))), ys = nice(tm); return { x: [0, Math.ceil(xm / xs) * xs, xs], y: [0, tm * 1.03, ys], xl: '옮겨 간 전자 수', yl: '이온 수(개)', series: [...(q.off.tot ? [] : [{ name: '전체', color: '#ffc552', dash: [7, 4], pts: q.hist.map(h => [h[0], L.reduce((s, k) => s + h[1][k], 0)]) }]), ...L.filter(k => !q.off[k] && q.hist.some(h => h[1][k])).map(k => ({ name: UNI(k), color: M[k].line, pts: q.hist.map(h => [h[0], h[1][k]]) }))] }; });
+const g1 = plot($('graph'), () => { const xm = Math.max(6, q.e + remainE()), xs = nice(xm), L = list(), tm = Math.max(6, ...q.hist.map(h => L.reduce((s, k) => s + h[1][k], 0))), ys = nice(tm); return { x: [0, Math.ceil(xm / xs) * xs, xs], y: [0, tm * 1.03, ys], top: 50, cur: q.hold ? q.e : null, xl: '옮겨 간 전자 수', yl: '이온 수(개)', series: [...(q.off.tot ? [] : [{ name: '전체', color: '#ffc552', dash: [7, 4], pts: q.hist.map(h => [h[0], L.reduce((s, k) => s + h[1][k], 0)]) }]), ...L.filter(k => !q.off[k] && q.hist.some(h => h[1][k])).map(k => ({ name: UNI(k), color: M[k].line, pts: q.hist.map(h => [h[0], h[1][k]]) }))] }; }, rxAt);
 q.ty = UP; plate.position.y = UP;
 S1.tick = dt => {
   const y0 = plate.position.y; plate.position.y = damp(y0, q.ty, q.hand ? 22 : 5, dt); const vy = (plate.position.y - y0) / Math.max(dt, .001); plate.rotation.z = damp(plate.rotation.z, clamp(vy * .008, -.05, .05), 6, dt);
-  lbP.pos.set(1.12, plate.position.y + PH / 2 + .95, 0);
-  const wet = plate.position.y < DN + .25; if (wet && q.down) { q.dipT = (q.dipT || 0) + dt; const act = q.jobs.filter(j => !j.done).length, last = q.jobs[q.jobs.length - 1]; if (act < 2 && (!last || last.t > 1.15) && q.dipT > .5) { const I = { ...q.ions }; let L = q.left; q.jobs.forEach(j => { if (!j.done) { I[j.X] -= j.b; L -= j.a; } }); const r = nextRx(I, L); if (r) { startJob(r); if (q.lost === 0 && q.jobs.length === 1) ui(); } }
+  { const nw = bench.view.clientWidth < 520; lbP.pos.set(nw ? 1.5 : 1.12, plate.position.y + PH / 2 + (nw ? .1 : .95), nw ? .6 : 0); }
+  const wet = plate.position.y < DN + .25; if (wet && q.down) { q.dipT = (q.dipT || 0) + dt; const act = q.jobs.filter(j => !j.done).length, last = q.jobs[q.jobs.length - 1]; if (!q.hold && act < 2 && (!last || last.t > 1.15) && q.dipT > .5) { const I = { ...q.ions }; let L = q.left; q.jobs.forEach(j => { if (!j.done) { I[j.X] -= j.b; L -= j.a; } }); const r = nextRx(I, L); if (r) { startJob(r); if (q.lost === 0 && q.jobs.length === 1) ui(); } }
     if (q.dipT > 2.6 && !q.ended && !remainE() && !q.jobs.length) { q.ended = 1; if (q.mode === 'dip') { q.tried[q.plate + q.sol] = q.lost ? 'o' : 'x'; const X = q.sol; if (q.lost) { tdA.ok('react'); if ((q.dep[X] || 0) * M[X].m < q.lost * M[q.plate].m) tdA.ok('light'); } else if (q.plate !== q.sol) tdA.ok('none'); } ui(); } }
-  const j0 = q.jobs.find(j => !j.done && j.t > .3); if (j0) { lbO.on = lbR.on = true; lbO.pos.set(-1.5, plate.position.y + PH / 2 - .1, .3); lbR.pos.set(1.5, plate.position.y + PH / 2 - .1, .3); } else if (!q.jobs.length) lbO.on = lbR.on = false;
+  const j0 = q.jobs.find(j => !j.done && j.t > .3); if (j0) { const nr = innerWidth <= 820, x = nr ? 1.05 : 1.5; lbO.set(nr ? '산화: 전자 잃음' : '산화: 전자를 잃어요'); lbR.set(nr ? '환원: 전자 얻음' : '환원: 전자를 얻어요'); lbO.on = lbR.on = true; lbO.pos.set(-x - (nr ? .35 : 0), plate.position.y + PH / 2 + .32, .3); lbR.pos.set(x, plate.position.y + PH / 2 + .32, .3); } else if (!q.jobs.length) lbO.on = lbR.on = false; lbP.on = !lbR.on;
   if (!wet && q.jobs.some(j => !j.done && j.t < .9)) clearJobs();
   for (let i = q.jobs.length - 1; i >= 0; i--) if (runJob(q.jobs[i], dt * 1.05)) { q.jobs.splice(i, 1); if (!q.jobs.length) ui(); }
   for (const k in crys) growC(crys[k], dt);
@@ -141,16 +153,14 @@ S1.tick = dt => {
   // 용액 색: 이온 비율에 따라
   const c = _c.setRGB(0, 0, 0); let tot = 0, o = 0; list().forEach(k => { const n = q.ions[k], w = n * (k === 'Cu' ? 2.2 : 1); if (!n) return; tot += w; c.add(_d.set(M[k].sol[0]).multiplyScalar(w)); o += M[k].sol[1] * w; }); if (tot) { c.multiplyScalar(1 / tot); o /= tot; } else { c.set('#dfeef6'); o = .14; } if (q.mode === 'dip') { const cu = q.ions.Cu / Math.max(q.n0, 1); o = Math.max(o * (cu ? .55 + .45 * Math.min(1, cu * 1.6) : 1), .14); }
   solC.lerp(c, 1 - Math.exp(-2.5 * dt)); solO = damp(solO, o, 2.5, dt); liq.tint(solC, solO); glow.color.copy(solC); glow.intensity = 4 + 26 * solO; const imm = clamp((BY + LV - (plate.position.y - PH / 2)) / PH, 0, 1); liq.set(BY, LV + imm * .06);
-  for (const a of ions) { if (a.busy) continue; const p = a.position, v = a.v; a.scale.setScalar(1);
-    v.x += (R() - .5) * 8 * dt; v.y += (R() - .5) * 8 * dt; v.z += (R() - .5) * 8 * dt; if (Math.abs(p.x) < 1.05 && p.z < .85) v.x += Math.sign(p.x || 1) * 5 * dt; if (p.z < -.7) v.z += 3 * dt; if (Math.abs(p.x) < .95 && p.z > .3) v.x += Math.sign(p.x || 1) * 1.1 * dt; const sp = v.length(); if (sp > .7) v.multiplyScalar(1 - Math.min(1, dt * 3));
-    for (const e of ions) { if (e === a) continue; const dx = p.x - e.position.x, dy = p.y - e.position.y, dz = p.z - e.position.z, d2 = dx * dx + dy * dy + dz * dz; if (d2 < .3 && d2 > 1e-6) { const f = dt * 6 * (.55 - Math.sqrt(d2)) / Math.sqrt(d2); v.x += dx * f; v.y += dy * f; v.z += dz * f; } }
-    p.addScaledVector(v, dt); const Q = BR - .32, h = Math.hypot(p.x, p.z); if (h > Q) { p.x *= Q / h; p.z *= Q / h; v.x -= p.x * .7; v.z -= p.z * .7; } const lo = BY + .3, hi = BY + LV - .26; if (p.y < lo) { p.y = lo; v.y = Math.abs(v.y); } if (p.y > hi) { p.y = hi; v.y = -Math.abs(v.y); } if (imm > .3 && Math.abs(p.x) < PW / 2 + .24 && Math.abs(p.z) < .32) p.z = p.z < 0 ? -.32 : .32; a.face(cam); }
+  lineUp();
+  for (const a of ions) { if (a.busy) continue; a.position.lerp(a.slot, 1 - Math.exp(-4 * dt)); a.scale.setScalar(damp(a.scale.x, .76, 6, dt)); a.face(cam); }
   if (fx) { const r = mainRx(), X = r.X, T0 = Math.max(6, q.mode === 'dip' ? q.n0 : 10); if (X) fx.set({ m: { t: r.no ? '' : `${q.lost}개`, n: r.no ? .5 : q.lost / T0, v: q.lost, q: .5 }, x: { t: `${q.ions[X]}개`, n: q.ions[X] / T0, v: q.ions[X], q: .5 }, mi: { t: `${q.ions[q.plate]}개`, n: q.ions[q.plate] / T0, v: q.ions[q.plate], q: .5 }, xm: { t: `${q.dep[X] || 0}개`, n: (q.dep[X] || 0) / T0, v: q.dep[X] || 0, q: .5 } }, dt); }
   g1();
 };
 const _c = new T.Color(), _d = new T.Color();
 seg('metal', v => { q.pp = v; reset(); }); seg('sol', v => { q.sol = v; reset(); }); $('n0').oninput = () => { q.n0 = +$('n0').value; reset(); };
-$('dipb').onclick = () => { setDown(!q.down); }; $('again').onclick = reset; $('ions').onclick = e => { const b = e.target.closest('button'); if (b) { q.off[b.dataset.i] = !q.off[b.dataset.i]; ui(); } };
+$('dipb').onclick = () => { resume(); setDown(!q.down); }; $('again').onclick = reset; $('ions').onclick = e => { const b = e.target.closest('button'); if (b) { q.off[b.dataset.i] = !q.off[b.dataset.i]; ui(); } };
 // 가상 금속
 const abUi = () => html($('ab'), ['A', 'B', 'C'].map(k => `<span style="color:${M[k].ion}">${k}</span><button type="button" class="chg" data-c="${k}" aria-label="${k} 이온의 전하 바꾸기">${ionH(k)}</button><span class="stp"><button type="button" data-k="${k}" data-d="-1" aria-label="${k} 이온 줄이기">−</button><output>${q.vi[k]}</output><button type="button" data-k="${k}" data-d="1" aria-label="${k} 이온 늘리기">+</button></span>`).join(''));
 $('ab').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.c) M[b.dataset.c].z = M[b.dataset.c].z % 3 + 1; else q.vi[b.dataset.k] = clamp(q.vi[b.dataset.k] + +b.dataset.d, 0, 9); abUi(); reset(); };
@@ -162,7 +172,7 @@ seg('om', om); $('ord').onchange = () => { if (q.om === 'set') { q.order = $('or
 $('guess').onclick = () => { const ok = $('ord').value === q.order; $('gn').textContent = ok ? `맞아요. 반응성은 ${[...q.order].join(' > ')}예요.` : '아직 아니에요. 반응하지 않은 짝을 다시 떠올려 보세요.'; if (ok) tdB.ok('guess'); }; $('newq').onclick = () => om('hide');
 
 /* ================= 3. 산소 떼어 내기 ================= */
-const S3 = bench.newStage({ target: [.1, 2.75, 0], dir: [.06, .13, 1], size: [7.4, 5.6], az: .7 });
+const S3 = bench.newStage({ target: [.1, 2.75, 0], dir: [.06, .13, 1], size: [7.4, 5.6], az: .7 }); if (bench.view.clientWidth < 520) { S3.view.target.y = 3.15; S3.view.size = [7.4, 6.4]; }
 const b = { x: .45, tx: .45, T: 0, p: 0, gas: 0, t: 0, hist: [] }, HOT = -1.75, N = 6;
 let lamp, flames = [], fl, grains, lime, bub = [], units = [];
 {
@@ -188,16 +198,19 @@ let lamp, flames = [], fl, grains, lime, bub = [], units = [];
   const ball = (k, c, t, r, fg) => { const o = ionBall('x' + k, c, t, r, fg); st.add(o); return o; };
   for (let i = 0; i < 3; i++) { const cx = -2.35 + i * 2.35, y = 4.72; units.push({ cx, y, cu: [ball('Cu', '#e0793c', 'Cu', .27), ball('Cu', '#e0793c', 'Cu', .27)], o: [ball('O', '#e6392c', 'O', .22), ball('O', '#e6392c', 'O', .22)], c: ball('C', '#39444a', 'C', .23) }); }
 }
-const l1 = S3.label('확대해서 본 입자'), l2 = S3.label('산화 구리(II) + 탄소'), l5 = S3.label('석회수'); l1.pos.set(0, 5.32, 0); l2.pos.set(-1.5, 2.62, .5); l5.pos.set(2.72, .14, 1.1);
+const l1 = S3.label('확대해서 본 입자'), l2 = S3.label('산화 구리(II) + 탄소'), l5 = S3.label('석회수'); l1.pos.set(0, 5.6, 0); l2.pos.set(-1.5, 2.62, .5); l5.pos.set(2.72, .14, 1.1); if (bench.view.clientWidth < 520) { l1.on = false; l5.pos.y = .62; }
 const fireT = () => { $('fire').textContent = Math.abs(b.tx - HOT) < .6 ? '불 치우기' : '알코올램프로 가열하기'; };
-$('fire').onclick = () => { b.tx = Math.abs(b.tx - HOT) < .6 ? .45 : HOT; hint(''); fireT(); }; const bReset = () => { Object.assign(b, { tx: .45, T: 0, p: 0, gas: 0, t: 0, hist: [[0, 0]], ok: 0 }); fireT(); }; $('bagain').onclick = bReset;
+$('fire').onclick = () => { if (b.hold) burnGo(); b.tx = Math.abs(b.tx - HOT) < .6 ? .45 : HOT; hint(''); fireT(); }; const bReset = () => { Object.assign(b, { tx: .45, T: 0, p: 0, gas: 0, t: 0, hist: [[0, 0, 0]], hold: 0, ok: 0 }), hbA(false); fireT(); }; $('bagain').onclick = bReset;
 const COL = { cuo: '#c9a08a', c: '#9fb2b9', cu: '#ff9a5c', co2: '#8fd0ff' };
 function mkFxB() { fx = formula($('fx'), [{ k: 'a', sym: sup('2CuO'), name: '산소 잃음(환원)', color: COL.cuo, up: 1 }, '+', { k: 'b', sym: 'C', name: '산소 얻음(산화)', color: COL.c, up: 1 }, '→', { k: 'c', sym: '2Cu', name: '구리', color: COL.cu, up: 1 }, '+', { k: 'd', sym: sup('CO_2'), name: '이산화 탄소', color: COL.co2, up: 1 }]); }
-const g3 = plot($('graph'), () => { const xm = Math.max(14, Math.ceil(b.t / 2) * 2), ln = f => b.hist.map(h => [h[0], f(h[1])]); return { x: [0, xm, xm > 16 ? 2 : 1], y: [0, 6.15, 1], xl: '가열한 시간(초)', yl: '입자 수(개)', series: [{ name: 'CuO', color: COL.cuo, pts: ln(p => 6 * (1 - p)) }, { name: 'C', color: COL.c, pts: ln(p => 3 * (1 - p)), dash: [7, 4] }, { name: 'Cu', color: COL.cu, pts: ln(p => 6 * p) }, { name: 'CO₂', color: COL.co2, pts: ln(p => 3 * p), dash: [7, 4] }] }; });
+const step3 = (st, near, dt) => { st.T = damp(st.T, near, near > st.T ? .7 : .5, dt); st.rate = st.p < 1 ? clamp((st.T - .45) / .4, 0, 1) : 0; st.p = Math.min(1, st.p + st.rate * dt / 11); };
+function burnGo() { b.hold = 0; hbA(false); b.hist = b.hist.filter(h => h[0] <= b.t); }
+function burnAt(t) { const H = b.hist, z0 = H[H.length - 1], st = { T: z0[2] ?? b.T, p: z0[1], t: z0[0] }; for (let n = 0; st.t < t && st.p < 1 && n < 900; n++) { step3(st, 1, 1 / 30); st.t += 1 / 30; if (n % 7 === 6 || st.p >= 1) H.push([st.t, st.p, st.T]); } const z = H.reduce((m, h) => Math.abs(h[0] - t) < Math.abs(m[0] - t) ? h : m); b.t = z[0]; b.p = z[1]; b.T = z[2] ?? b.T; b.x = b.tx = HOT; b.hold = 1; fireT(); hint(''); hbA(b.p < 1); }
+const g3 = plot($('graph'), () => { const xm = Math.max(14, Math.ceil(b.t / 2) * 2), ln = f => b.hist.map(h => [h[0], f(h[1])]); return { x: [0, xm, xm > 16 ? 2 : 1], y: [0, 6.15, 1], top: 50, cur: b.hold ? b.t : null, xl: '가열한 시간(초)', yl: '입자 수(개)', series: [{ name: 'CuO', color: COL.cuo, pts: ln(p => 6 * (1 - p)) }, { name: 'C', color: COL.c, pts: ln(p => 3 * (1 - p)), dash: [7, 4] }, { name: 'Cu', color: COL.cu, pts: ln(p => 6 * p) }, { name: 'CO₂', color: COL.co2, pts: ln(p => 3 * p), dash: [7, 4] }] }; }, burnAt);
 let tb = 0; const blk = new T.Color('#17191b'), cop = new T.Color('#d8703a'), hotC = new T.Color('#ff5a1c');
 S3.tick = dt => {
-  tb += dt; b.x = damp(b.x, b.tx, 6, dt); lamp.position.x = b.x; const near = clamp(1 - Math.abs(b.x - HOT) / .8, 0, 1); b.T = damp(b.T, near, near > b.T ? .7 : .5, dt); const rate = b.p < 1 ? clamp((b.T - .45) / .4, 0, 1) : 0, p0 = b.p; b.p = Math.min(1, b.p + rate * dt / 11);
-  if (near > .5 && b.p < 1) { b.t += dt; const h = b.hist[b.hist.length - 1]; if (!h || b.t - h[0] > .25 || b.p === 1) b.hist.push([b.t, b.p]); }
+  tb += dt; b.x = damp(b.x, b.tx, 6, dt); lamp.position.x = b.x; const near = clamp(1 - Math.abs(b.x - HOT) / .8, 0, 1); const p0 = b.p; if (!b.hold) step3(b, near, dt); const rate = b.hold ? 0 : b.rate;
+  if (!b.hold && near > .5 && b.p < 1) { b.t += dt; const h = b.hist[b.hist.length - 1]; if (!h || b.t - h[0] > .25 || b.p === 1) b.hist.push([b.t, b.p, b.T]); }
   const fk = 1 + Math.sin(tb * 13) * .05 + Math.sin(tb * 23.7) * .04; flames.forEach((s, i) => { s.scale.set(s.w * (1 + Math.sin(tb * 17 + i) * .04), s.h * (i === 2 ? 1 : fk) * (1 - near * .12), 1); s.position.x = Math.sin(tb * 7 + i) * .015; }); fl.intensity = 17 * fk;
   if (p0 !== b.p || b.lastT !== Math.round(b.T * 60)) { b.lastT = Math.round(b.T * 60); for (let i = 0; i < grains.count; i++) { const k = clamp((b.p * 1.12 - grains.d[i] / grains.dm) * 7, 0, 1), hot = clamp(b.T * 1.3 - grains.d[i] / grains.dm * .9, 0, 1); grains.setColorAt(i, _c.copy(blk).lerp(cop, k).lerp(hotC, hot * .45)); } grains.instanceColor.needsUpdate = true; }
   units.forEach((u, i) => { const k = clamp(b.p * 3.001 - i, 0, 1), a = ease(clamp(k / .55, 0, 1)), z = ease(clamp((k - .55) / .45, 0, 1)), bob = Math.sin(tb * 1.6 + i) * .04, jit = b.T * .018; const J = () => (R() - .5) * jit;
@@ -217,7 +230,7 @@ S3.tick = dt => {
 /* ---------- 탭·키보드 ---------- */
 const HT = { dip: '초록 손잡이를 잡고 아래로 내려 보세요', abc: '어떤 금속이 반응성이 클까요? 담가서 알아내요', burn: '램프를 끌어 시험관 아래에 놓아 보세요' };
 function go(t) {
-  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t)); document.querySelectorAll('[data-p]').forEach(p => p.hidden = !p.dataset.p.split(' ').includes(t)); $('say')._h = $('why')._h = null; const was = q.mode; q.mode = t; bench.show(t === 'burn' ? S3 : S1); hint(HT[t]); if (t === 'burn') { mkFxB(); } else if (t !== was || !ions.length) reset(); history.replaceState(null, '', '#t-' + t);
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t)); document.querySelectorAll('[data-p]').forEach(p => p.hidden = !p.dataset.p.split(' ').includes(t)); $('say')._h = $('why')._h = null; const was = q.mode; q.mode = t; hbA(t === 'burn' ? b.hold && b.p < 1 : q.hold && t === was); bench.show(t === 'burn' ? S3 : S1); hint(HT[t]); if (t === 'burn') { eqUi(); mkFxB(); } else if (t !== was || !ions.length) reset(); history.replaceState(null, '', '#t-' + t);
 }
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.t); };
 bench.cv.addEventListener('keydown', e => { if (e.key === ' ') { e.preventDefault(); bench.stage === S1 ? $('dipb').click() : $('fire').click(); } });
