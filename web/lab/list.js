@@ -3,6 +3,7 @@
 export const LAB = [
   { id: 'induction', kind: 'exp', title: '전자기 유도 실험실', desc: '자석을 끌어 코일에 넣고, 손발전기를 돌려 전구를 켜고, 구리관에 자석을 떨어뜨려요. 입체 실험.', href: '/lab/induction.html' },
   { id: 'neutral', kind: 'exp', title: '중화 반응 실험실', desc: '뷰렛으로 한 방울씩 떨어뜨리며 이온을 세고, 산과 염기를 부어 언제 가장 뜨거운지 찾아요. 입체 실험.', href: '/lab/neutral.html' },
+  { id: 'mass', kind: 'exp', title: '화학 반응의 규칙 실험실', desc: '중3 과학. 저울 위에서 기체가 생기는 반응, 구리·마그네슘 가열, 기체 부피 반응을 직접 해 봐요. 입체 실험.', href: '/lab/mass.html' },
   { id: 'redox', kind: 'exp', title: '산화·환원 실험실', desc: '금속판을 담가 전자가 옮겨 가는 걸 보고, 산화 구리에서 산소를 떼어 붉은 구리를 만들어요. 입체 실험.', href: '/lab/redox.html' },
   { id: 'atom', kind: 'exp', title: '원자 전자 배치 실험실', desc: '1~20번 원소의 전자를 껍질에 직접 채워 봐요.', href: '/lab/atom.html' },
   { id: 'gravity', kind: 'exp', title: '중력 실험실', desc: '행성마다 공이 떨어지는 속도와 몸무게가 어떻게 다른지 봐요.', href: '/lab/gravity.html' },
