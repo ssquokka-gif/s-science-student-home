@@ -89,7 +89,7 @@ function dilute() {
 
 /* ---------- 그래프 ---------- */
 function bars(vals, names, max, step, unit, title) {
-  const f = fitCv($('graph')); if (!f) return; const { x, W, H } = f, sm = H < 170, L = sm ? 38 : 56, B = sm ? 26 : 44, Tp = sm ? 28 : 40, w = W - L - 14, h = H - B - Tp, Y = v => Tp + h - v / max * h;
+  const f = fitCv($('graph')); if (!f) return; const { x, W, H } = f, sm = H < 170, L = sm ? 38 : 56, B = sm ? 26 : 44, Tp = sm ? 28 : 40, h = Math.min(H - B - Tp, Math.round((W - L - 14) / 1.3)), w = W - L - 14, Y = v => Tp + h - v / max * h;
   x.font = FONT(sm ? 11 : 13); x.textBaseline = 'middle'; x.textAlign = 'right';
   for (let v = 0; v <= max + 1e-9; v += step) { x.strokeStyle = v ? 'rgba(160,205,215,.16)' : 'rgba(200,228,232,.6)'; x.lineWidth = 1; x.beginPath(); x.moveTo(L, Y(v) + .5); x.lineTo(L + w, Y(v) + .5); x.stroke(); x.fillStyle = '#a9c4c9'; x.fillText(+v.toFixed(3), L - 6, Y(v)); }
   x.fillStyle = '#e6f1f2'; x.textAlign = 'left'; x.fillText(title, 8, 12);
