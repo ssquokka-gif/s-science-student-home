@@ -18,8 +18,8 @@ const s = { act: 0, tab: 'a', cb: 'SS', ind: 'btb', Vb: 0, hist: [], hold: false
 const cb = () => COMBO[s.cb];
 
 /* 전하 균형으로 [H3O+]를 구해요 (물의 자동 이온화 포함) */
-function chem(Vb, c = cb()) {
-  const Vt = V0 + Vb, nA = c.side === 'a' ? CC * V0 : CC * Vb, nB = c.side === 'a' ? CC * Vb : CC * V0, Ta = nA / Vt, Tb = nB / Vt, Ka = c.acid.strong ? 1e9 : c.acid.Ka, Ka2 = c.base.strong ? 1e-30 : KW / c.base.Kb;
+function chem(Vb, c = cb(), p = { V0, Ca: CC, Cb: CC }) {
+  const Vt = p.V0 + Vb, nA = c.side === 'a' ? p.Ca * p.V0 : p.Cb * Vb, nB = c.side === 'a' ? p.Cb * Vb : p.Ca * p.V0, Ta = nA / Vt, Tb = nB / Vt, Ka = c.acid.strong ? 1e9 : c.acid.Ka, Ka2 = c.base.strong ? 1e-30 : KW / c.base.Kb;
   const fa = h => Ka / (Ka + h), fc = h => c.base.strong ? 1 : h / (Ka2 + h);
   let lo = -14, hi = 1; for (let i = 0; i < 70; i++) { const m = (lo + hi) / 2, h = 10 ** m; (h + Tb * fc(h) - Ta * fa(h) - KW / h > 0 ? hi = m : lo = m); }
   const h = 10 ** ((lo + hi) / 2), oh = KW / h, an = Ta * fa(h), ca = Tb * fc(h);
@@ -101,14 +101,16 @@ function ui() {
   else { html($('say'), `중화점을 지났어요. 넣은 ${T}이 남아돌아 pH가 ${side ? '높아졌어요' : '낮아졌어요'}.`); html($('why'), `<li>반응할 ${B}이 없어 ${T}의 ${side ? 'OH⁻' : 'H₃O⁺'}가 쌓여요.</li><li>중화점 근처 구간에서 pH가 가장 가파르게 변해요.</li>`); }
   if (s.fitStart === null && s.Vb < VE - .3) s.fitStart = 1;
   if (s.act && s.Vb > VE + .3 && s.fitStart && o.rec.includes(s.ind)) td().ok('fit');
-  if (s.act && s.hist.length > 1) { const p = s.hist[s.hist.length - 2], q = s.hist[s.hist.length - 1]; if (q[0] - p[0] <= DROP + 1e-9 && q[0] > p[0] && Math.abs(q[1] - p[1]) >= 3) td().ok('jump'); }
+  if (s.gtap && Math.abs(s.Vb - VE) <= 1.5) td().ok('jump');
+  if (s.tab !== 'q') { html($('why'), ''); eqn(c); }
 }
 const EQD = { a: new Set(), b: new Set() };
 
 /* ---------- 그래프: 교재처럼 x 0~40 mL, pH 0~14 ---------- */
+let gm = { L: 46, w: 300 };
 function draw() {
   const f = fitCv($('graph')); if (!f) return; const { x, W, H } = f, sm = H < 170, L = sm ? 30 : 46, B = sm ? 28 : 40, Tp = sm ? 16 : 22, w = W - L - 14, h = H - B - Tp, X = v => L + v / VMAX * w, Y = v => Tp + h - v / 14 * h, o = cb();
-  x.font = FONT(sm ? 11 : 13); x.textBaseline = 'middle';
+  gm = { L, w }; x.font = FONT(sm ? 11 : 13); x.textBaseline = 'middle';
   const rec = IND[s.ind], by = Y(rec.hi), bh = Y(rec.lo) - by; x.fillStyle = 'rgba(255,255,255,.1)'; x.fillRect(L, by, w, bh); x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 1; x.setLineDash([2, 3]); x.strokeRect(L + .5, by + .5, w - 1, bh); x.setLineDash([]);
   x.textAlign = 'right'; for (let v = 0; v <= 14; v++) { x.strokeStyle = v === 7 ? 'rgba(200,228,232,.4)' : 'rgba(160,205,215,.13)'; x.beginPath(); x.moveTo(L, Y(v) + .5); x.lineTo(L + w, Y(v) + .5); x.stroke(); if (!sm || v % 2 === 0) { x.fillStyle = v === 7 ? '#fff' : '#a9c4c9'; x.fillText(v, L - 6, Y(v)); } }
   x.textAlign = 'center'; for (let v = 0; v <= VMAX; v += 5) { x.strokeStyle = 'rgba(160,205,215,.13)'; x.beginPath(); x.moveTo(X(v) + .5, Tp); x.lineTo(X(v) + .5, Tp + h); x.stroke(); x.fillStyle = '#a9c4c9'; x.fillText(v, X(v), Tp + h + 13); }
@@ -128,21 +130,94 @@ function addVol(dv) { const nv = clamp(s.Vb + dv, 0, VMAX); if (nv === s.Vb) ret
 S1.tick = dt => {
   tm += dt; const cp = bench.cam.position, o = cb(), c = chem(s.Vb);
   valve.rotation.x = damp(valve.rotation.x, s.hold || s.openT > 0 ? Math.PI / 2 : 0, 14, dt); s.openT = Math.max(0, (s.openT || 0) - dt);
-  if (s.hold && s.Vb < VMAX) { acc += dt * 1.2; if (acc >= .0001) { const dv = Math.min(acc, .2); acc -= dv; if (s.Vb < VMAX) { addVol(dv); fakeDrop(dv); } } }
+  if (s.hold && s.Vb < VMAX) { acc += dt * (Math.abs(s.Vb - VE) < 1.5 ? .7 : 4); if (acc >= .0001) { const dv = Math.min(acc, .5); acc -= dv; if (s.Vb < VMAX) { addVol(dv); fakeDrop(dv); } } }
   const col = indCol(s.ind, c.pH); liqC.lerp(col, 1 - Math.exp(-5 * dt)); liq.tint(liqC, s.ind === 'pp' && c.pH < 8.2 ? .2 : .42); glow.color.copy(liqC); glow.intensity = 8;
   burL.set(3.2, 2.3 * (1 - clamp(s.Vb / 50, 0, .95)));
   for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; if (d.gr < .12) { d.gr += dt; d.scale.setScalar(.3 + d.gr / .12 * .7); continue; } d.vy += 16 * dt; d.position.y -= d.vy * dt; if (d.position.y < BY + LV0) { S1.scene.remove(d); drops.splice(i, 1); snd.plop(); } }
   for (const p of parts) {
-    const q = p.position; p.scale.setScalar(damp(p.scale.x, s.off[p.kind] ? .3 : 1, 8, dt));
+    p.visible = s.tab !== 'q'; const q = p.position; p.scale.setScalar(damp(p.scale.x, s.off[p.kind] ? .3 : 1, 8, dt));
     p.v.x += (R() - .5) * 9 * dt - q.z * .5 * dt; p.v.z += (R() - .5) * 9 * dt + q.x * .5 * dt; p.v.y += (R() - .5) * 9 * dt; if (p.v.length() > .8) p.v.multiplyScalar(1 - Math.min(1, dt * 3));
     for (const e of parts) { if (e === p) continue; const dx = q.x - e.position.x, dy = q.y - e.position.y, dz = q.z - e.position.z, d2 = dx * dx + dy * dy + dz * dz; if (d2 < .15 && d2 > 1e-6) { const f = dt * 5 * (.39 - Math.sqrt(d2)) / Math.sqrt(d2); p.v.x += dx * f; p.v.y += dy * f; p.v.z += dz * f; } }
     q.addScaledVector(p.v, dt); const Rr = BR - .27, h = Math.hypot(q.x, q.z); if (h > Rr) { q.x *= Rr / h; q.z *= Rr / h; p.v.x -= q.x * .8; p.v.z -= q.z * .8; } const lo = BY + .25, hi = BY + LV0 - .2; if (q.y < lo) { q.y = lo; p.v.y = Math.abs(p.v.y); } if (q.y > hi) { q.y = hi; p.v.y = -Math.abs(p.v.y); } p.face(cp);
   }
   const am = amounts(c), Nr = Math.min(c.nA, c.nB), left = (o.side === 'a' ? c.nA : c.nB) - Nr, M = 2;
   fx.set({ L: { t: `${(left).toFixed(2)} mmol`, n: left / M, v: left, q: .04 }, T: { t: `${(o.side === 'a' ? c.nB : c.nA).toFixed(2)} mmol`, n: (o.side === 'a' ? c.nB : c.nA) / 4, v: o.side === 'a' ? c.nB : c.nA, q: .04 }, W: { t: `${Nr.toFixed(2)} mmol`, n: Nr / M, v: Nr, q: .04 }, S: { t: `${Nr.toFixed(2)} mmol`, n: Nr / M, v: Nr, q: .04 } }, dt);
-  draw();
+  if (s.tab === 'q') drawQ(); else draw();
 };
 function fakeDrop() { if (drops.length > 6) return; const d = mesh(gD, mD, [tipP.x, tipP.y - .08, tipP.z], false); d.vy = 0; d.gr = 0; S1.scene.add(d); drops.push(d); }
+
+
+
+/* ---------- 반응식: 넣을 때마다 늘면 ▲, 줄면 ▼ ---------- */
+const SPEC = {
+  SS: { R: [['H⁺', c => c.H, 1], ['OH⁻', c => c.OH, 1]], P: [['H₂O', c => Math.min(c.nA, c.nB), 0]], S: [['Cl⁻', c => c.A], ['Na⁺', c => c.C]] },
+  WS: { R: [['CH₃COOH', c => c.HA, 1], ['OH⁻', c => c.OH, 1]], P: [['CH₃COO⁻', c => c.A, 0], ['H₂O', c => Math.min(c.nA, c.nB), 0]], S: [['Na⁺', c => c.C]] },
+  SW: { R: [['H⁺', c => c.H, 1], ['NH₃', c => c.B, 1]], P: [['NH₄⁺', c => c.C, 0]], S: [['Cl⁻', c => c.A]] },
+  bSS: { R: [['OH⁻', c => c.OH, 1], ['H⁺', c => c.H, 1]], P: [['H₂O', c => Math.min(c.nA, c.nB), 0]], S: [['Na⁺', c => c.C], ['Cl⁻', c => c.A]] },
+  bWS: { R: [['NH₃', c => c.B, 1], ['H⁺', c => c.H, 1]], P: [['NH₄⁺', c => c.C, 0]], S: [['Cl⁻', c => c.A]] }
+};
+const arrow = (f, V) => { const d = .3, a = f(chem(Math.max(0, V - d))), b = f(chem(Math.min(VMAX, V + d))); const t = b - a; return Math.abs(t) < .004 ? ['', '＝'] : t > 0 ? ['up', '▲'] : ['dn', '▼']; };
+const fm2 = v => v < .005 ? '0' : v.toFixed(2);
+function eqn(c) {
+  const sp = SPEC[s.cb], z = Math.abs(s.Vb - VE) < .03 ? 'eq' : s.Vb < VE ? 'pre' : 'post', zt = { pre: '중화점 전', eq: '중화점', post: '중화점 후' }[z];
+  const chip = ([n, f, r]) => { const [cl, ar] = arrow(f, s.Vb); return `<span class="ch ${cl}${r ? ' re' : ''}"><b>${n}</b><i>${fm2(f(c))}<em> mmol</em></i><u>${ar}</u></span>`; };
+  html($('eqn'), `<div class="zn z-${z}">${zt}</div><div class="rx">${sp.R.map(chip).join('<s>+</s>')}<s>→</s>${sp.P.map(chip).join('<s>+</s>')}</div><div class="sp"><span>구경꾼</span>${sp.S.map(chip).join('')}</div>`);
+}
+$('graph').addEventListener('pointerdown', e => { if (s.tab === 'q') return; gDrag = true; try { $('graph').setPointerCapture(e.pointerId); } catch {} gAt(e); });
+$('graph').addEventListener('pointermove', e => { if (gDrag) gAt(e); }); ['pointerup', 'pointercancel'].forEach(n => $('graph').addEventListener(n, () => { gDrag = false; }));
+let gDrag = false;
+function gAt(e) { const r = $('graph').getBoundingClientRect(); let v = (e.clientX - r.left - gm.L) / gm.w * VMAX; v = clamp(Math.round(v * 20) / 20, 0, VMAX); if (Math.abs(v - VE) < .35) v = VE; s.act = 1; s.gtap = 1; hint(''); s.Vb = v; s.hist = []; for (let t = 0; t < v; t += .1) s.hist.push([+t.toFixed(2), chem(t).pH]); s.hist.push([v, chem(v).pH]); ui(); if (v === VE) EQD[s.tab].add(s.cb); }
+
+/* ---------- 곡선 읽기: 문제 속 그래프에서 농도·Ka·중화점 pH 구하기 ---------- */
+const Q = { on: 0, n: 0, ok: 0, step: 0, hit: 0 }, tdQ = todo($('todoQ')), pick1 = a => a[Math.floor(R() * a.length)];
+const sh = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const sciQ = v => { const [m, e] = v.toExponential(0).split('e'); return `${m}×10${String(+e).replace(/-/g, '⁻').replace(/\d/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d])}`; };
+const qc = () => ({ acid: Q.weak ? { Ka: Q.Ka } : { strong: 1 }, base: { strong: 1 }, side: 'a' });
+const qp = () => ({ V0: Q.Va, Ca: Q.Ca, Cb: .1 });
+const qchem = v => chem(v, qc(), qp());
+function qNew() {
+  let Va, Ca, Ve; do { Va = pick1([20, 50, 100]); Ca = pick1([.05, .1, .2]); Ve = Ca * Va / .1; } while (Ve > 100);
+  Object.assign(Q, { on: 1, weak: R() < .65, Va, Ca, Veq: Ve, Ka: pick1([1e-4, 1e-5, 1e-6]), xmax: 2 * Ve, step: 0, ans: [], good: 0 }); Q.n++; qUi();
+}
+const qSteps = () => {
+  const w = Q.weak, ve = Q.Veq, ca = Q.Ca, ka = Q.Ka, f = (a, b, c) => sh([a, b, c]);
+  const mk = (txt, opts, right) => ({ txt, opts, right });
+  const L = [mk('그래프에서 pH가 가파르게 오르는 곳, 중화점의 부피는?', f(ve, ve / 2, ve * 2).map(v => ({ t: `${+v.toFixed(1)} mL`, v })), ve),
+    mk(`산 ${Q.Va} mL를 0.1 M NaOH로 적정했어요. 산의 몰농도는?`, f(ca, ca * 2, ca / 2).map(v => ({ t: `${+v.toFixed(3)} M`, v })), ca),
+    mk('처음 pH와 중화점 pH를 보면 이 산은?', [{ t: '강산', v: 0 }, { t: '약산', v: 1 }], w ? 1 : 0)];
+  if (w) L.push(mk('처음 pH로 Ka를 구하면? (Ka ≈ [H₃O⁺]² ÷ 산의 농도)', f(ka, ka * 10, ka / 10).map(v => ({ t: sciQ(v), v })), ka));
+  return L;
+};
+function qUi() {
+  const S = qSteps(), st = Q.step, done = st >= S.length;
+  $('qq').textContent = done ? '문제 끝! 아래에서 새 문제를 눌러 보세요' : `${st + 1} / ${S.length}  ${S[st].txt}`;
+  $('qopts').innerHTML = done ? '' : S[st].opts.map((o, i) => `<button type="button" data-i="${i}">${o.t}</button>`).join('');
+  $('qn2').textContent = `정답 ${Q.good} / ${S.length}`;
+  const c0 = qchem(0), ce = qchem(Q.Veq);
+  if (st === 0 && !Q.ans.length) { html($('say'), `산 ${Q.Va} mL를 0.1 M NaOH로 적정한 곡선이에요.`); html($('why'), '<li>① 가파르게 변하는 곳 = <b>중화점</b></li><li>② 중화점의 부피로 <b>산의 농도</b></li><li>③ 처음 pH·중화점 pH로 <b>강산·약산</b>, Ka</li>'); }
+  else if (Q.ans.length) { const l = Q.ans[Q.ans.length - 1]; html($('say'), l.ok ? '맞아요!' : `아쉬워요. 정답은 ${l.right}예요.`); html($('why'), st === 1 ? `<li>M₁V₁ = M₂V₂ 에서 산의 농도 M₁ = 0.1 × ${Q.Veq} ÷ ${Q.Va} = <b>${+Q.Ca.toFixed(3)} M</b></li>` : st === 2 ? `<li>처음 pH ${fp(c0.pH)}: 산의 농도 ${+Q.Ca.toFixed(3)} M인데 ${Q.weak ? 'pH가 −log(농도)보다 커서 일부만 이온화한 <b>약산</b>' : 'pH = −log(농도) 그대로라 모두 이온화한 <b>강산</b>'}이에요.</li><li>중화점 pH ${fp(ce.pH)}: ${Q.weak ? '7보다 커요(CH₃COO⁻ 같은 짝염기가 물과 반응).' : '7이에요.'}</li>` : st === 3 ? `<li>[H₃O⁺] = 10<sup>−${fp(c0.pH)}</sup> = ${sciQ(10 ** -c0.pH)} M</li><li>Ka ≈ ${sciQ(10 ** -c0.pH)}² ÷ ${+Q.Ca.toFixed(3)} = <b>${sciQ(Q.Ka)}</b></li>` : `<li>중화점 부피 ${Q.Veq} mL를 그래프의 가파른 곳에서 읽어요.</li>`); }
+  mkQfx(); lbA.set(`산 ${Q.Va} mL`); lbT.set('0.1 M NaOH');
+  if (done && Q.good === S.length && !Q.fin) { Q.fin = 1; Q.ok++; tdQ.ok('one'); if (Q.ok >= 3) tdQ.ok('three'); }
+}
+let qfx;
+function mkQfx() {
+  if (fxSig !== 'q') { fxSig = 'q'; qfx = formula($('fx'), [{ k: 'm1', sym: 'M<sub>1</sub>', name: '산의 농도', color: '#ff7a6b', up: 1 }, '×', { k: 'v1', sym: 'V<sub>1</sub>', name: '산의 부피', color: '#ff7a6b', up: 1 }, '=', { k: 'm2', sym: 'M<sub>2</sub>', name: '염기의 농도', color: '#6aa8ff', up: 1 }, '×', { k: 'v2', sym: 'V<sub>2</sub>', name: '중화점 부피', color: '#6aa8ff', up: 1 }]); fx = qfx; }
+  const st = Q.step, a1 = st >= 1, a2 = st >= 2;
+  qfx.set({ m1: { t: a2 ? `${+Q.Ca.toFixed(3)} M` : '?', n: a2 ? .6 : .1, v: a2 ? Q.Ca : 0, q: 1 }, v1: { t: `${Q.Va} mL`, n: .6, v: Q.Va, q: 1 }, m2: { t: '0.1 M', n: .6, v: .1, q: 1 }, v2: { t: a1 ? `${Q.Veq} mL` : '?', n: a1 ? .6 : .1, v: a1 ? Q.Veq : 0, q: 1 } }, 1);
+}
+function drawQ() {
+  const f = fitCv($('graph')); if (!f || !Q.on) return; const { x, W, H } = f, sm = H < 170, L = sm ? 30 : 46, B = sm ? 28 : 40, Tp = sm ? 16 : 22, w = W - L - 14, h = H - B - Tp, X = v => L + v / Q.xmax * w, Y = v => Tp + h - v / 14 * h;
+  x.font = FONT(sm ? 11 : 13); x.textBaseline = 'middle'; x.textAlign = 'right';
+  for (let v = 0; v <= 14; v++) { x.strokeStyle = v === 7 ? 'rgba(200,228,232,.4)' : 'rgba(160,205,215,.13)'; x.lineWidth = 1; x.beginPath(); x.moveTo(L, Y(v) + .5); x.lineTo(L + w, Y(v) + .5); x.stroke(); if (!sm || v % 2 === 0) { x.fillStyle = v === 7 ? '#fff' : '#a9c4c9'; x.fillText(v, L - 6, Y(v)); } }
+  const sp = Q.xmax <= 20 ? 2 : Q.xmax <= 50 ? 5 : Q.xmax <= 100 ? 10 : 20; x.textAlign = 'center'; for (let v = 0; v <= Q.xmax + 1e-9; v += sp) { x.strokeStyle = 'rgba(160,205,215,.13)'; x.beginPath(); x.moveTo(X(v) + .5, Tp); x.lineTo(X(v) + .5, Tp + h); x.stroke(); x.fillStyle = '#a9c4c9'; x.fillText(v, X(v), Tp + h + 13); }
+  x.fillStyle = '#e6f1f2'; x.textAlign = 'left'; x.fillText('pH', 6, 8); x.textAlign = 'right'; x.fillText(sm ? '(mL)' : 'NaOH(aq)의 부피(mL)', L + w + 12, Tp + h + (sm ? 24 : 30));
+  x.strokeStyle = '#ffc552'; x.lineWidth = 3; x.lineJoin = 'round'; x.beginPath(); for (let v = 0; v <= Q.xmax + 1e-9; v += Q.xmax / 300) { const p = qchem(v).pH; v ? x.lineTo(X(v), Y(p)) : x.moveTo(X(v), Y(p)); } x.stroke();
+  const dot = (v, p, t, right) => { x.fillStyle = '#fff'; x.beginPath(); x.arc(X(v), Y(p), 6, 0, 7); x.fill(); x.strokeStyle = '#0a1a20'; x.lineWidth = 2; x.stroke(); x.fillStyle = '#fff'; x.font = FONT(sm ? 12 : 15); x.textAlign = right ? 'right' : 'left'; x.fillText(t, X(v) + (right ? -10 : 10), Y(p) + (right ? 16 : -14)); };
+  if (Q.step >= 1) { x.strokeStyle = '#5fe0b8'; x.setLineDash([5, 4]); x.lineWidth = 1.5; x.beginPath(); x.moveTo(X(Q.Veq), Tp); x.lineTo(X(Q.Veq), Tp + h); x.stroke(); x.setLineDash([]); x.fillStyle = '#5fe0b8'; x.textAlign = 'right'; x.fillText(`중화점 ${Q.Veq} mL`, X(Q.Veq) - 6, Tp + 9); }
+  if (Q.step >= 3) { dot(0, qchem(0).pH, `처음 pH ${fp(qchem(0).pH)}`, false); dot(Q.Veq, qchem(Q.Veq).pH, `pH ${fp(qchem(Q.Veq).pH)}`, true); }
+}
+$('qopts').onclick = e => { const b = e.target.closest('button'); if (!b) return; const S = qSteps(), st = Q.step, o = S[st].opts[+b.dataset.i], ok = Math.abs(o.v - S[st].right) < 1e-12 * Math.max(1, Math.abs(S[st].right)) + 1e-9; s.act = 1; if (ok) Q.good++; Q.ans.push({ ok, right: S[st].opts.find(p => Math.abs(p.v - S[st].right) < 1e-9 * Math.max(1, S[st].right) + 1e-12)?.t }); Q.step++; qUi(); };
+$('qnew').onclick = () => { Q.fin = 0; qNew(); };
 
 /* ---------- 조작 ---------- */
 $('pick').onclick = e => { const b = e.target.closest('button'); if (!b) return; s.cb = b.dataset.v; s.off = {}; s.act = 1; if (!cb().rec.includes(s.ind)) s.ind = cb().rec[0]; reset(); };
@@ -152,13 +227,13 @@ const hd = on => { s.hold = on; if (on) { s.act = 1; hint(''); } };
 $('flow').addEventListener('pointerdown', e => { e.preventDefault(); hd(true); try { $('flow').setPointerCapture(e.pointerId); } catch {} });
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => $('flow').addEventListener(n, () => hd(false)));
 $('flow').addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); hd(true); } }); $('flow').addEventListener('keyup', () => hd(false));
-$('one').onclick = () => { s.act = 1; s.openT = .3; addVol(DROP); fakeDrop(); };
+$('one').onclick = () => { s.act = 1; s.openT = .3; addVol(Math.abs(s.Vb - VE) < 1.5 ? .1 : 1); fakeDrop(); };
 $('eqb').onclick = () => { s.act = 1; const from = s.Vb; if (from < VE) { for (let v = Math.ceil(from * 20) / 20 + .05; v < VE - 1e-9; v += .05) s.hist.push([+v.toFixed(2), chem(v).pH]); } s.Vb = VE; s.hist.push([VE, chem(VE).pH]); ui(); EQD[s.tab].add(s.cb); if (EQD[s.tab].size >= (s.tab === 'a' ? 3 : 2)) td().ok('eq'); };
 $('again').onclick = reset; $('ghost').onchange = () => {};
 bench.cv.addEventListener('keydown', e => { if (e.key === ' ') { e.preventDefault(); if (!e.repeat) hd(true); } }); bench.cv.addEventListener('keyup', e => { if (e.key === ' ') hd(false); });
-function go(t) { s.tab = t; s.cb = Object.keys(COMBO).find(k => COMBO[k].tab === t); s.ind = cb().rec[0]; document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t)); document.querySelectorAll('[data-p]').forEach(p => p.hidden = p.dataset.p !== t); $('say')._h = $('why')._h = null; reset(); hint('뷰렛 꼭지를 누르고 있거나, 아래 버튼으로 넣어 보세요'); history.replaceState(null, '', '#t-' + t); }
+function go(t) { s.tab = t; if (t !== 'q') { s.cb = Object.keys(COMBO).find(k => COMBO[k].tab === t); s.ind = cb().rec[0]; } else { s.cb = 'SS'; if (!Q.on) qNew(); } document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t)); document.querySelectorAll('[data-p]').forEach(p => p.hidden = !p.dataset.p.split(' ').includes(t)); $('say')._h = $('why')._h = null; $('fx').hidden = t !== 'q'; reset(); if (t === 'q') qUi(); hint(t === 'q' ? '곡선을 보고 문제에 답해 보세요' : '뷰렛 꼭지를 누르고 있거나, 아래 버튼으로 넣어 보세요'); history.replaceState(null, '', '#t-' + t); }
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.t); };
 const mq = matchMedia('(max-width:820px)'), fxP = $('fx').parentNode, place = () => { if (!mq.matches) $('more').open = true; (mq.matches ? $('fxslot') : fxP).appendChild($('fx')); if (!mq.matches) fxP.insertBefore($('fx'), fxP.querySelector('.scope')); };
 mq.addEventListener('change', place); place();
-chrome(app, bench); document.body.dataset.level = '고'; go(location.hash.slice(3) === 'b' ? 'b' : 'a'); bench.show(S1); mkFx(); setTimeout(() => hint(''), 6000);
+chrome(app, bench); document.body.dataset.level = '고'; go(['b', 'q'].includes(location.hash.slice(3)) ? location.hash.slice(3) : 'a'); bench.show(S1); if (s.tab === 'q') qUi(); else mkFx(); setTimeout(() => hint(''), 6000);
 window.__lab = { bench, s, chem, amounts, addVol };
