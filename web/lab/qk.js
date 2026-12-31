@@ -4,10 +4,10 @@ export const C = { ink: '#091221', azure: '#329DD2', point: '#FF4C2B', cloud: '#
 export function quokka(c, x, y, s = 1, mood = 'ok', t = 0){
   c.save(); c.translate(x, y); c.scale(s, s);
   const el = (cx, cy, rx, ry, f, st) => { c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, 7); if (f){ c.fillStyle = f; c.fill(); } if (st){ c.strokeStyle = st; c.lineWidth = 3; c.stroke(); } };
-  el(-17, -26, 9, 9, C.mocha, C.ink); el(17, -26, 9, 9, C.mocha, C.ink); el(-17, -26, 4, 4, C.peach); el(17, -26, 4, 4, C.peach);   // 귀
+  el(-22, -22, 6.5, 6.5, C.mocha, C.ink); el(22, -22, 6.5, 6.5, C.mocha, C.ink); el(-22, -22, 3, 3, C.peach); el(22, -22, 3, 3, C.peach);   // 귀
   el(0, 6, 22, 14, C.mocha, C.ink);                                                                                                     // 몸
   el(0, 8, 13, 9, C.cloud);                                                                                                              // 배
-  el(0, -10, 24, 21, C.mocha, C.ink);                                                                                                    // 머리
+  el(0, -9, 27, 19, C.mocha, C.ink);                                                                                                    // 머리
   // 보안경(이마 위): 파란 띠 + 렌즈
   c.fillStyle = C.azure; c.fillRect(-24, -24, 48, 6); c.strokeStyle = C.ink; c.lineWidth = 2; c.strokeRect(-24, -24, 48, 6);
   el(-9, -21, 7, 6, C.aqua, C.ink); el(9, -21, 7, 6, C.aqua, C.ink);
