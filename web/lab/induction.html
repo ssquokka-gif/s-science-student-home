@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>전자기 유도 실험실 · S과학수학학원</title><link rel="stylesheet" href="lab.css"></head>
+<body><div class="wrap">
+<div class="top"><a class="back" href="/">← 실험·게임으로</a><span class="brand">S과학수학학원 · 쿼카T</span></div>
+<h1>전자기 유도 실험실</h1>
+<p class="lead">자석을 손가락으로 끌어 코일 안팎으로 움직여 보세요. 검류계 바늘이 어떻게 움직이나요?</p>
+<div class="stage"><svg id="sv" viewBox="0 0 640 300" role="img" aria-label="코일과 검류계, 움직이는 막대자석">
+ <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#2f6bff"/></marker></defs>
+ <g stroke="#c2410c" stroke-width="6" fill="none" stroke-linecap="round">
+  <ellipse cx="270" cy="150" rx="14" ry="42"/><ellipse cx="305" cy="150" rx="14" ry="42"/><ellipse cx="340" cy="150" rx="14" ry="42"/><ellipse cx="375" cy="150" rx="14" ry="42"/><ellipse cx="410" cy="150" rx="14" ry="42"/>
+ </g>
+ <path d="M262 192 V250 H110 M418 192 V250 H530" stroke="#111827" stroke-width="3" fill="none"/>
+ <!-- 검류계 -->
+ <g transform="translate(100 205)">
+  <rect x="-70" y="-40" width="140" height="80" rx="10" fill="#fff" stroke="#111827" stroke-width="3"/>
+  <path d="M-50 20 A60 60 0 0 1 50 20" fill="none" stroke="#d6dbe4" stroke-width="3"/>
+  <text x="0" y="-14" text-anchor="middle" font-size="12" fill="#4b5563">검류계</text>
+  <g id="needle"><line x1="0" y1="26" x2="0" y2="-12" stroke="#ff5a36" stroke-width="4" stroke-linecap="round"/><circle cx="0" cy="26" r="5" fill="#111827"/></g>
+ </g>
+ <!-- 전구 대신 선 연결 -->
+ <path d="M110 250 H170 M530 250 H540" stroke="#111827" stroke-width="3" fill="none"/>
+ <!-- 자석 -->
+ <g id="mag" style="cursor:grab" transform="translate(520 150)">
+  <rect x="-60" y="-24" width="60" height="48" rx="6" fill="#ef4444" stroke="#111827" stroke-width="3"/>
+  <rect x="0" y="-24" width="60" height="48" rx="6" fill="#2f6bff" stroke="#111827" stroke-width="3"/>
+  <text x="-30" y="9" text-anchor="middle" font-size="26" font-weight="800" fill="#fff">N</text>
+  <text x="30" y="9" text-anchor="middle" font-size="26" font-weight="800" fill="#fff">S</text>
+  <rect x="-60" y="-24" width="120" height="48" fill="transparent"/>
+ </g>
+ <text x="14" y="30" font-size="14" fill="#4b5563" id="hint">자석을 끌어 보세요</text>
+</svg></div>
+<div class="panel"><h2>지금 상태</h2>
+ <div class="row"><span class="meter" id="state">자석이 멈춰 있어요 → 전류가 없어요</span></div>
+ <div class="row"><button class="b" id="auto" type="button">자동으로 왔다 갔다</button><button class="b" id="rev" type="button">자석 뒤집기 (N↔S)</button><label class="note" style="display:flex;gap:8px;align-items:center">코일 감은 수 <input id="turns" type="range" min="1" max="5" value="5" style="width:140px"></label></div>
+</div>
+<div class="panel"><h2>생각해 봐요</h2>
+ <div class="q" id="q1"><b>Q1.</b> 자석을 코일 안에 가만히 넣어 두면 전류는 어떻게 될까요?
+  <div class="row"><button class="b" data-q="1" data-a="0" type="button">흐른다</button><button class="b" data-q="1" data-a="1" type="button">흐르지 않는다</button></div><div class="note" id="r1"></div></div>
+ <div class="q"><b>Q2.</b> 자석을 더 빠르게 움직이면 전류의 세기는?
+  <div class="row"><button class="b" data-q="2" data-a="1" type="button">세진다</button><button class="b" data-q="2" data-a="0" type="button">약해진다</button></div><div class="note" id="r2"></div></div>
+ <div class="q"><b>Q3.</b> 자석을 반대 방향으로 움직이면 검류계 바늘은?
+  <div class="row"><button class="b" data-q="3" data-a="1" type="button">반대쪽으로 움직인다</button><button class="b" data-q="3" data-a="0" type="button">그대로다</button></div><div class="note" id="r3"></div></div>
+</div>
+<p class="note">정리: 코일을 지나는 자기장이 <b>변할 때만</b> 유도 전류가 생겨요(전자기 유도). 변화가 빠를수록, 코일을 많이 감을수록 세져요.</p>
+</div>
+<script>
+const $=id=>document.getElementById(id), sv=$('sv'), mag=$('mag'), needle=$('needle');
+let x=520, prevX=x, drag=false, off=0, flip=1, auto=false, t=0, cur=0, turns=5;
+const MIN=140, MAX=560;
+function pt(e){const r=sv.getBoundingClientRect();return (e.clientX-r.left)/r.width*640}
+mag.addEventListener('pointerdown',e=>{drag=true;auto=false;$('auto').classList.remove('on');off=x-pt(e);mag.setPointerCapture(e.pointerId);mag.style.cursor='grabbing';$('hint').textContent=''});
+mag.addEventListener('pointermove',e=>{if(drag)x=Math.max(MIN,Math.min(MAX,pt(e)+off))});
+['pointerup','pointercancel'].forEach(n=>mag.addEventListener(n,()=>{drag=false;mag.style.cursor='grab'}));
+$('auto').onclick=()=>{auto=!auto;$('auto').classList.toggle('on',auto)};
+$('rev').onclick=()=>{flip*=-1;mag.querySelectorAll('text')[0].textContent=flip>0?'N':'S';mag.querySelectorAll('text')[1].textContent=flip>0?'S':'N';const r=mag.querySelectorAll('rect');const c=r[0].getAttribute('fill');r[0].setAttribute('fill',r[1].getAttribute('fill'));r[1].setAttribute('fill',c)};
+$('turns').oninput=e=>{turns=+e.target.value;document.querySelectorAll('ellipse').forEach((el,i)=>el.style.opacity=i<turns?1:.12)};
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(auto){t+=dt;x=350+Math.sin(t*2.2)*190}
+  const v=(x-prevX)/Math.max(dt,.001); prevX=x;           // 자석 속도(px/s)
+  // 코일 가까이(자기장 변화가 큰 구간)에서 세게 유도
+  const near=Math.exp(-Math.pow((x-340)/150,2));
+  const emf=-v*near*flip*turns/5/900;                        // 부호: 방향
+  cur+=(emf-cur)*Math.min(1,dt*14);
+  const ang=Math.max(-1,Math.min(1,cur))*55;
+  needle.setAttribute('transform','rotate('+ang+' 0 26)');
+  mag.setAttribute('transform','translate('+x+' 150)');
+  const a=Math.abs(cur);
+  $('state').textContent=a<.04?'자석이 멈췄거나 코일에서 멀어요 → 전류가 거의 없어요':(cur>0?'전류가 한쪽으로 흘러요':'전류가 반대쪽으로 흘러요')+(a>.5?' (세다!)':'');
+  requestAnimationFrame(loop)
+}
+requestAnimationFrame(loop);
+const key={1:'자석이 멈춰 있으면 코일을 지나는 자기장이 변하지 않아서 전류가 흐르지 않아요.',2:'자석이 빠를수록 자기장이 빨리 변해서 유도 전류가 세져요.',3:'움직이는 방향이 바뀌면 유도 전류의 방향도 바뀌어요.'};
+document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const q=b.dataset.q,ok=b.dataset.a==='1';$('r'+q).textContent=(ok?'맞아요! ':'다시 생각해 봐요. 직접 해 보면 알 수 있어요. ')+(ok?key[q]:'')});
+</script></body></html>
