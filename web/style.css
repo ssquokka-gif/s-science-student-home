@@ -293,3 +293,13 @@ button,.blocks label{transition-timing-function:var(--ease-out)}
 @media(max-width:300px){.t-g .opts{grid-template-columns:repeat(3,minmax(0,1fr))}.tapb{max-width:none}}
 @media(max-width:340px){.hwone{padding:18px 12px}.opts{gap:4px}.taprow{grid-template-columns:2.2em minmax(0,1fr);gap:4px}}
 .tapform{display:contents}
+/* 실험·게임 탭 */
+.labgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;margin-top:20px}
+.labcard{display:flex;flex-direction:column;gap:8px;padding:18px;border:2px solid var(--ink);border-radius:14px;background:#fff;box-shadow:0 4px 0 var(--ink);color:var(--ink);text-decoration:none;transition:transform .12s,box-shadow .12s}
+a.labcard:hover{transform:translateY(-2px);box-shadow:0 6px 0 var(--ink)}
+.labcard b{font-family:var(--disp);font-weight:400;font-size:22px;line-height:1.2}
+.labcard span{color:var(--muted);font-size:15px}
+.labcard .labk{align-self:flex-start;font-size:13px;font-weight:700;color:var(--ink);background:var(--yel);border:2px solid var(--ink);border-radius:999px;padding:0 10px}
+.labcard.k-game .labk{background:#bfe3ff}.labcard.k-quiz .labk{background:#ffd0c4}
+.labcard em{margin-top:auto;font-style:normal;font-weight:800;color:var(--blue)}
+.labcard.soon{opacity:.6;box-shadow:none;border-style:dashed}
