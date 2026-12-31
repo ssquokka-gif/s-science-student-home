@@ -1,5 +1,5 @@
 // 산화·환원 실험실: 1 금속 담그기 · 2 A·B·C 추리 · 3 산소 떼어 내기
-import { T, $, V, clamp, mat, mesh, rbox, cyl, curve, tube, tex, createBench, seg, html, chrome, todo, plot, glassware, liquid, ionBall, scuffT, sup, formula, level, snd, onPlane } from './bench.js';
+import { T, $, V, clamp, mat, mesh, rbox, cyl, curve, tube, tex, createBench, seg, html, chrome, todo, plot, glassware, liquid, ionBall, scuffT, sup, formula, snd, onPlane } from './bench.js';
 const app = $('app'), bench = createBench(app), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), R = Math.random;
 const hint = t => { $('hint').textContent = t; $('hint').classList.toggle('off', !t); };
 const lcm = (a, b) => { let x = a, y = b; while (y) [x, y] = [y, x % y]; return a * b / x; };
@@ -124,8 +124,8 @@ function ui() {
 }
 function table() { if (q.mode !== 'dip') return; html($('rt'), `<tr><th></th>${REAL.map(k => `<th>${ionH(k)}</th>`).join('')}</tr>` + REAL.map(p => `<tr><th>${p}</th>${REAL.map(s => { const v = q.tried[p + s], now = p === q.plate && s === q.sol; return `<td class="${v || ''}${now ? ' now' : ''}">${v ? v === 'o' ? '반응' : '없음' : ''}</td>`; }).join('')}</tr>`).join('')); const n = Object.keys(q.tried).length, o = REAL.map(p => REAL.filter(s => q.tried[p + s] === 'o').length); html($('rtn'), n < 6 ? `담가 본 짝이 표에 채워져요. ${n}칸 채웠어요.` : `반응한 칸은 ${REAL.map((p, i) => `${p} ${o[i]}칸`).join(', ')}이에요. 칸이 많은 금속일수록 반응성이 커요.`); }
 const tdA = todo($('todoA')), tdB = todo($('todoB')), tdC = todo($('todoC'));
-const nice = v => v <= 8 ? 1 : v <= 16 ? 2 : v <= 40 ? 4 : 6;
-const g1 = plot($('graph'), () => { const xm = Math.max(6, q.e + remainE()), xs = nice(xm), L = list(), tm = Math.max(6, ...q.hist.map(h => L.reduce((s, k) => s + h[1][k], 0))) * (q.mode === 'dip' ? 1 : 1.35), ys = nice(tm); return { x: [0, Math.ceil(xm / xs) * xs, xs], y: [0, Math.ceil(tm / ys) * ys, ys], xl: '옮겨 간 전자 수', yl: '이온 수(개)', series: [...(q.off.tot ? [] : [{ name: '전체', color: '#ffc552', dash: [7, 4], pts: q.hist.map(h => [h[0], L.reduce((s, k) => s + h[1][k], 0)]) }]), ...L.filter(k => !q.off[k] && q.hist.some(h => h[1][k])).map(k => ({ name: UNI(k), color: M[k].line, pts: q.hist.map(h => [h[0], h[1][k]]) }))] }; });
+const nice = v => v <= 24 ? 1 : v <= 48 ? 2 : 5;
+const g1 = plot($('graph'), () => { const xm = Math.max(6, q.e + remainE()), xs = nice(xm), L = list(), tm = Math.max(6, ...q.hist.map(h => L.reduce((s, k) => s + h[1][k], 0))), ys = nice(tm); return { x: [0, Math.ceil(xm / xs) * xs, xs], y: [0, tm * 1.03, ys], xl: '옮겨 간 전자 수', yl: '이온 수(개)', series: [...(q.off.tot ? [] : [{ name: '전체', color: '#ffc552', dash: [7, 4], pts: q.hist.map(h => [h[0], L.reduce((s, k) => s + h[1][k], 0)]) }]), ...L.filter(k => !q.off[k] && q.hist.some(h => h[1][k])).map(k => ({ name: UNI(k), color: M[k].line, pts: q.hist.map(h => [h[0], h[1][k]]) }))] }; });
 q.ty = UP; plate.position.y = UP;
 S1.tick = dt => {
   const y0 = plate.position.y; plate.position.y = damp(y0, q.ty, q.hand ? 22 : 5, dt); const vy = (plate.position.y - y0) / Math.max(dt, .001); plate.rotation.z = damp(plate.rotation.z, clamp(vy * .008, -.05, .05), 6, dt);
@@ -193,7 +193,7 @@ const fireT = () => { $('fire').textContent = Math.abs(b.tx - HOT) < .6 ? '불 �
 $('fire').onclick = () => { b.tx = Math.abs(b.tx - HOT) < .6 ? .45 : HOT; hint(''); fireT(); }; const bReset = () => { Object.assign(b, { tx: .45, T: 0, p: 0, gas: 0, t: 0, hist: [[0, 0]], ok: 0 }); fireT(); }; $('bagain').onclick = bReset;
 const COL = { cuo: '#c9a08a', c: '#9fb2b9', cu: '#ff9a5c', co2: '#8fd0ff' };
 function mkFxB() { fx = formula($('fx'), [{ k: 'a', sym: sup('2CuO'), name: '산소 잃음(환원)', color: COL.cuo, up: 1 }, '+', { k: 'b', sym: 'C', name: '산소 얻음(산화)', color: COL.c, up: 1 }, '→', { k: 'c', sym: '2Cu', name: '구리', color: COL.cu, up: 1 }, '+', { k: 'd', sym: sup('CO_2'), name: '이산화 탄소', color: COL.co2, up: 1 }]); }
-const g3 = plot($('graph'), () => { const xm = Math.max(20, Math.ceil(b.t / 10) * 10), ln = f => b.hist.map(h => [h[0], f(h[1])]); return { x: [0, xm, xm / 10], y: [0, 6, 1], xl: '가열한 시간(초)', yl: '입자 수(개)', series: [{ name: 'CuO', color: COL.cuo, pts: ln(p => 6 * (1 - p)) }, { name: 'C', color: COL.c, pts: ln(p => 3 * (1 - p)), dash: [7, 4] }, { name: 'Cu', color: COL.cu, pts: ln(p => 6 * p) }, { name: 'CO₂', color: COL.co2, pts: ln(p => 3 * p), dash: [7, 4] }] }; });
+const g3 = plot($('graph'), () => { const xm = Math.max(14, Math.ceil(b.t / 2) * 2), ln = f => b.hist.map(h => [h[0], f(h[1])]); return { x: [0, xm, xm > 16 ? 2 : 1], y: [0, 6.15, 1], xl: '가열한 시간(초)', yl: '입자 수(개)', series: [{ name: 'CuO', color: COL.cuo, pts: ln(p => 6 * (1 - p)) }, { name: 'C', color: COL.c, pts: ln(p => 3 * (1 - p)), dash: [7, 4] }, { name: 'Cu', color: COL.cu, pts: ln(p => 6 * p) }, { name: 'CO₂', color: COL.co2, pts: ln(p => 3 * p), dash: [7, 4] }] }; });
 let tb = 0; const blk = new T.Color('#17191b'), cop = new T.Color('#d8703a'), hotC = new T.Color('#ff5a1c');
 S3.tick = dt => {
   tb += dt; b.x = damp(b.x, b.tx, 6, dt); lamp.position.x = b.x; const near = clamp(1 - Math.abs(b.x - HOT) / .8, 0, 1); b.T = damp(b.T, near, near > b.T ? .7 : .5, dt); const rate = b.p < 1 ? clamp((b.T - .45) / .4, 0, 1) : 0, p0 = b.p; b.p = Math.min(1, b.p + rate * dt / 11);
@@ -221,6 +221,6 @@ function go(t) {
 }
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.t); };
 bench.cv.addEventListener('keydown', e => { if (e.key === ' ') { e.preventDefault(); bench.stage === S1 ? $('dipb').click() : $('fire').click(); } });
-chrome(app, bench); level(() => {}); abUi(); q.order = ORD[Math.floor(R() * 6)]; $('gn').textContent = '금속판과 용액을 바꿔 가며 알아낸 순서를 골라 보세요.'; bReset(); const h0 = location.hash.slice(3); go(HT[h0] ? h0 : 'dip');
+chrome(app, bench); document.body.dataset.level = '고'; /* 산화·환원 실험은 고등학교 내용 */ abUi(); q.order = ORD[Math.floor(R() * 6)]; $('gn').textContent = '금속판과 용액을 바꿔 가며 알아낸 순서를 골라 보세요.'; bReset(); const h0 = location.hash.slice(3); go(HT[h0] ? h0 : 'dip');
 if (bench.stage === S1 && q.mode === 'dip' && !matchMedia('(prefers-reduced-motion:reduce)').matches) { bench.intro([2.3, 5.1, 3.3], [0, 4.5, 0], 3.4); hint(''); setTimeout(() => { if (!q.down) hint(HT.dip); }, 3600); }
 window.__lab = { bench, q, b, ions, S1, S3, remainE, M };

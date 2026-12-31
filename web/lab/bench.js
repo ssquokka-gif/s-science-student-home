@@ -226,7 +226,7 @@ export function plot(cv, get) { // get() → {x:[0,max,step], y:[min,max,step], 
   const x = cv.getContext('2d'), hits = [];
   const draw = () => {
     const f = fitCv(cv); if (!f) return; const { W, H } = f;
-    const o = get(), L = o.rows ? 74 : 48, B = o.rows ? 52 : H > 220 ? 48 : 28, Tp = 30, w = W - L - 18, h = H - B - Tp, X = v => L + (v - o.x[0]) / (o.x[1] - o.x[0]) * w, Y = v => Tp + h - (v - o.y[0]) / (o.y[1] - o.y[0]) * h, F = FONT;
+    const o = get(), L = o.rows ? 88 : 48, B = o.rows ? 52 : H > 220 ? 48 : 28, Tp = 30, w = W - L - 18, h = H - B - Tp, X = v => L + (v - o.x[0]) / (o.x[1] - o.x[0]) * w, Y = v => Tp + h - (v - o.y[0]) / (o.y[1] - o.y[0]) * h, F = FONT;
     x.font = F(W < 360 ? 12 : 13); x.lineWidth = 1; x.textBaseline = 'middle';
     x.textAlign = 'right'; for (let v = o.y[0]; v <= o.y[1] + 1e-6; v += o.y[2]) { x.strokeStyle = v === o.y[0] ? 'rgba(200,228,232,.6)' : 'rgba(160,205,215,.16)'; x.beginPath(); x.moveTo(L, Y(v) + .5); x.lineTo(L + w, Y(v) + .5); x.stroke(); x.fillStyle = '#a9c4c9'; x.fillText(v, L - 7, Y(v)); }
     x.textAlign = 'center'; if (o.rows) o.rows.forEach((r, k) => { x.fillStyle = r.color; x.textAlign = 'left'; x.fillText(r.name, 10, H - B + 15 + k * 20); x.textAlign = 'center'; for (const v of o.xt) x.fillText(r.f(v), X(v), H - B + 15 + k * 20); }); else for (let v = o.x[0]; v <= o.x[1] + 1e-6; v += o.x[2]) x.fillText(v, X(v), H - B + 14);
@@ -243,12 +243,12 @@ export function plot(cv, get) { // get() → {x:[0,max,step], y:[min,max,step], 
 }
 
 /* ---------- 유리 기구 ---------- */
-export function glassware(r, h, { marks = [], lip = .1, name = '' } = {}) { // 비커·눈금실린더
+export function glassware(r, h, { marks = [], lip = .1, fs = 40, a0 = .55, aw = .62 } = {}) { // 비커·눈금실린더
   const g = new T.Group(), m = mat.glass('#eef8fa', .2), p = [[0, .05], [r - .12, .05], [r - .03, .1], [r, .2], [r, h - .1], [r + lip, h]].map(a => new T.Vector2(...a));
   const wall = new T.Mesh(new T.LatheGeometry(p, 72), m); wall.renderOrder = 6; g.add(wall);
   const rim = new T.Mesh(new T.TorusGeometry(r + lip, .035, 10, 72), mat.glass('#ffffff', .75)); rim.rotation.x = Math.PI / 2; rim.position.y = h; rim.renderOrder = 7; g.add(rim);
   const base = new T.Mesh(cyl(r - .06, .06, 60), mat.glass('#dfeef0', .55)); base.position.y = .05; g.add(base);
-  if (marks.length) { const t = tex(256, 512, (x, w, H) => { x.clearRect(0, 0, w, H); x.fillStyle = x.strokeStyle = '#ffffff'; x.lineWidth = 7; x.font = '800 40px Arial'; x.textBaseline = 'middle'; marks.forEach(([y, s]) => { const Y = H - y / h * H; x.beginPath(); x.moveTo(20, Y); x.lineTo(s ? 100 : 70, Y); x.stroke(); if (s) x.fillText(s, 116, Y); }); }); const a = .62, q = new T.Mesh(new T.CylinderGeometry(r + .012, r + .012, h, 24, 1, true, .55, a), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false })); q.position.y = h / 2; q.renderOrder = 8; g.add(q); }
+  if (marks.length) { const t = tex(256, 512, (x, w, H) => { x.clearRect(0, 0, w, H); x.fillStyle = x.strokeStyle = '#ffffff'; x.lineWidth = 7; x.font = `800 ${fs}px Arial`; x.textBaseline = 'middle'; marks.forEach(([y, s]) => { const Y = H - y / h * H; x.beginPath(); x.moveTo(20, Y); x.lineTo(s ? 100 : 70, Y); x.stroke(); if (s) x.fillText(s, 116, Y); }); }); const q = new T.Mesh(new T.CylinderGeometry(r + .012, r + .012, h, 24, 1, true, a0, aw), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false })); q.position.y = h / 2; q.renderOrder = 8; g.add(q); }
   return g;
 }
 export function liquid(r, color, o = .42) { const g = new T.Group(), m = new T.MeshPhysicalMaterial({ color, transparent: true, opacity: o, roughness: .12, depthWrite: false, side: T.FrontSide, emissive: color, emissiveIntensity: .3 }), t = new T.MeshPhysicalMaterial({ color, emissive: color, emissiveIntensity: .22, transparent: true, opacity: Math.min(.8, o + .18), roughness: .08, depthWrite: false }); const b = new T.Mesh(cyl(r, 1, 60, r, true), m), s = new T.Mesh(new T.CircleGeometry(r, 60), t); s.rotation.x = -Math.PI / 2; b.renderOrder = 4; s.renderOrder = 5; g.add(b, s); g.set = (y0, h) => { b.scale.y = Math.max(.001, h); b.position.y = y0 + h / 2; s.position.y = y0 + h; g.visible = h > .01; }; g.tint = (c, op) => { m.color.set(c); t.color.set(c); m.emissive.set(c); t.emissive.set(c); if (op) { m.opacity = op; t.opacity = Math.min(.8, op + .18); } }; return g; }

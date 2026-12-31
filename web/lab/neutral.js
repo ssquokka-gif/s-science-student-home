@@ -78,7 +78,7 @@ function ui() {
   if (k !== 'N') s.eqT = 0; if (s.n >= eq() + 3) tdA.ok('over');
 }
 const tdA = todo($('todoA'));
-const g1 = plot($('graph'), () => { const b = SUB[s.base], t = SUB[s.tit], ks = [b.by, t.by, 'H', 'OH'], mx = Math.max(8, ...[0, NMAX()].map(n => { const k = s.n; s.n = n; const v = calc().tot; s.n = k; return v; })), st = mx > 24 ? 8 : mx > 12 ? 4 : 2; return { x: [0, NMAX(), NMAX() > 12 ? 2 : 1], y: [0, Math.ceil(mx / st) * st, st], xl: '넣은 방울 수', yl: '이온 수(개)', vline: eq(), vname: '중화점', series: [...(s.off.tot ? [] : [{ name: '전체', color: LINE.tot, pts: s.hist.map(h => [h[0], h[1].tot]) }]), ...ks.filter(k => !s.off[k]).map((k, i) => ({ name: UNI[k], color: LINE[k], pts: s.hist.map(h => [h[0], h[1][k]]), dash: k === t.by ? [7, 4] : null }))] }; });
+const g1 = plot($('graph'), () => { const b = SUB[s.base], t = SUB[s.tit], ks = [b.by, t.by, 'H', 'OH'], mx = Math.max(4, ...[0, NMAX()].map(n => { const k = s.n; s.n = n; const v = calc().tot; s.n = k; return v; })), st = mx > 26 ? 2 : 1; return { x: [0, NMAX(), 1], y: [0, mx + .4, st], xl: '넣은 방울 수', yl: '이온 수(개)', vline: eq(), vname: '중화점', series: [...(s.off.tot ? [] : [{ name: '전체', color: LINE.tot, pts: s.hist.map(h => [h[0], h[1].tot]) }]), ...ks.filter(k => !s.off[k]).map((k, i) => ({ name: UNI[k], color: LINE[k], pts: s.hist.map(h => [h[0], h[1][k]]), dash: k === t.by ? [7, 4] : null }))] }; });
 // 물결과 반짝임
 const fxs = [], ringG = new T.RingGeometry(.9, 1, 48), sparkT = tex(128, 128, x => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.3, 'rgba(190,240,255,.6)'); g.addColorStop(1, 'rgba(120,220,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
 function ripple(p) { for (const d of [0, .14]) { const m = new T.Mesh(ringG, new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .7, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(p.x, BY + LV() + .01, p.z); m.renderOrder = 6; fxs.push({ m, t: -d, d: .7, f: (u, o) => { o.scale.setScalar(.08 + u * 1.3); o.material.opacity = (1 - u) * .65; } }); S1.scene.add(m); } }
@@ -141,8 +141,8 @@ let warm, cylA, cylB, lA, lB, cupL, stA, stB, scr;
 const cupC = new T.Color('#bfe6f5'), CUPY = .3 * K, CUPH = 1.46 * K, CUPR = .93 * K; let cupO = .4;
 {
   const st = S2.scene; st.add(mesh(rbox(7.8, .24, 3.6, .1), mat.wood(), [0, .12, 0]));
-  const mk = Array.from({ length: 6 }, (_, i) => [.14 + mlY(i * 2 + 2), String(i * 2 + 2)]);
-  const mkc = x => { const g = new T.Group(); g.position.set(x, .28, 0); st.add(g); g.add(glassware(CR, CH, { marks: mk, lip: .06 }), mesh(cyl(.8, .14, 6), mat.paint('#2f5c78', .4), [0, 0, 0])); return [g, tiltLiquid(st)]; };
+  const mk = Array.from({ length: 12 }, (_, i) => [.14 + mlY(i + 1), i % 2 ? String(i + 1) : '']);
+  const mkc = x => { const g = new T.Group(); g.position.set(x, .28, 0); st.add(g); g.add(glassware(CR, CH, { marks: mk, lip: .06, fs: 46, a0: -.35, aw: 1.25 }), mesh(cyl(.8, .14, 6), mat.paint('#2f5c78', .4), [0, 0, 0])); return [g, tiltLiquid(st)]; };
   [cylA, lA] = mkc(-CX); [cylB, lB] = mkc(CX);
   // 스타이로폼 컵 (앞을 잘라 안이 보여요)
   const cup = new T.Group(); cup.scale.setScalar(K); st.add(cup);
@@ -156,7 +156,9 @@ const cupC = new T.Color('#bfe6f5'), CUPY = .3 * K, CUPH = 1.46 * K, CUPR = .93 
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 200; const tx = new T.CanvasTexture(cv); tx.colorSpace = T.SRGBColorSpace; scr = { cv, tx, last: '' }; bx.add(mesh(new T.PlaneGeometry(1.7, .664), new T.MeshBasicMaterial({ map: tx, toneMapped: false }), [0, 0, .156], false, false));
   const sm = mat.glass('#cfe6f2', .8); [stA, stB] = [-1, 1].map(k => { const m = new T.Mesh(tube(curve([[k * .66, 3.86, 0], [k * .5, 3.74, 0], [k * .42, 3.0, 0], [k * .4, 1.0, 0]]), .065, 40, 10), sm); m.visible = false; st.add(m); return m; });
 }
-const l3 = S2.label(''), l4 = S2.label(''); l3.pos.set(-CX, .06, 1.3); l4.pos.set(CX, .06, 1.3);
+const l3 = S2.label('', 'big two'), l4 = S2.label('', 'big two'), lW = S2.label('', 'big wat'); l3.pos.set(-CX, .1, 1.5); l4.pos.set(CX, .1, 1.5); lW.pos.set(0, 4.35, .9);
+// 수면 높이를 알려 주는 색 고리와 숫자
+const lvM = [[-1, '#ff7a6b'], [1, '#6aa8ff']].map(([k, c]) => { const m = new T.Mesh(new T.TorusGeometry(CR + .03, .028, 10, 60), new T.MeshBasicMaterial({ color: c })); m.rotation.x = Math.PI / 2; m.renderOrder = 9; S2.scene.add(m); const l = S2.label('', 'ml'); l.e.style.background = c; return { m, l, k }; });
 /* 컵 속 이온: 부피만큼 쏟아지고, 짝을 만나 물이 되고, 남은 이온만 줄을 서요 */
 const hi = [], hw = [], IR = .165, HORD = ['H', 'OH', 'Cl', 'Na'];
 const hAdd = (k, sd) => { const o = ionBall('c' + k, ION[k][0], ION[k][1], IR); o.el = k; o.position.set(sd * .42, 2.5, (R2() - .5) * .3); o.v.set((R2() - .5) * 1.2, -2.4, R2() * 1.4); S2.scene.add(o); hi.push(o); }, R2 = Math.random;
@@ -165,7 +167,7 @@ function hSlots() { const per = 7, gx = .29; let row = 0; HORD.forEach(k => { co
 function hFlash(p) { const m = new T.Sprite(new T.SpriteMaterial({ map: sparkT, transparent: true, depthWrite: false, depthTest: false })); m.position.copy(p); m.renderOrder = 12; m.t = 0; S2.scene.add(m); hf.push(m); } const hf = [];
 function hTick(dt) {
   const f = h.f, side = [['H', 'Cl'], ['Na', 'OH']], n = [h.v, (TOT - h.v) * h.conc]; if (h.ph === 'pour') [0, 1].forEach(k => { while (h.sp[k] < Math.floor(f * n[k] + .001)) { h.sp[k]++; side[k].forEach(e => hAdd(e, k ? 1 : -1)); } });
-  const top = CUPY + CUPH * f; if (h.ph === 'react' && !h.done) { h.gapT -= dt; const free = hi.filter(o => o.el === 'H' && !o.mate), oh = hi.filter(o => o.el === 'OH' && !o.mate); if (free.length && oh.length) { if (h.gapT <= 0) { h.gapT = .26; const a = free[0]; let b = oh[0]; oh.forEach(o => { if (o.position.distanceTo(a.position) < b.position.distanceTo(a.position)) b = o; }); a.mate = b; b.mate = a; } } else if (!hi.some(o => o.mate)) { h.done = true; hSlots(); finish(); } }
+  const top = CUPY + CUPH * f; if (h.ph === 'react' && !h.done) { h.gapT -= dt; const free = hi.filter(o => o.el === 'H' && !o.mate), oh = hi.filter(o => o.el === 'OH' && !o.mate); if (free.length && oh.length) { if (h.gapT <= 0 && !hi.some(o => o.mate)) { h.gapT = .3; const a = free[0]; let b = oh[0]; oh.forEach(o => { if (o.position.distanceTo(a.position) < b.position.distanceTo(a.position)) b = o; }); a.mate = b; b.mate = a; } } else if (!hi.some(o => o.mate)) { h.done = true; hSlots(); finish(); } }
   for (let i = hi.length - 1; i >= 0; i--) { const o = hi[i], p = o.position; if (!o) continue; o.face(cam2);
     if (o.mate) { _t.copy(o.mate.position).sub(p); const L = _t.length(); if (L < .2) { const m = o.mate, w = waterMol(.13); w.position.copy(p); w.born = 0; S2.scene.add(w); hw.push(w); hFlash(w.position); snd.tone(1200 + h.w * 60, .13, .07); [o, m].forEach(q => { S2.scene.remove(q); hi.splice(hi.indexOf(q), 1); }); h.w++; i = Math.min(i, hi.length); continue; } p.addScaledVector(_t.normalize(), Math.min(L, dt * (2 + 2 / Math.max(.4, L)))); continue; }
     if (h.done && o.slot) { p.lerp(o.slot, 1 - Math.exp(-6 * dt)); continue; }
@@ -176,7 +178,9 @@ function hTick(dt) {
   for (let i = hf.length - 1; i >= 0; i--) { const m = hf[i]; m.t += dt; const u = m.t / .45; m.scale.setScalar(.4 + u); m.material.opacity = 1 - u; if (u >= 1) { S2.scene.remove(m); m.material.dispose(); hf.splice(i, 1); } }
 }
 const cam2 = bench.cam.position, tdB = todo($('todoB')), NAME = v => { const p = h.conc === 1 ? { 2: 'A', 6: 'B', 10: 'C' } : { 2: 'A', 8: 'B', 10: 'C' }; return p[v] || ''; };
-function vui() { $('va').textContent = h.v + ' mL'; $('vb').textContent = TOT - h.v + ' mL'; $('vol').value = h.v; l3.e.innerHTML = `HCl ${h.v} mL`; l4.e.innerHTML = `NaOH ${TOT - h.v} mL`; table(); }
+function vui() { $('va').textContent = h.v + ' mL'; $('vb').textContent = TOT - h.v + ' mL'; $('vol').value = h.v; const ab = mix(h.v); l3.e.innerHTML = `HCl <b>${h.v} mL</b><small>${nm('H')} ${ab.a}개, ${nm('Cl')} ${ab.a}개</small>`; l4.e.innerHTML = `NaOH <b>${TOT - h.v} mL</b><small>${nm('Na')} ${ab.b}개, ${nm('OH')} ${ab.b}개</small>`; lvM.forEach(o => o.l.set((o.k < 0 ? h.v : TOT - h.v) + ' mL')); table(); }
+// 점을 누르면 먼저 두 용액을 정확히 담아 놓고, 섞기를 눌러야 부어요
+function prep(v) { h.v = v; h.pre = true; ready(); vui(); hint(''); snd.plop(); }
 const ready = () => { h.ph = 'idle'; h.t = 0; h.T = T0; h.done = false; hClear(); };
 function run(v) { h.v = v; ready(); vui(); h.ph = 'pour'; hint(''); snd.noise(1.7, .12, 900, .7); }
 function finish() { const S = h.seen[h.conc]; S[h.v] = 1; if (S[2] && S[10] && (S[6] || S[8])) tdB.ok('three'); if (h.conc === 1 && h.v === 6) tdB.ok('peak'); if (h.conc === 2 && h.v === 8) tdB.ok('two'); table(); }
@@ -184,12 +188,12 @@ function table() { // 점마다 비교: 실행해 본 점만 채워요
   const S = h.seen[h.conc], dot = (k, n) => `<i style="--k:${ION[k][0]}"></i>`.repeat(n), row = (t, f) => `<tr><th>${t}</th>${XS.map(v => { const m = mix(v), on = S[v]; return on ? f(m, v) : '<td>?</td>'; }).join('')}</tr>`, td = (x, c = '') => `<td class="${c}">${x}</td>`;
   html($('cmpt'), `<tr><th></th>${XS.map(v => `<th><button type="button" data-v="${v}" aria-label="HCl ${v} mL 섞어 보기">${NAME(v) || v + ' mL'}</button></th>`).join('')}</tr>` + row('액성', m => td(KO[m.k], m.k)) + row('남은 이온', m => td(m.k === 'N' ? '없음' : `${nm(m.k)} ${m.H + m.OH}개`)) + row('생긴 물', m => td(`${m.w}개`)) + row('구경꾼', m => td(`${nm('Cl')} ${m.a}<br>${nm('Na')} ${m.b}`)) + row('온도', m => td(`${m.T} ℃`)));
 }
-$('cmpt').onclick = e => { const b = e.target.closest('button'); if (b) run(+b.dataset.v); };
-$('vol').oninput = () => { h.v = +$('vol').value; ready(); vui(); }; seg('conc', v => { h.conc = +v; ready(); vui(); });
-$('mix').onclick = () => run(h.v); $('clr').onclick = () => { h.seen = { 1: {}, 2: {} }; ready(); vui(); };
+$('cmpt').onclick = e => { const b = e.target.closest('button'); if (b) prep(+b.dataset.v); };
+$('vol').oninput = () => { h.v = +$('vol').value; h.pre = true; ready(); vui(); hint(''); }; seg('conc', v => { h.conc = +v; ready(); vui(); });
+$('mix').onclick = $('mix2').onclick = () => run(h.v); $('clr').onclick = () => { h.seen = { 1: {}, 2: {} }; ready(); vui(); };
 const DOTC = { H: '#ffbe0a', N: '#12b040', OH: '#1468ff' };
-const g2 = plot($('graph'), () => { const S = h.seen[h.conc], top = h.conc === 1 ? 30 : 32, pt = XS.map(v => ({ x: v, y: mix(v).T, label: NAME(v), now: h.v === v && h.ph !== 'idle', color: S[v] ? DOTC[mix(v).k] : null })); if (!XS.includes(h.v)) pt.push({ x: h.v, y: mix(h.v).T, now: h.ph !== 'idle', color: S[h.v] ? DOTC[mix(h.v).k] : null }); return { x: [0, 12, 2], y: [23, top, h.conc === 1 ? 1 : 1], xt: XS, rows: [{ name: 'HCl(mL)', f: v => v, color: LINE.H }, { name: 'NaOH(mL)', f: v => TOT - v, color: LINE.OH }], xl: '', yl: '최고 온도(℃)  점을 눌러 보세요', series: [{ color: '#ffb35c', w: 3, pts: XS.map(v => [v, mix(v).T]) }], points: pt }; });
-$('graph').addEventListener('click', e => { if (bench.stage !== S2) return; const v = g2.hit(e); if (v !== null) { snd.wake(); snd.tap(); run(v); } });
+const g2 = plot($('graph'), () => { const S = h.seen[h.conc], top = h.conc === 1 ? 29.6 : 31.6, pt = XS.map(v => ({ x: v, y: mix(v).T, label: NAME(v), now: h.v === v && (h.pre || h.ph !== 'idle'), color: S[v] ? DOTC[mix(v).k] : null })); if (!XS.includes(h.v)) pt.push({ x: h.v, y: mix(h.v).T, now: h.pre || h.ph !== 'idle', color: S[h.v] ? DOTC[mix(h.v).k] : null }); return { x: [0, 12, 2], y: [23, top, h.conc === 1 ? 1 : 1], xt: Array.from({ length: 13 }, (_, i) => i), rows: [{ name: 'HCl(mL)', f: v => v, color: LINE.H }, { name: 'NaOH(mL)', f: v => TOT - v, color: LINE.OH }], xl: '', yl: '최고 온도(℃)  점을 눌러 보세요', series: [{ color: '#ffb35c', w: 3, pts: XS.map(v => [v, mix(v).T]) }], points: pt }; });
+$('graph').addEventListener('click', e => { if (bench.stage !== S2) return; const v = g2.hit(e); if (v !== null) { snd.wake(); prep(v); } });
 S2.tick = dt => {
   h.t += dt; let tl = 0; if (h.ph === 'idle') h.f = 0; if (h.ph === 'pour') { tl = clamp(h.t / .7, 0, 1); h.f = clamp((h.t - .7) / 1.7, 0, 1); if (h.t > 2.7) { h.ph = 'react'; h.t = 0; } } if (h.ph === 'react') { h.f = 1; tl = clamp(1 - h.t / .7, 0, 1); }
   const f = h.f, e = tl * tl * (3 - 2 * tl), M = mix(h.v);
@@ -197,22 +201,26 @@ S2.tick = dt => {
     const left = mlY(v) * (1 - f), th = e ? pourTilt(Math.max(.02, left)) : 0, sn = Math.sin(th), cs = Math.cos(th), X = k * .64 + k * (CR * cs + CH * sn), Y = 3.88 - (CH * cs - CR * sn); // 주둥이가 늘 컵 위
     g.rotation.z = k * th * e; g.position.set(k * CX + (X - k * CX) * e, .28 + (Y - .28) * e + Math.sin(e * Math.PI) * .4, 0); l.set(g, left);
   });
+  $('mix2').hidden = h.ph !== 'idle'; $('mix').disabled = h.ph === 'pour' || h.ph === 'react' && !h.done;
+  lvM.forEach(o => { const v = o.k < 0 ? h.v : TOT - h.v, on = h.ph === 'idle'; o.m.visible = o.l.on = on; o.m.position.set(o.k * CX, .28 + .14 + mlY(v), 0); o.l.pos.set(o.k * (CX + CR + .42), .42 + mlY(v), 0); });
+  lW.on = h.ph === 'react'; html(lW.e, `물 <b>${h.w}개</b> · ${T0} ℃ → <b>${T0 + h.w} ℃</b>`);
   stA.visible = stB.visible = h.ph === 'pour' && f > 0 && f < 1; cupL.set(CUPY, CUPH * f); hTick(dt);
   // 액성에 따라 BTB 색이 바뀌고, 물이 생길 때마다 온도가 1 ℃씩 올라요
   const nH = hi.filter(o => o.el === 'H').length, nO = hi.filter(o => o.el === 'OH').length, st = nH > nO ? 'H' : nO > nH ? 'OH' : 'N'; if (f > .05) { const [c, o] = LIQ.btb[st]; cupC.lerp(_cc.set(c), 1 - Math.exp(-4 * dt)); cupO = damp(cupO, o, 4, dt); } else cupC.set('#bfe6f5'); cupL.tint(cupC, cupO);
   h.T = damp(h.T, T0 + h.w, 5, dt); if (Math.abs(h.T - T0 - h.w) < .03) h.T = T0 + h.w; warm.intensity = damp(warm.intensity, h.w * 1.3, 5, dt);
   const s0 = h.T.toFixed(1); if (scr.last !== s0) { scr.last = s0; const x = scr.cv.getContext('2d'); x.fillStyle = '#d9e8dd'; x.fillRect(0, 0, 512, 200); x.fillStyle = '#12302a'; x.font = '800 150px Arial'; x.textAlign = 'right'; x.textBaseline = 'middle'; x.fillText(s0, 372, 108); x.font = '800 76px Arial'; x.fillText('°C', 492, 92); scr.tx.needsUpdate = true; }
   html($('h_t'), h.done ? M.T.toFixed(1) + ' ℃' : '-'); html($('h_k'), h.done ? KO[M.k] : '-'); const P = NAME(h.v) ? `${NAME(h.v)}점: ` : '';
-  if (h.ph === 'idle') { html($('say'), '그래프의 점을 누르면 그때 컵에서 일어난 일을 보여 줘요.'); html($('why'), '<li>온도와 농도가 같은 두 용액을 부피만 바꿔 섞었어요.</li><li>H<sup>+</sup>과 OH<sup>−</sup>이 만나 물이 생길 때 열이 나와요. 이 열을 <b>중화열</b>이라고 해요.</li>'); }
-  else if (!h.done) { html($('say'), h.ph === 'pour' ? `${P}HCl ${h.v} mL와 NaOH ${TOT - h.v} mL를 부어요.` : `${P}${nm('H')}과 ${nm('OH')}이 만나 물이 돼요.`); html($('why'), `<li>${nm('H')} ${M.a}개와 ${nm('OH')} ${M.b}개가 들어가요.</li><li>물이 하나 생길 때마다 온도가 올라가요.</li>`); }
-  else { html($('say'), M.k === 'N' ? `${P}남김없이 중화됐어요. 물도 온도도 가장 높아요.` : `${P}${KO[M.k]}이에요. ${nm(M.k)}이 ${M.H + M.OH}개 남았어요.`); html($('why'), M.k === 'N' ? `<li>${nm('H')}과 ${nm('OH')}의 수가 똑같아 물 ${M.w}개가 생겼어요.</li><li>남은 것은 구경꾼 이온 ${nm('Cl')} ${M.a}개, ${nm('Na')} ${M.b}개예요.</li>` : `<li>${nm(M.k === 'H' ? 'OH' : 'H')}이 모자라 물이 ${M.w}개만 생겼어요. 그래서 ${M.T}℃까지만 올라요.</li><li>구경꾼 이온은 ${nm('Cl')} ${M.a}개, ${nm('Na')} ${M.b}개로 넣은 부피만큼 들어 있어요.</li>`); }
+  if (h.ph === 'idle' && h.pre) { html($('say'), `${P}HCl ${h.v} mL와 NaOH ${TOT - h.v} mL를 준비했어요. 섞기를 눌러 보세요.`); html($('why'), `<li>HCl ${h.v} mL에는 ${nm('H')}이 ${M.a}개, NaOH ${TOT - h.v} mL에는 ${nm('OH')}이 ${M.b}개 들어 있어요.</li><li>물이 몇 개 생기고 온도가 몇 도가 될지 먼저 생각해 보세요.</li>`); }
+  else if (h.ph === 'idle') { html($('say'), '그래프의 점을 누르면 그때 컵에서 일어난 일을 보여 줘요.'); html($('why'), '<li>온도와 농도가 같은 두 용액을 부피만 바꿔 섞었어요.</li><li>H<sup>+</sup>과 OH<sup>−</sup>이 만나 물이 생길 때 열이 나와요. 이 열을 <b>중화열</b>이라고 해요.</li>'); }
+  else if (!h.done) { html($('say'), h.ph === 'pour' ? `${P}HCl ${h.v} mL와 NaOH ${TOT - h.v} mL를 부어요.` : `${P}${nm('H')}과 ${nm('OH')}이 만나 물이 돼요.`); html($('why'), `<li>${nm('H')} ${M.a}개와 ${nm('OH')} ${M.b}개가 들어가요.</li><li>지금까지 물이 <b>${h.w}개</b> 생겨 온도가 <b>${h.w} ℃</b> 올랐어요.</li>`); }
+  else { html($('say'), M.k === 'N' ? `${P}물 ${M.w}개가 생겨 ${T0} ℃에서 ${M.T} ℃로 올랐어요. 가장 높아요.` : `${P}물 ${M.w}개가 생겨 ${T0} ℃에서 ${M.T} ℃로 올랐어요.`); html($('why'), M.k === 'N' ? `<li>${nm('H')}과 ${nm('OH')}의 수가 똑같아 남김없이 만났어요. 액성은 <b>중성</b>이에요.</li><li>남은 것은 구경꾼 이온 ${nm('Cl')} ${M.a}개, ${nm('Na')} ${M.b}개예요.</li>` : `<li>${nm(M.k === 'H' ? 'OH' : 'H')}이 모자라 ${nm(M.k)}이 ${M.H + M.OH}개 남았어요. 액성은 <b>${KO[M.k]}</b>이에요.</li><li>구경꾼 이온은 ${nm('Cl')} ${M.a}개, ${nm('Na')} ${M.b}개로 넣은 부피만큼 들어 있어요.</li>`); }
   const r = h.ph !== 'idle'; fx.set({ H: { t: `${M.a}개`, n: M.a / 20, v: M.a, q: .5 }, O: { t: `${M.b}개`, n: M.b / 20, v: M.b, q: .5 }, W: { t: r ? `${h.w}개` : '-', n: h.w / 8, v: h.w, q: .5 }, Q: { t: r ? `${(h.w * .05).toFixed(2)} kJ` : '-', n: h.w / 8, v: h.w, q: .5 } }, dt);
   g2();
 }; const _cc = new T.Color();
 
 /* ---------- 탭·키보드 ---------- */
 const ST = { drop: [S1, '초록 꼭지를 누르면 한 방울, 꾹 누르면 계속 떨어져요'], heat: [S2, '왼쪽 그래프의 점을 눌러 보세요'] };
-function go(t) { mkFx(t === 'heat'); document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t)); document.querySelectorAll('[data-p]').forEach(p => p.hidden = p.dataset.p !== t); $('say')._h = $('why')._h = null; bench.show(ST[t][0]); hint(ST[t][1]); if (t === 'drop') ui(); $('graph').classList.toggle('tap', t === 'heat'); if (t === 'heat' && innerWidth < 1100) hint('아래 그래프의 점을 눌러 보세요'); history.replaceState(null, '', '#t-' + t); }
+function go(t) { mkFx(t === 'heat'); document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t)); document.querySelectorAll('[data-p]').forEach(p => p.hidden = p.dataset.p !== t); $('say')._h = $('why')._h = null; bench.show(ST[t][0]); hint(ST[t][1]); if (t === 'drop') ui(); $('graph').classList.toggle('tap', t === 'heat'); $('mix2').hidden = true; if (t === 'heat' && innerWidth < 1100) hint('아래 그래프의 점을 눌러 보세요'); history.replaceState(null, '', '#t-' + t); }
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.t); };
 bench.cv.addEventListener('keydown', e => { if (e.key === ' ' && bench.stage === S1) { e.preventDefault(); release(); hint(''); } });
 setTit(); vui(); mkFx(false); reset(); chrome(app, bench); level(() => {}); go(ST[location.hash.slice(3)] ? location.hash.slice(3) : 'drop');
