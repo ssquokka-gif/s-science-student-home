@@ -26,14 +26,14 @@
   <section class="sheet" id="sheet" aria-label="자세한 설명"><button class="x" type="button" aria-label="닫기">×</button>
    <section class="quest"><h2>직접 해 보기</h2>
     <ul class="todo" id="todoF" data-p="free">
-     <li data-k="three"><span>공 3개를 한꺼번에 떨어뜨리기<small>질량이 달라도 속력 그래프 선이 하나로 겹쳐요</small></span></li>
-     <li data-k="vac"><span>진공에서 쇠구슬과 깃털 떨어뜨리기<small>공기가 없으면 둘이 함께 닿아요</small></span></li>
-     <li data-k="air"><span>같은 실험을 공기 속에서 해 보기<small>깃털은 공기 저항을 크게 받아 천천히 떨어져요</small></span></li>
-     <li data-k="dist"><span>그래프를 '이동 거리–시간'으로 바꿔 보기<small>곡선이에요. 갈수록 같은 시간에 더 멀리 가요</small></span></li></ul>
+     <li data-k="three" data-ask="질량이 달라도 속력이 늘어나는 정도는?|같아요|달라요|0"><span>공 3개를 한꺼번에 떨어뜨리기<small>질량이 달라도 속력 그래프 선이 하나로 겹쳐요</small></span></li>
+     <li data-k="vac" data-ask="공기가 없으면 깃털과 쇠구슬은?|쇠구슬이 먼저|함께 닿아요|1"><span>진공에서 쇠구슬과 깃털 떨어뜨리기<small>공기가 없으면 둘이 함께 닿아요</small></span></li>
+     <li data-k="air" data-ask="공기 속에서 깃털이 느린 까닭은?|공기 저항|중력이 없어서|0"><span>같은 실험을 공기 속에서 해 보기<small>깃털은 공기 저항을 크게 받아 천천히 떨어져요</small></span></li>
+     <li data-k="dist" data-ask="이동 거리–시간 그래프의 모양은?|직선|곡선|1"><span>그래프를 '이동 거리–시간'으로 바꿔 보기<small>곡선이에요. 갈수록 같은 시간에 더 멀리 가요</small></span></li></ul>
     <ul class="todo" id="todoT" data-p="throw" hidden>
-     <li data-k="same"><span>A와 B를 동시에 출발시켜 닿는 순간 비교하기<small>높이가 같을 때 동시에 바닥에 닿아요</small></span></li>
-     <li data-k="fast"><span>B의 수평 속력을 15 m/s로 바꿔 다시 하기<small>더 멀리 가지만 닿는 시간은 그대로예요</small></span></li>
-     <li data-k="vx"><span>그래프를 '수평 속력–시간'으로 바꿔 보기<small>B는 일정, A는 0이에요</small></span></li></ul></section>
+     <li data-k="same" data-ask="A와 B 중 먼저 닿는 것은?|동시에 닿아요|B가 먼저|0"><span>A와 B를 동시에 출발시켜 닿는 순간 비교하기<small>높이가 같을 때 동시에 바닥에 닿아요</small></span></li>
+     <li data-k="fast" data-ask="수평 속력을 키우면 닿는 시간은?|길어져요|그대로예요|1"><span>B의 수평 속력을 15 m/s로 바꿔 다시 하기<small>더 멀리 가지만 닿는 시간은 그대로예요</small></span></li>
+     <li data-k="vx" data-ask="수평 방향 속력은 시간이 지나면?|일정해요|점점 커져요|0"><span>그래프를 '수평 속력–시간'으로 바꿔 보기<small>B는 일정, A는 0이에요</small></span></li></ul></section>
    <h2>측정표</h2><table id="tb"></table>
    <h2>이렇게 생각해요</h2><ol class="why" id="why"></ol>
    <p class="note" id="note"></p>
