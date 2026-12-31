@@ -99,15 +99,13 @@ function buildCoil() {
 buildCoil();
 const lN = S1.label('N', 'n big'), lS = S1.label('S', 's big'), lP = S1.label('', 'phi'), lF = S1.label('', ''), lI = S1.label('전류', 'cur');
 /* 오른손: 네 손가락을 전류 방향으로 감으면 엄지가 코일의 N극. 엄지 +x 이면 손가락은 위에서 앞으로 내려와요(+x 축 오른손 회전) */
-const RH = new T.Group(), hand = new T.Group(); RH.position.set(3.45, 1.12, 2.5); RH.scale.setScalar(.92); S1.scene.add(RH); let handA, hz = 0;
-{ const gl = new T.MeshPhysicalMaterial({ color: '#f3c3a0', roughness: .55, sheen: .6, sheenColor: new T.Color('#ffd9c4'), sheenRoughness: .5 }), P = (x, a, r) => V(x, Math.cos(a) * r, Math.sin(a) * r), ball = (r, p) => mesh(new T.SphereGeometry(r, 20, 14), gl, [p.x, p.y, p.z]);
-  RH.add(mesh(cyl(.42, 1.7, 48), mat.white()).rotateZ(Math.PI / 2)); for (let i = 0; i < 11; i++) RH.add(mesh(new T.TorusGeometry(.45, .055, 12, 48), mat.copper(), [(i - 5) * .15, 0, 0]).rotateY(Math.PI / 2));
-  RH.add(mesh(cyl(.05, .95, 12), mat.steel(), [0, -.7, -.05]), mesh(cyl(.6, .1, 40), mat.dark(), [0, -1.12, 0])); RH.add(hand);
-  const nail = mat.flat('#ffe9de'); [-.45, -.15, .15, .45].forEach((x, i) => { const e = [1.5, 1.95, 2.05, 1.85][i], p = Array.from({ length: 9 }, (_, k) => P(x, -1.0 + k / 8 * (e + 1.0), .68)); hand.add(mesh(tube(curve(p), .142, 40, 16), gl), ball(.142, p[8]), ball(.16, p[0]), ball(.153, P(x, .15, .68))); const n = ball(1, P(x, e - .02, .8)); n.material = nail; n.scale.set(.085, .11, .035); n.rotation.x = e - Math.PI / 2 + .0; hand.add(n); });
-  hand.add(mesh(rbox(1.2, 1.0, .34, .16), gl, [0, -.12, -.76])); const th = [[.35, -.25, -.76], [.75, .3, -.62], [1.1, .42, -.2], [1.85, .3, .1]].map(p => V(...p)); hand.add(mesh(tube(curve(th), .175, 30, 16), gl), ball(.175, th[3])); hand.add(mesh(cyl(.46, .4, 32, .4), mat.paint('#0f8f70', .5), [0, -.82, -.76]));
-  handA = bigArrow([-.5, 0, .5, 1, 1.5, 2].map(a => P(0, a, .88)), .06, .17, CURC, .035); hand.add(handA); }
+const RH = new T.Group(), hand = new T.Group(); S1.scene.add(RH); RH.add(hand); let handA, hz = 0;
+{ // 코일(반지름 .5)을 감아쥔 손. 살결 모양은 img/hand.bin 에 미리 만들어 둔 입체
+  const P = (x, a, r) => V(x, Math.cos(a) * r, Math.sin(a) * r); hand.add(mesh(cyl(.42, 2.9, 48), mat.white(), [-.45, 0, 0]).rotateZ(Math.PI / 2)); for (let i = 0; i < 18; i++) hand.add(mesh(new T.TorusGeometry(.44, .062, 12, 48), mat.copper(), [-1.82 + i * .16, 0, 0]).rotateY(Math.PI / 2));
+  fetch('img/hand.bin').then(r => r.arrayBuffer()).then(b => { const [n, m] = new Uint32Array(b, 0, 2); let o = 8; const g = new T.BufferGeometry(), p = new Int16Array(b, o, n * 3); o += n * 6; const ix = new Uint16Array(b, o, m); o += m * 2; g.setAttribute('position', new T.BufferAttribute(Float32Array.from(p, v => v / 8000), 3)); g.setAttribute('normal', new T.BufferAttribute(new Int8Array(b, o, n * 3), 3, true)); o += n * 3; g.setAttribute('color', new T.BufferAttribute(new Uint8Array(b, o, n * 3), 3, true)); g.setIndex(new T.BufferAttribute(ix, 1)); hand.add(mesh(g, new T.MeshPhysicalMaterial({ vertexColors: true, roughness: .52, sheen: .5, sheenColor: new T.Color('#ffc9b0'), envMapIntensity: .7 }))); });
+  hand.add(mesh(cyl(.52, .5, 40, .47), mat.paint('#0f8f70', .6), [-.02, -2.2, -1.06]).rotateX(.04)); handA = new T.Group(); [-1.25].forEach(x => { const a = bigArrow([-.9, -.3, .3, .9, 1.5, 2.1].map(q => P(x, q, .78)), .085, .23, CURC, .04); handA.add(a); }); handA.set = (i, dt) => handA.children.forEach(a => a.set(i, dt)); hand.add(handA); }
 const lT = S1.label('N', 'n'), lG = S1.label('', '');
-const showH = () => { RH.visible = mid(); };
+const showH = () => { RH.visible = mid(); const up = mid() && bench.view.clientWidth < 520; S1.view.target.y = up ? 3.05 : 2; if (bench.stage === S1) bench.home(); };
 // 코일 양 끝에 생긴 극을 빛으로 물들여요
 const glowTex = tex(256, 256, x => { const g = x.createRadialGradient(128, 128, 20, 128, 128, 128); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(.6, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 256, 256); });
 const poles = [-1, 1].map(k => { const m = new T.MeshBasicMaterial({ map: glowTex, transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide }), o = new T.Mesh(new T.PlaneGeometry(3.4, 3.4), m); o.rotation.y = Math.PI / 2; o.position.set(k * 1.46, Y, 0); o.renderOrder = 4; S1.scene.add(o); return o; });
@@ -164,14 +162,14 @@ S1.tick = (dt, now) => {
   // 자석 하나의 자기 선속을 0.5 mWb로 놓은 모형
   fxSet(c.turns, c.i === 0 ? 0 : c.vF / FMAX * .5, dt, 130, 24, F(c.x) / FMAX * .5, 10, F(c.x) / FMAX / c.mg, .55, c.mo > 0 ? '다가오면 밀어냄' : c.mo ? '멀어지면 당김' : ''); chgT('B');
   const nw = bench.view.clientWidth < 520, pole = !!c.mo; lN.on = lS.on = pole; if (pole) { const nr = Math.sign(c.x) || 1, xN = c.i > 0 ? 1 : -1; lN.pos.set(xN * 1.45, Y + 1.8, 0); lS.pos.set(-xN * 1.45, Y + 1.8, 0); lN.e.className = 'lb n big' + (xN === nr ? ' huge' : ''); lS.e.className = 'lb s big' + (xN === nr ? '' : ' huge'); }
-  lP.on = pole && !mid(); lP.set(c.mo > 0 ? '자기 선속 ▲ 늘어나요' : '자기 선속 ▼ 줄어들어요'); lP.pos.set(0, Y + (nw ? 3.5 : 2.5), 0);
-  if (RH.visible) { const s = pole ? Math.sign(c.i) : c.hs || 1; c.hs = s; hz = damp(hz, s > 0 ? 0 : Math.PI, 11, dt); hand.rotation.z = hz; handA.set(pole ? 1 : 0, dt); } const hl = RH.visible; lT.on = hl && pole; lT.pos.set(RH.position.x + c.hs * 2.05, RH.position.y + .28 * c.hs, RH.position.z); lG.on = hl; lG.set(bench.view.clientWidth < 520 ? '오른손' : pole ? '엄지는 N극, 네 손가락은 전류' : '오른손으로 코일 감아쥐기'); lG.pos.set(RH.position.x, RH.position.y - 1.12, RH.position.z + .6);
+  lP.on = pole && !mid(); lP.set(c.mo > 0 ? '자기 선속 ▲ 늘어나요' : '자기 선속 ▼ 줄어들어요'); lP.pos.set(0, Y + (nw ? 2.75 : 2.5), 0);
+  if (RH.visible) { const s = pole ? Math.sign(c.i) : c.hs || 1; c.hs = s; hz = damp(hz, s > 0 ? 0 : Math.PI, 11, dt); hand.rotation.z = hz; handA.set(pole ? 1 : 0, dt); } const hl = RH.visible; lT.on = hl && pole; { const k = nw ? .98 : .8; RH.scale.setScalar(k); RH.position.set(nw ? 1.95 - .5 * (1 - hz / Math.PI) : 2.75 + .7 * hz / Math.PI, nw ? 5.25 : 4.25, 0); } lT.pos.set(RH.position.x + c.hs * 2.45 * RH.scale.x, RH.position.y + .1 * c.hs + .42, RH.position.z); lG.on = hl; lG.set(bench.view.clientWidth < 520 ? '오른손' : pole ? '엄지는 N극, 네 손가락은 전류' : '오른손으로 코일 감아쥐기'); lG.pos.set(RH.position.x + (nw ? 1.5 : 0), RH.position.y + (nw ? -1.05 : c.hs > 0 ? 1.35 : -1.4) * RH.scale.x, RH.position.z + .4);
   poles.forEach((o, k) => { const isN = (k ? 1 : -1) * c.i > 0; if (pole) o.material.color.set(isN ? '#ff4a38' : '#3f86ff'); o.material.opacity = damp(o.material.opacity, pole ? .75 : 0, 24, dt); });
   // 힘은 멈춘 뒤에도 잠깐 남겨서 읽을 수 있게 해요
   const sd = Math.sign(c.x) || 1; if (c.mo) { f1.k = 1; f1.rep = c.mo > 0; f1.p = damp(f1.p, Math.min(1, a), 10, dt); f1.s = sd; } else f1.k = Math.max(0, f1.k - dt / .6);
   { const on = f1.k > .02, L = 1.5 + f1.p * 1.1, fy = Y + 1.06; f1.ph = (f1.ph + dt * 1.6) % 1; const mx = clamp(Math.abs(c.x), 2.5, 4.4) * f1.s; fRep.forEach((o, k) => { if (!on || !f1.rep || k) { o.visible = false; return; } k ? o.set(V(f1.s * 1.15, fy, .75), V(-f1.s, 0, 0), L * .8) : o.set(V(mx - f1.s * .55, fy, .3), V(f1.s, 0, 0), L); });
     fAtt.forEach((o, k) => { o.visible = on && !f1.rep && !k; if (!o.visible) return; o.position.set(k ? f1.s * -.5 : mx + f1.s * .9, fy, k ? .75 : .3); o.rotation.y = (k ? f1.s : -f1.s) > 0 ? 0 : Math.PI; const n = 2 + Math.round(f1.p * 2); o.children.forEach((c0, i) => { c0.visible = i < n; c0.position.x = i * .42 + f1.ph * .18; }); });
-    lF.on = on; lF.set(f1.rep ? '밀어내는 힘(척력)' : '끌어당기는 힘(인력)'); lF.e.className = 'lb ' + (f1.rep ? 'rep' : 'att'); lF.pos.set(clamp(mx + f1.s * .5, -4, 4), nw ? Y - 1.3 : fy + .72, 0); }
+    lF.on = on; lF.set(f1.rep ? '밀어내는 힘(척력)' : '끌어당기는 힘(인력)'); lF.e.className = 'lb ' + (f1.rep ? 'rep' : 'att'); lF.pos.set(clamp(mx + f1.s * .5, -4, 4), nw ? Y - 1.85 : fy + .72, 0); }
   // 두 자기장의 방향 비교
   const bs = $('bi').checked && !mid(), bd = Math.sign(c.i); bi.v = damp(bi.v, bs && a > .1 ? Math.min(1, .45 + a * .6) : 0, a > .1 ? 22 : 4, dt); if (bd && a > .1) bi.d = bd; bInd.rotation.y = bi.d > 0 ? 0 : Math.PI; bMat.opacity = bi.v * .9; bInd.visible = bi.v > .02;
   const see = bs && bi.v > .05; cmp.classList.toggle('off', !see); if (see) { const same = bi.d === c.pol; cmp.style.cssText = `--a:${c.pol};--al:${(.35 + .65 * Math.min(1, F(c.x) / FMAX)).toFixed(2)};--b:${bi.d};--bl:${(.35 + .65 * bi.v).toFixed(2)}`; html($('cmpt'), same ? '같은 방향: 줄어드는 것을 막아요' : '반대 방향: 늘어나는 것을 막아요'); }
@@ -205,7 +203,7 @@ let bulbM, bulbL, filM, cur2, arrE, arrR, sideP, onL = [];
   const cop = mat.copper(); rotor.add(mesh(tube(curve([[.0, .2, GL], [.12, .22, GL + .2], [.14, .24, 1.98]]), .04, 20, 8), cop), mesh(tube(curve([[0, -.2, GL], [-.12, -.18, GL + .3], [-.14, -.24, 2.36]]), .04, 20, 8), cop));
   const wheel = new T.Group(); wheel.position.z = 4.0; rotor.add(wheel); wheel.add(mesh(new T.TorusGeometry(.72, .08, 18, 72), mat.steel())); for (let k = 0; k < 3; k++) { const s = mesh(cyl(.045, 1.36, 14), mat.steel()); s.rotation.z = k * Math.PI / 3; wheel.add(s); } wheel.add(mesh(cyl(.19, .26, 28), mat.brass()).rotateX(Math.PI / 2));
   const kn = mesh(new T.CapsuleGeometry(.24, .62, 8, 24), mat.paint('#12c094', .25), [0, .72, .52]); kn.rotation.x = Math.PI / 2; wheel.add(kn);
-  const hit = new T.Mesh(new T.CapsuleGeometry(.52, .6, 6, 16), new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); hit.rotation.x = Math.PI / 2; hit.position.set(0, .72, .52); wheel.add(hit); g.hit = hit;
+  const hit = new T.Mesh(new T.CapsuleGeometry(.72, .5, 6, 16), new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); hit.rotation.x = Math.PI / 2; hit.position.set(0, .72, .52); wheel.add(hit); g.hit = hit;
   // 처음 안내: 손잡이에서 시작하는 굽은 화살표와 반짝이는 고리
   g.gd = new T.Group(); g.gd.position.z = .5; wheel.add(g.gd); [1].forEach(() => { const a = bigArrow(Array.from({ length: 9 }, (_, k) => { const t = Math.PI / 2 + .42 + k / 8 * 1.75; return [Math.cos(t) * 1.02, Math.sin(t) * 1.02, 0]; }), .09, .26, '#ffd23f', .05); a.set(1, 1); g.gd.add(a); g.ar = a; }); g.ring = new T.Mesh(new T.TorusGeometry(.42, .05, 12, 48), new T.MeshBasicMaterial({ color: '#ffd23f', transparent: true })); g.ring.position.set(0, .72, .42); g.gd.add(g.ring);
   [-3.0, 2.2].forEach(zz => { st.add(mesh(rbox(.34, GY - .1, .24, .05), mat.dark(), [0, GY / 2 + .1, zz])); const b = mesh(cyl(.24, .3, 28), mat.steel(), [0, GY, zz]); b.rotation.x = Math.PI / 2; st.add(b); });
@@ -223,11 +221,12 @@ let bulbM, bulbL, filM, cur2, arrE, arrR, sideP, onL = [];
 }
 const lgH = S2.label('손잡이를 잡고 돌려 보세요', 'go'); const lgI = S2.label('전류', 'cur'); lgI.pos.set(2.55, 1.15, 3.4);
 const planeA = r => { const p = onPlane(r, V(0, 0, 1), V(0, GY, 2.9)); return p ? Math.atan2(p.y - GY, p.x) : null; };
-const setMode = v => { g.mode = v; $('drive').set(v); $('rpmBox').hidden = v !== 'motor'; $('stepBox').hidden = v !== 'step'; hint(''); if (v === 'step') { g.w = W1; g.stepT = Math.round(g.p / Q8) * Q8; } else g.stepT = null; g.tg = g.p; if (v === 'hand') g.w = 0; };
-S2.drag(g.hit, { start(r) { const a = planeA(r); if (g.mode !== 'hand') setMode('hand'); g.hand = { p: a }; g.tg = g.p; g.used = 1; hint(''); }, move(r) { const a = planeA(r); if (a === null || !g.hand) return; let d = a - g.hand.p; d = Math.atan2(Math.sin(d), Math.cos(d)); g.hand.p = a; g.tg = clamp(g.tg + d, g.p - 2.4, g.p + 2.4); }, end() { g.hand = null; g.tg = g.p; } });
+const setMode = v => { g.mode = v; $('drive').set(v === 'step' ? 'hand' : v); $('rpmBox').hidden = v !== 'motor'; $('stepBox').hidden = v === 'motor'; hint(''); if (v === 'step') { g.w = W1; g.stepT = Math.round(g.p / Q8) * Q8; } else g.stepT = null; g.tg = g.p; if (v === 'hand') g.w = 0; };
+const crank = r => { const p = onPlane(r, V(0, 0, 1), V(0, GY, 3.9)); return p ? [p.x, p.y - GY] : null; };
+S2.drag(g.hit, { start(r) { if (g.mode !== 'hand') setMode('hand'); g.hand = { p: crank(r), s: 0 }; g.tg = g.p; g.used = 1; hint(''); }, move(r) { const q = crank(r), o = g.hand; if (!q || !o?.p) return; const dx = q[0] - o.p[0], dy = q[1] - o.p[1], L = Math.hypot(dx, dy); if (L < .02) return; const mx = (q[0] + o.p[0]) / 2, my = (q[1] + o.p[1]) / 2, R0 = Math.hypot(mx, my), cr = (mx * dy - my * dx) / (L * Math.max(R0, .01)); if (Math.abs(cr) > .3 || !o.s) o.s = Math.sign(cr) || 1; o.p = q; g.tg = clamp(g.tg + o.s * L / clamp(R0, .72, 1.5), g.p - 2.6, g.p + 2.6); }, end() { g.hand = null; g.tg = g.p; } });
 seg('drive', setMode); seg('gmg', v => g.mg = +v); seg('gn', v => g.N = +v); $('gfl').onchange = () => onL.forEach(l => l.o.visible = $('gfl').checked);
 const rv = () => +$('rpm').value * .05, rpmS = () => $('rpmv').textContent = rv() < 1 ? `한 바퀴에 ${(1 / rv()).toFixed(rv() > .2 ? 1 : 0)}초` : `1초에 ${rv().toFixed(1)}바퀴`; $('rpm').oninput = rpmS; rpmS();
-$('next').onclick = () => { g.stepT += Q8; g.dir = 1; }; $('prev').onclick = () => { g.stepT -= Q8; g.dir = -1; };
+const stp = () => { g.used = 1; if (g.mode !== 'step') setMode('step'); }; $('next').onclick = () => { stp(); g.stepT += Q8; g.dir = 1; }; $('prev').onclick = () => { stp(); g.stepT -= Q8; g.dir = -1; };
 const tdG = todo($('todoG'));
 // 가로축이 코일 각도인 그래프: 자기 선속과 전류가 함께
 function angScope(amp) {
@@ -259,7 +258,7 @@ S2.tick = dt => {
   if (!mv) { html($('say'), '초록 손잡이를 잡고 천천히 돌려 보세요.'); html($('why'), '<li>코일이 돌면 코일을 지나는 <b class="f">자기력선 수가 변해요.</b></li><li>코일의 한쪽은 네모, 반대쪽은 동그라미예요. 어느 극이 되는지 보세요.</li>'); }
   else {
     const slow = g.mode === 'step' || Math.abs(g.w) < 5, up = q > 0 && q < 180 ? (dirn > 0 ? SQ : CI) : (dirn > 0 ? CI : SQ);
-    if (!slow) { html($('say'), '반 바퀴마다 코일의 N극과 S극이 뒤바뀌고 있어요.'); html($('why'), `<li>극이 바뀌면 <b class="c">전류 방향</b>도 바뀌어요. 이런 전류를 <b>교류</b>라고 해요.</li><li>빨리 돌릴수록 자기력선이 빨리 변해 전구가 밝아져요.</li><li>천천히 보려면 <b>한 단계씩</b>을 눌러 보세요.</li>`); }
+    if (!slow) { html($('say'), '반 바퀴마다 코일의 N극과 S극이 뒤바뀌고 있어요.'); html($('why'), `<li>극이 바뀌면 <b class="c">전류 방향</b>도 바뀌어요. 이런 전류를 <b>교류</b>라고 해요.</li><li>빨리 돌릴수록 자기력선이 빨리 변해 전구가 밝아져요.</li><li>천천히 보려면 <b>45° 돌리기</b>를 눌러 보세요.</li>`); }
     else if (Math.min(q % 180, 180 - q % 180) < 10) { html($('say'), `${deg}°: 전류가 0이라 극이 없어요. 여기서 극이 뒤바뀌어요.`); html($('why'), `<li>코일을 지나는 <b class="f">자기력선이 가장 많아요.</b> 이 순간에는 늘지도 줄지도 않아요.</li><li>그래서 <b class="c">전류는 0</b>이고, 코일에는 극이 없어요.</li><li>여기를 지나면 네모와 동그라미의 극이 서로 바뀌어요.</li>`); }
     else if (Math.abs(q % 180 - 90) < 9) { html($('say'), `${deg}°: 전류가 가장 센 순간이에요.`); html($('why'), `<li>코일을 지나는 <b class="f">자기력선은 0</b>이지만, <b>가장 빨리 변하는</b> 순간이에요.</li><li>위를 보는 ${up}이 ${cw('N')}, 아래를 보는 면이 ${cw('S')}이에요.</li>`); }
     else { const inc = q % 180 > 90; html($('say'), `${deg}°: 위를 보는 ${up}이 <span class="n">N극</span>이 됐어요.`); html($('why'), inc ? `<li>코일을 지나는 <b class="f">자기력선이 늘고 있어요.</b></li><li>${up}은 자석의 ${cw('N')}에 다가가는 중이라 <b>같은 극이 되어 밀어내요.</b></li><li>도는 것을 막는 쪽으로 <b class="c">전류</b>가 흘러요. 그래서 돌리려면 힘이 들어요.</li>` : `<li>코일을 지나는 <b class="f">자기력선이 줄고 있어요.</b></li><li>${up}은 자석의 ${cw('S')}에서 멀어지는 중이라 <b>다른 극이 되어 끌어당겨요.</b></li><li>도는 것을 막는 쪽으로 <b class="c">전류</b>가 흘러요. 그래서 돌리려면 힘이 들어요.</li>`); }
@@ -267,7 +266,6 @@ S2.tick = dt => {
   // 코일을 지나는 최대 자기 선속을 2 mWb로 놓은 모형. V = N·Φmax·ω·sinθ
   fxSet(g.N, g.i === 0 ? 0 : -2 * g.mg * sn * g.w, dt, 520, 40, .5 * g.mg, 40 * Math.abs(ph), .55, Math.abs(ph), g.pole ? '도는 것을 막음' : ''); chgT('S'); angScope(clamp(amp, -1, 1));
   if (Bt > .25) tdG.ok('on'); if (g.i && g.pi && Math.sign(g.pi) !== Math.sign(g.i) && mv) { g.fl = (g.fl || 0) + 1; if (g.fl >= 1) tdG.ok('ac'); } if (g.i) g.pi = g.i;
-  if (g.mode === 'step' && Math.abs(g.stepT - g.p) < .01 && Math.abs(Math.abs(sn) - 1) < .01 && g.pole) tdG.ok('max');
 };
 
 /* ---------- 탭·키보드 ---------- */
