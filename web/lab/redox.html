@@ -4,7 +4,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="bench.css"><link rel="modulepreload" href="../vendor/three.js">
 <style>.rt{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fixed;font-weight:800;text-align:center}.rt th{font-size:14px;padding:4px 0}.rt td{height:36px;border-radius:9px;background:var(--fill)}.rt td.o{background:#0b6e57;color:#fff}.rt td.x{color:#8a5a00;background:#fff1d6}.rt td.now{outline:2px solid #16313a}.ab{display:grid;grid-template-columns:auto 1fr 1.6fr;gap:6px 10px;align-items:center;font-weight:800}.stp{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;background:var(--fill);border-radius:12px}.stp button,.chg{min-height:44px;border:0;border-radius:12px;background:var(--fill);font:inherit;font-size:17px;cursor:pointer;color:inherit}select.sl{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--rule);padding:0 12px;font:inherit;font-weight:700;background:#fff;color:inherit}</style></head>
-<body><div class="app" id="app">
+<body><div class="app v2" id="app" data-set="설정">
 <header class="bar">
   <a class="icb" href="/" aria-label="실험·게임 목록으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
   <h1>산화·환원 실험실</h1>
@@ -15,33 +15,37 @@
     <div class="vbtn"><button id="mute" type="button" aria-label="소리 끄기" aria-pressed="false"><svg class="on" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg><svg class="off" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/></svg></button><button id="home" type="button" aria-label="처음 시점으로"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg></button><button id="wide" type="button" aria-label="크게 보기" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
     <p class="cap" id="cap" aria-hidden="true"></p><div class="hint" id="hint"></div></div>
   <div class="fx" id="fx" role="img" aria-label="지금 일어나는 산화 환원 반응식"></div>
-  <div class="scope"><canvas id="graph" role="img" aria-label="실험 결과 그래프"></canvas></div>
+  <div class="scope"><p class="eqs" id="eqs"></p><canvas id="graph" role="img" aria-label="실험 결과 그래프"></canvas></div>
 </section>
 <main class="dock">
- <p class="grade">고등학교 통합과학</p>
+ <p class="grade">고등학교 통합과학2</p>
  <section class="quest"><h2>직접 해 보기 <output id="qn"></output></h2>
-<ul class="todo" id="todoA" data-p="dip"><li data-k="react"><span>반응이 끝날 때까지 담가 두기<small>용액의 색과 판에 붙는 금속을 함께 보세요</small></span></li><li data-k="none"><span>아무 일도 안 생기는 짝 찾기<small>판이 용액 속 금속보다 반응성이 작을 때예요</small></span></li><li data-k="light"><span>금속판이 가벼워지는 짝 찾기<small>녹아 나간 금속이 붙은 금속보다 무거워야 해요</small></span></li></ul>
-<ul class="todo" id="todoB" data-p="abc" hidden><li data-k="swap"><span>용액은 그대로 두고 판을 두 번 이상 바꾸기<small>용액 속 이온이 차례로 바뀌어요</small></span></li><li data-k="guess"><span>반응성 순서 알아맞히기<small>녹아 나간 금속이 이온이던 금속보다 반응성이 커요</small></span></li></ul>
-<ul class="todo" id="todoC" data-p="burn" hidden><li data-k="cu"><span>검은 가루를 모두 붉은 구리로 바꾸기<small>산화 구리가 산소를 잃고 환원돼요</small></span></li><li data-k="lime"><span>석회수가 뿌옇게 흐려지는 것 보기<small>탄소가 산소를 얻어 이산화 탄소가 됐어요</small></span></li></ul>
+<ul class="todo" id="todoA" data-p="dip"><li data-k="react" data-ask="전자를 잃은 쪽은?|금속판|용액 속 이온|0"><span>반응이 끝날 때까지 담가 두기<small>용액의 색과 판에 붙는 금속을 함께 보세요</small></span></li><li data-k="none" data-ask="반응하지 않은 까닭은?|판의 반응성이 더 작아서|용액이 적어서|0"><span>아무 일도 안 생기는 짝 찾기<small>판이 용액 속 금속보다 반응성이 작을 때예요</small></span></li><li data-k="light" data-ask="판이 가벼워진 까닭은?|녹은 금속이 더 무거워서|물이 줄어서|0"><span>금속판이 가벼워지는 짝 찾기<small>녹아 나간 금속이 붙은 금속보다 무거워야 해요</small></span></li></ul>
+<ul class="todo" id="todoB" data-p="abc" hidden><li data-k="swap"><span>용액은 그대로 두고 판을 두 번 이상 바꾸기<small>용액 속 이온이 차례로 바뀌어요</small></span></li><li data-k="guess" data-ask="반응성이 큰 금속일수록 전자를?|잘 잃어요|잘 얻어요|0"><span>반응성 순서 알아맞히기<small>녹아 나간 금속이 이온이던 금속보다 반응성이 커요</small></span></li></ul>
+<ul class="todo" id="todoC" data-p="burn" hidden><li data-k="cu" data-ask="산소를 잃은 산화 구리는?|산화됐어요|환원됐어요|1"><span>검은 가루를 모두 붉은 구리로 바꾸기<small>산화 구리가 산소를 잃고 환원돼요</small></span></li><li data-k="lime" data-ask="석회수를 흐리게 한 기체는?|산소|이산화 탄소|1"><span>석회수가 뿌옇게 흐려지는 것 보기<small>탄소가 산소를 얻어 이산화 탄소가 됐어요</small></span></li></ul>
  </section>
  <div class="live"><strong id="say"></strong><ol id="why"></ol></div>
  <div data-p="dip abc">
   <section class="sec ctl"><div class="btns"><button class="btn go" id="dipb" type="button">금속판 담그기</button><button class="btn" id="again" type="button">처음부터</button></div></section>
-  <section class="sec"><h2>용액 속 이온 <span class="note" style="font-weight:400">누르면 그래프 선을 켜고 꺼요</span></h2><div class="ions" id="ions"></div>
-   <dl class="nums" style="margin-top:12px"><div><dt>옮겨 간 전자</dt><dd id="r_e"></dd></div><div><dt id="r_ml">금속판의 질량</dt><dd id="r_m"></dd></div></dl></section>
+  <section class="sec" data-g="do"><h2>용액 속 이온 <span class="note" style="font-weight:400">누르면 그래프 선을 켜고 꺼요</span></h2><div class="ions" id="ions"></div></section>
+  <section class="sec"><dl class="nums"><div><dt>옮겨 간 전자</dt><dd id="r_e"></dd></div><div><dt id="r_ml">금속판의 질량</dt><dd id="r_m"></dd></div></dl></section>
  </div>
  <div data-p="dip">
-  <section class="sec ctl">
+  <section class="sec ctl" data-g="do">
    <div><div class="l">담글 금속판</div><div class="seg" id="metal"><button data-v="Zn" aria-pressed="false">Zn</button><button data-v="Fe" aria-pressed="false">Fe</button><button data-v="Cu" aria-pressed="true">Cu</button><button data-v="Ag" aria-pressed="false">Ag</button></div></div>
    <div><div class="l">용액 속 양이온</div><div class="seg" id="sol"><button data-v="Zn" aria-pressed="false">Zn<sup>2+</sup></button><button data-v="Fe" aria-pressed="false">Fe<sup>2+</sup></button><button data-v="Cu" aria-pressed="false">Cu<sup>2+</sup></button><button data-v="Ag" aria-pressed="true">Ag<sup>+</sup></button></div></div>
+  </section>
+  <section class="sec ctl" data-g="set">
    <div><div class="l"><span>처음 양이온 수</span><output id="n0v"></output></div><input id="n0" type="range" min="4" max="16" step="2" value="12" aria-label="처음 양이온 수"></div>
   </section>
   <section class="sec"><h2>실험 결과표</h2><table class="rt" id="rt"></table><p class="note" id="rtn" style="margin-top:6px"></p></section>
  </div>
  <div data-p="abc" hidden>
-  <section class="sec ctl">
-   <div><div class="l">담글 금속판 <span class="note" style="font-weight:400">용액은 그대로 두고 판만 바꿔요</span></div><div class="seg" id="vm"><button data-v="A" aria-pressed="true">A</button><button data-v="B" aria-pressed="false">B</button><button data-v="C" aria-pressed="false">C</button></div></div>
+  <section class="sec ctl" data-g="do">
+   <div><div class="l">담글 금속판</div><div class="seg" id="vm"><button data-v="A" aria-pressed="true">A</button><button data-v="B" aria-pressed="false">B</button><button data-v="C" aria-pressed="false">C</button></div></div>
    <div><div class="l">금속판의 양</div><div class="seg" id="amt"><button data-v="3" aria-pressed="false">3개</button><button data-v="6" aria-pressed="false">6개</button><button data-v="inf" aria-pressed="true">충분히</button></div></div>
+  </section>
+  <section class="sec ctl" data-g="set">
    <div><div class="l">이온의 전하와 처음 수</div><div class="ab" id="ab"></div></div>
    <div><div class="l">반응성 순서</div><div class="seg" id="om"><button data-v="hide" aria-pressed="true">숨기고 추리</button><button data-v="set" aria-pressed="false">직접 정하기</button></div><select class="sl" id="ord" style="margin-top:6px" aria-label="반응성 순서"></select><div class="btns" style="margin-top:6px" id="gr"><button class="btn go" id="guess" type="button">이 순서가 맞는지 보기</button><button class="btn" id="newq" type="button">새 문제</button></div><p class="note" id="gn" role="status" style="margin-top:6px"></p></div>
   </section>

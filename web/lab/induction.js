@@ -1,5 +1,5 @@
 // 전자기 유도 실험실: 1 자석과 코일 · 2 손발전기
-import { merge, T, $, V, clamp, mat, mesh, rbox, cyl, curve, tube, tex, createBench, onPlane, wireMat, current, bigArrow, arrow3, scope, formula, level, fitCv, FONT, seg, html, chrome, todo, snd, CURC } from './bench.js';
+import { merge, T, $, V, clamp, mat, mesh, rbox, cyl, curve, tube, tex, createBench, onPlane, wireMat, current, bigArrow, arrow3, scope, formula, level, fitCv, FONT, seg, html, chrome, todo, onDrag, holdBar, snd, CURC } from './bench.js';
 const app = $('app'), bench = createBench(app), N_ = '#cf2f22', S_ = '#1f55b5', GOLD = '#ffdf94', COP = '#ff9a5c';
 const X = V(1, 0, 0), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const sc = scope($('scope'), [{ name: '통과하는 자기장', color: GOLD }, { name: '유도 전류', color: CURC }]), scM = scope($('scope'), [{ name: '유도 전류', color: CURC }]);
@@ -113,11 +113,11 @@ const poles = [-1, 1].map(k => { const m = new T.MeshBasicMaterial({ map: glowTe
 // 끌기
 const grab = new T.Mesh(new T.BoxGeometry(ML + .6, 1.7, 1.5), new T.MeshBasicMaterial({ visible: false })); mag.add(grab); grab.visible = true; grab.material.visible = true; grab.material.transparent = true; grab.material.opacity = 0; grab.material.depthWrite = false;
 let gx = 0; const railX = r => { const n = bench.cam.position.clone().sub(mag.position); n.x = 0; n.normalize(); const p = onPlane(r, n, V(0, Y, 0)); return p ? p.x : null; };
-S1.drag(grab, { start(r) { const x = railX(r); gx = x === null ? 0 : c.x - x; stopAuto(); demo = null; hint(''); snd.noise(.05, .1, 700); }, move(r) { const x = railX(r); if (x !== null) c.tx = clamp(x + gx, -RANGE, RANGE); } });
+S1.drag(grab, { start(r) { thaw(); const x = railX(r); gx = x === null ? 0 : c.x - x; stopAuto(); demo = null; hint(''); snd.noise(.05, .1, 700); }, move(r) { const x = railX(r); if (x !== null) c.tx = clamp(x + gx, -RANGE, RANGE); } });
 function stopAuto() { if (!c.auto) return; c.auto = false; $('auto').setAttribute('aria-pressed', false); $('auto').textContent = '자동으로 왕복'; $('spdBox').hidden = true; }
-$('auto').onclick = () => { if (c.auto) { stopAuto(); c.tx = c.x; return; } c.auto = true; c.ph = Math.acos(clamp(-c.x / 3.9, -1, 1)); $('auto').textContent = '왕복 멈추기'; $('auto').setAttribute('aria-pressed', true); $('spdBox').hidden = false; hint(''); };
+$('auto').onclick = () => { thaw(); if (c.auto) { stopAuto(); c.tx = c.x; return; } c.auto = true; c.ph = Math.acos(clamp(-c.x / 3.9, -1, 1)); $('auto').textContent = '왕복 멈추기'; $('auto').setAttribute('aria-pressed', true); $('spdBox').hidden = false; hint(''); };
 $('spd').oninput = () => $('spdv').textContent = ['', '아주 느리게', '아주 느리게', '느리게', '보통', '보통', '보통', '빠르게', '빠르게', '아주 빠르게', '아주 빠르게'][+$('spd').value]; $('spd').oninput();
-$('flip').onclick = () => { demo = null; hint(''); c.rotT += Math.PI; c.flipping = true; };
+$('flip').onclick = () => { thaw(); demo = null; hint(''); c.rotT += Math.PI; c.flipping = true; };
 seg('turns', v => { c.turns = +v; buildCoil(); }); seg('wind', v => { c.wind = +v; buildCoil(); }); seg('mg', v => { c.mg = +v; setMag(); });
 $('fl').onchange = showL; $('fxv').onchange = () => $('app').classList.toggle('fxon', $('fxv').checked); // 책에 없는 공식은 누를 때만 보여요
 const tdC = todo($('todoC')), saw = {};
@@ -141,7 +141,11 @@ function sayC(rate, i) {
 const f1 = { k: 0, rep: true, p: 0, s: 1, ph: 0 }, bi = { v: 0, d: 1 };
 let demo = null; // 첫 장면에서 자석이 한 번 저절로 들어가요
 S1.touch = () => { if (demo) { demo = null; c.tx = c.x; hint(ST.coil[1]); } };
+// 그래프를 누르면 그 순간의 자석 자리·극·전류로 가서 멈춰요
+const thaw = () => { if (!c.fz) return; c.tx = c.x; c.rotT = c.rot; c.fz = null; sc.cur = scM.cur = null; hb1(false); }, hb1 = holdBar(thaw);
+onDrag($('scope'), e => { if (bench.stage === S1) { const m = (mid() ? scM : sc).at(e); if (!m) return; stopAuto(); demo = null; hint(''); c.flipping = false; c.fz = m; c.key = null; hb1(true); } else { const r = $('scope').getBoundingClientRect(), L = r.width < 520 ? 118 : 150, k = Math.round(clamp((e.clientX - r.left - L) / (r.width - L - 24), 0, 1) * 8) % 8; if (g.mode !== 'step') setMode('step'); g.used = 1; g.dir = 1; g.w = W1; g.p = g.stepT = g.tg = k * Q8; g.nk = k; } });
 S1.tick = (dt, now) => {
+  if (c.fz) { c.tx = c.x = c.fz.x; c.rot = c.rotT = c.fz.rot; }
   if (demo) { demo.t += dt; const u = demo.t; c.tx = u < 1.1 ? -3.9 : u < 2.1 ? -3.9 + 3.9 * (1 - Math.cos((u - 1.1) * Math.PI)) / 2 : u < 2.9 ? 0 : u < 3.9 ? -3.9 * (1 - Math.cos((u - 2.9) * Math.PI)) / 2 : -3.9; if (u > 4.6) { demo = null; hint(ST.coil[1]); } }
   if (c.auto) { const w = .35 + +$('spd').value * .32; c.ph += dt * w; c.tx = -3.9 * Math.cos(c.ph); }
   const px = c.x, pr = c.rot; c.x = c.auto ? c.tx : damp(c.x, c.tx, 16, dt); c.rot = damp(c.rot, c.rotT, 7, dt); if (Math.abs(c.rot - c.rotT) < .01) { c.rot = c.rotT; c.flipping = false; }
@@ -152,6 +156,7 @@ S1.tick = (dt, now) => {
   // 움직이기 시작하면 거리와 상관없이 바로 극과 힘을 보여 줘요. mo: 1 다가감, -1 멀어짐, 0 멈춤
   { const dx = Math.abs(c.x) - Math.abs(px), side = Math.abs(c.x) > .12; if (c.flipping || !side) { c.mo = 0; c.acc = 0; } else if (Math.abs(dx) > dt * .12) { const s = dx < 0 ? 1 : -1; if (s !== c.as) { c.as = s; c.acc = 0; } c.acc += Math.abs(dx); if (c.acc > .025) { c.mo = s; c.idle = 0; } } else c.acc = 0; c.idle = (c.idle || 0) + dt; if (c.idle > .45) c.mo = 0; }
   { const raw = Math.min(2, Math.abs(c.vF) * c.turns / 16 / 2.6); c.i = c.mo ? -c.mo * c.pol * Math.max(.16, raw) : 0; }
+  if (c.fz) { c.mo = c.fz.mo; c.i = c.fz.i; c.vF = c.fz.vF; c.still = 0; }
   mag.position.x = c.x; mag.rotation.y = -c.rot; mag.position.y = Y + Math.sin(Math.min(1, Math.abs(c.rot - c.rotT) / Math.PI) * Math.PI) * 1.1; carr.position.x = c.x;
   const tgt = clamp(c.i * c.wind, -1.08, 1.08); c.ndv += ((tgt - c.nd) * 190 - c.ndv * 19) * dt; c.nd += c.ndv * dt; needle.rotation.z = -c.nd * .28 * Math.PI;
   const a = Math.abs(c.i), wi = c.i * c.wind; cur1.set(clamp(wi, -1.3, 1.3), dt); arrC.forEach(o => o.set(a > .07 ? c.i : 0, dt)); arrL.forEach(o => o.set(a > .07 ? wi : 0, dt)); snd.hum(a > .07 ? a * .7 : 0);
@@ -174,7 +179,7 @@ S1.tick = (dt, now) => {
   const bs = $('bi').checked && !mid(), bd = Math.sign(c.i); bi.v = damp(bi.v, bs && a > .1 ? Math.min(1, .45 + a * .6) : 0, a > .1 ? 22 : 4, dt); if (bd && a > .1) bi.d = bd; bInd.rotation.y = bi.d > 0 ? 0 : Math.PI; bMat.opacity = bi.v * .9; bInd.visible = bi.v > .02;
   const see = bs && bi.v > .05; cmp.classList.toggle('off', !see); if (see) { const same = bi.d === c.pol; cmp.style.cssText = `--a:${c.pol};--al:${(.35 + .65 * Math.min(1, F(c.x) / FMAX)).toFixed(2)};--b:${bi.d};--bl:${(.35 + .65 * bi.v).toFixed(2)}`; html($('cmpt'), same ? '같은 방향: 줄어드는 것을 막아요' : '반대 방향: 늘어나는 것을 막아요'); }
   const dF = Math.abs(F(c.x)) - Math.abs(F(px)); sayC(c.mo, c.i);
-  sc.push(dt, F(c.x) * c.pol / FMAX / 2.05, wi / 1.5); scM.push(dt, wi / 1.5); (mid() ? scM : sc).draw();
+  if (!c.fz) { sc.meta = scM.meta = { x: c.x, rot: c.rot, mo: c.mo, i: c.i, vF: c.vF }; sc.push(dt, F(c.x) * c.pol / FMAX / 2.05, wi / 1.5); scM.push(dt, wi / 1.5); } (mid() ? scM : sc).draw();
   if (Math.abs(c.x) < .7 && a < .03 && c.last && !demo) { c.st = (c.st || 0) + dt; if (c.st > 1) tdC.ok('stop'); } else c.st = 0;
   if (!demo && Math.abs(c.nd) > .97) tdC.ok('fast');
   if (!demo && a > .15 && dF > 0) { saw[(c.x < 0) === (c.pol > 0) ? 'N' : 'S'] = 1; if (saw.N && saw.S) tdC.ok('rev'); }
@@ -270,7 +275,7 @@ S2.tick = dt => {
 
 /* ---------- 탭·키보드 ---------- */
 const ST = { coil: [S1, '자석을 잡고 코일 속으로 움직여 보세요'], gen: [S2, ''] };
-function go(t) { cmp.classList.add('off'); document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t)); document.querySelectorAll('[data-p]').forEach(p => p.hidden = p.dataset.p !== t); fxT = ''; sc.clear(); scM.clear(); html($('why'), ''); c.key = null; c.last = null; c.still = 99; snd.hum(0); bench.show(ST[t][0]); hint(ST[t][1]); if (t === 'gen') setTimeout(() => { if (bench.stage === S2) hint(''); }, 4500); history.replaceState(null, '', '#t-' + t); }
+function go(t) { thaw(); cmp.classList.add('off'); document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t)); document.querySelectorAll('[data-p]').forEach(p => p.hidden = p.dataset.p !== t); fxT = ''; sc.clear(); scM.clear(); html($('why'), ''); c.key = null; c.last = null; c.still = 99; snd.hum(0); bench.show(ST[t][0]); hint(ST[t][1]); if (t === 'gen') setTimeout(() => { if (bench.stage === S2) hint(''); }, 4500); history.replaceState(null, '', '#t-' + t); }
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.t); };
 level(() => { showL(); showH(); c.key = null; c.still = 99; if (!c.last) html($('why'), ''); });
 bench.cv.addEventListener('keydown', e => { const s = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!s) return; e.preventDefault(); if (bench.stage === S1) { stopAuto(); demo = null; c.tx = clamp(c.tx + s * .5, -RANGE, RANGE); } if (bench.stage === S2) { if (g.mode !== 'hand') setMode('hand'); g.used = 1; g.tg = clamp(g.tg - s * .3, g.p - 1, g.p + 1); } hint(''); });

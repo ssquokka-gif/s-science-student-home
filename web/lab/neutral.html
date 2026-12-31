@@ -2,9 +2,9 @@
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
 <title>중화 반응 실험실 · S과학수학학원</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="bench.css"><style>.mixb{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);min-height:56px;padding:0 40px;border:0;border-radius:14px;background:#ffd23f;color:#16313a;font-weight:800;font-size:21px;box-shadow:0 6px 18px rgba(0,0,0,.35)}.mixb:hover{background:#ffdc66}.mixb:active{transform:translateX(-50%) translateY(1px)}.mixb[hidden]{display:none}#hint{transition:opacity .3s}.lb.two{text-align:center;font-size:18px;line-height:1.2}.lb.two b{font-size:24px}.lb.two small{display:block;font-size:13.5px;font-weight:700;margin-top:3px}.lb.ml{font-size:19px;color:#0b1d24}.lb.wat{background:#16313a;color:#fff;box-shadow:0 0 0 2px #a9e4f5}.lb.wat b{color:#ffd23f}.ions{grid-template-columns:repeat(5,minmax(0,1fr))!important}.ions button{padding:6px 7px!important;gap:2px 5px!important}.ions span{font-size:14px;letter-spacing:-.04em}#va{color:#c23a2b}#vb{color:#2a63c4}.lb.unit{background:rgba(9,26,33,.8);color:#ffe08a;font-size:15px}.ba{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);border-collapse:collapse;background:rgba(7,22,28,.88);border-radius:12px;color:#fff;font-weight:800;font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}.ba th,.ba td{padding:5px 12px;text-align:center;min-width:52px}.ba th{color:var(--k,#cfe0e2);font-size:16px}.ba .ch{color:#ffd23f}.ba tr+tr{border-top:1px solid rgba(160,205,215,.2)}.ba[hidden]{display:none}@media(max-width:820px){.ba{font-size:14px;bottom:26px}.ba th,.ba td{padding:2px 6px;min-width:40px}.ba th{font-size:13px}.lb.unit{font-size:12.5px;padding:4px 8px}.v2 .mixb{padding:0 18px}.lb.two{font-size:14px;padding:6px 8px}.lb.two b{font-size:17px}.lb.two small{font-size:11.5px}.lb.ml{font-size:14px;padding:4px 7px}.lb.wat{font-size:16px}.mixb{min-height:48px;font-size:18px;bottom:10px}}</style><link rel="modulepreload" href="../vendor/three.js">
+<link rel="stylesheet" href="bench.css"><style>.mixb{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);min-height:56px;padding:0 40px;border:0;border-radius:14px;background:#ffd23f;color:#16313a;font-weight:800;font-size:21px;box-shadow:0 6px 18px rgba(0,0,0,.35)}.mixb:hover{background:#ffdc66}.mixb:active{transform:translateX(-50%) translateY(1px)}.mixb[hidden]{display:none}#hint{transition:opacity .3s}.lb.two{text-align:center;font-size:18px;line-height:1.2}.lb.two b{font-size:24px}.lb.two small{display:block;font-size:13.5px;font-weight:700;margin-top:3px}.lb.ml{font-size:19px;color:#0b1d24}.lb.wat{background:#16313a;color:#fff;box-shadow:0 0 0 2px #a9e4f5}.lb.wat b{color:#ffd23f}.ions{grid-template-columns:repeat(5,minmax(0,1fr))!important}.ions button{padding:6px 7px!important;gap:2px 5px!important}.ions span{font-size:14px;letter-spacing:-.04em}#va{color:#c23a2b}#vb{color:#2a63c4}.seg[hidden]{display:none!important}#swap{font-size:14px;letter-spacing:-.04em;line-height:1.2}.lb.unit{background:rgba(9,26,33,.8);color:#ffe08a;font-size:15px}.ba{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);border-collapse:collapse;background:rgba(7,22,28,.88);border-radius:12px;color:#fff;font-weight:800;font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}.ba th,.ba td{padding:5px 12px;text-align:center;min-width:52px}.ba th{color:var(--k,#cfe0e2);font-size:16px}.ba .ch{color:#ffd23f}.ba tr+tr{border-top:1px solid rgba(160,205,215,.2)}.ba[hidden]{display:none}@media(max-width:820px){.ba{font-size:14px;bottom:26px}.ba th,.ba td{padding:2px 6px;min-width:40px}.ba th{font-size:13px}.lb.unit{font-size:12.5px;padding:4px 8px}.v2 .mixb{padding:0 18px}.lb.two{font-size:14px;padding:6px 8px}.lb.two b{font-size:17px}.lb.two small{font-size:11.5px}.lb.ml{font-size:14px;padding:4px 7px}.lb.wat{font-size:16px}.mixb{min-height:48px;font-size:18px;bottom:10px}}</style><link rel="modulepreload" href="../vendor/three.js">
 </head>
-<body><div class="app v2" id="app">
+<body><div class="app v2" id="app" data-set="설정">
 <header class="bar">
   <a class="icb" href="/" aria-label="실험·게임 목록으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
   <h1>중화 반응 실험실</h1>
@@ -15,27 +15,29 @@
     <div class="vbtn"><button id="mute" type="button" aria-label="소리 끄기" aria-pressed="false"><svg class="on" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg><svg class="off" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/></svg></button><button id="home" type="button" aria-label="처음 시점으로"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg></button><button id="wide" type="button" aria-label="크게 보기" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
     <p class="cap" id="cap" aria-hidden="true"></p><table class="ba" id="ba" hidden></table><button class="mixb" id="mix2" type="button" hidden>섞기</button><div class="hint" id="hint"></div></div>
   <div class="fx" id="fx" role="img" aria-label="수소 이온과 수산화 이온이 만나 물이 되는 반응식"></div>
-  <div class="scope"><canvas id="graph" role="img" aria-label="실험 결과 그래프"></canvas></div>
+  <div class="scope"><p class="eqs" id="eqs"></p><canvas id="graph" role="img" aria-label="실험 결과 그래프"></canvas></div>
 </section>
 <main class="dock">
  <p class="grade">고등학교 통합과학2</p>
  <section class="quest"><h2>직접 해 보기 <output id="qn"></output></h2>
 <ul class="todo" id="todoA" data-p="drop">
-   <li data-k="eq"><span>액성이 딱 중성이 되는 순간에 멈추기<small>H⁺와 OH⁻ 수가 같아 모두 물이 됐어요</small></span></li>
-   <li data-k="over"><span>중성을 지나 세 방울 더 넣고 그래프 보기<small>반응할 상대가 없어 OH⁻나 H⁺가 다시 늘어요</small></span></li>
-   <li data-k="two"><span>H₂SO₄나 Ca(OH)₂로 중성 맞추기<small>H⁺나 OH⁻를 2개씩 내놓아 필요한 양이 달라져요</small></span></li></ul>
+   <li data-k="eq" data-ask="중성일 때 비커에 남아 있는 이온은?|H⁺와 OH⁻|Na⁺ 같은 구경꾼 이온|1"><span>액성이 딱 중성이 되는 순간에 멈추기<small>H⁺와 OH⁻ 수가 같아 모두 물이 됐어요</small></span></li>
+   <li data-k="over" data-ask="중성을 지난 뒤에는 더 생기지 않는 것은?|물|전체 이온|0"><span>중성을 지나 세 방울 더 넣고 그래프 보기<small>반응할 상대가 없어 OH⁻나 H⁺가 다시 늘어요</small></span></li>
+   <li data-k="two" data-ask="H₂SO₄ 1개가 내놓는 H⁺은 몇 개?|1개|2개|1"><span>H₂SO₄나 Ca(OH)₂로 중성 맞추기<small>H⁺나 OH⁻를 2개씩 내놓아 필요한 양이 달라져요</small></span></li></ul>
 <ul class="todo" id="todoB" data-p="heat" hidden>
-   <li data-k="three"><span>그래프의 점 A, B, C를 모두 눌러 보기<small>A는 염기성, B는 중성, C는 산성이에요</small></span></li>
-   <li data-k="peak"><span>물이 가장 많이 생기는 점 찾기<small>H⁺와 OH⁻가 남김없이 만나 물이 가장 많이 생길 때예요</small></span></li>
-   <li data-k="two"><span>NaOH를 2배 진하게 바꿔 다시 찾기<small>이번에는 HCl 8 mL와 NaOH 4 mL에서 가장 높아요</small></span></li></ul>
+   <li data-k="three" data-ask="세 점 가운데 온도가 가장 높은 점은?|A|B|1"><span>그래프의 점 A, B, C를 모두 눌러 보기<small>A는 염기성, B는 중성, C는 산성이에요</small></span></li>
+   <li data-k="peak" data-ask="온도가 가장 높을 때 액성은?|중성|염기성|0"><span>물이 가장 많이 생기는 점 찾기<small>H⁺와 OH⁻가 남김없이 만나 물이 가장 많이 생길 때예요</small></span></li>
+   <li data-k="two" data-ask="물이 많이 생길수록 온도는?|높아져요|낮아져요|0"><span>NaOH를 2배 진하게 바꿔 다시 찾기<small>이번에는 HCl 8 mL와 NaOH 4 mL에서 가장 높아요</small></span></li></ul>
  </section>
  <div class="live"><strong id="say"></strong><ol id="why"></ol></div>
  <div data-p="drop">
-  <section class="sec ctl"><div class="btns"><button class="btn go" id="one" type="button">한 방울 넣기</button><button class="btn" id="again" type="button">처음부터</button><button class="btn" id="sort" type="button" aria-pressed="true">풀어 놓기</button></div></section>
+  <section class="sec ctl"><div class="btns"><button class="btn go" id="one" type="button">한 방울 넣기</button><button class="btn" id="again" type="button">처음부터</button><button class="btn" id="swap" type="button">산·염기 바꿔 담기</button></div></section>
+  <section class="sec ctl solp" data-g="do">
+   <div><div class="l">비커</div><div class="seg" id="acid"><button data-v="HCl" aria-pressed="true">HCl</button><button data-v="HNO3" aria-pressed="false">HNO<sub>3</sub></button><button data-v="H2SO4" aria-pressed="false">H<sub>2</sub>SO<sub>4</sub></button></div><div class="seg" id="acid2" hidden><button data-v="NaOH" aria-pressed="false">NaOH</button><button data-v="KOH" aria-pressed="false">KOH</button><button data-v="CaOH2" aria-pressed="false">Ca(OH)<sub>2</sub></button></div></div>
+   <div><div class="l">뷰렛</div><div class="seg" id="tit"></div></div>
+  </section>
   <section class="sec" data-g="do"><h2>비커 속 이온 <span class="note" style="font-weight:400">누르면 그래프 선을 켜고 꺼요</span></h2><div class="ions" id="ions"></div></section>
   <section class="sec ctl" data-g="set">
-   <div><div class="l">비커에 담을 용액</div><div class="seg" id="acid"><button data-v="HCl" aria-pressed="true">HCl</button><button data-v="HNO3" aria-pressed="false">HNO<sub>3</sub></button><button data-v="H2SO4" aria-pressed="false">H<sub>2</sub>SO<sub>4</sub></button></div><div class="seg" id="acid2" style="margin-top:6px"><button data-v="NaOH" aria-pressed="false">NaOH</button><button data-v="KOH" aria-pressed="false">KOH</button><button data-v="CaOH2" aria-pressed="false">Ca(OH)<sub>2</sub></button></div></div>
-   <div><div class="l">뷰렛에 담을 용액</div><div class="seg" id="tit"></div></div>
    <div><div class="l"><span>비커에 넣는 양</span><output id="n0v"></output></div><input id="n0" type="range" min="2" max="8" value="5" aria-label="비커에 넣는 양"></div>
    <div><div class="l">지시약</div><div class="seg" id="ind"><button data-v="btb" aria-pressed="true">BTB</button><button data-v="pp" aria-pressed="false">페놀프탈레인</button></div></div>
    <label class="tog">생긴 물 분자 보기<input type="checkbox" id="wat" checked></label>
