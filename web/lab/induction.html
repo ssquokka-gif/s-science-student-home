@@ -45,7 +45,7 @@
  <div data-p="gen" hidden>
   <section class="sec"><dl class="nums"><div><dt><svg class="shp" viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14" rx="1.5"/></svg> 네모 면</dt><dd id="g_a"></dd></div><div><dt><svg class="shp" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5"/></svg> 동그라미 면</dt><dd id="g_bb"></dd></div><div><dt>도는 빠르기</dt><dd id="g_w"></dd></div><div><dt>전구</dt><dd id="g_b"></dd></div></dl></section>
   <section class="sec ctl">
-   <div id="stepBox" class="wd"><div class="btns"><button class="btn" id="prev" type="button">45° 뒤로</button><button class="btn go" id="next" type="button">45° 돌리기</button></div></div>
+   <div id="stepBox" class="wd"><div class="btns"><button class="btn go rb" id="next" type="button"><svg class="rot" viewBox="0 0 24 24" aria-hidden="true" style="transform:scaleX(-1)"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4M17.6 2.6v4.4h-4.4"/></svg><span>반시계 방향으로<br>45° 돌리기</span></button><button class="btn go rb" id="prev" type="button"><svg class="rot" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4M17.6 2.6v4.4h-4.4"/></svg><span>시계 방향으로<br>45° 돌리기</span></button></div></div>
    <div><div class="l">돌리는 방법</div><div class="seg" id="drive"><button data-v="hand" aria-pressed="true">손으로</button><button data-v="motor" aria-pressed="false">자동으로</button></div></div>
    <div id="rpmBox" class="wd" hidden><div class="l"><span>도는 빠르기</span><output id="rpmv"></output></div><input id="rpm" type="range" min="1" max="24" value="2" aria-label="도는 빠르기"></div>
    <div><div class="l">코일 감은 수</div><div class="seg" id="gn"><button data-v="10" aria-pressed="false">10번</button><button data-v="20" aria-pressed="true">20번</button><button data-v="40" aria-pressed="false">40번</button></div></div>
