@@ -7,7 +7,7 @@ export const LAB = [
   { id: 'redox', kind: 'exp', title: '산화·환원 실험실', desc: '금속판을 담가 전자가 옮겨 가는 걸 보고, 산화 구리에서 산소를 떼어 붉은 구리를 만들어요. 입체 실험.', href: '/lab/redox.html' },
   { id: 'bigbang', kind: 'exp', title: '우주 초기 입자 실험실', desc: '빅뱅부터 38만 년까지 시간 막대를 밀며 쿼크, 양성자·중성자, 헬륨 원자핵, 원자가 차례로 생기는 걸 봐요. 통합과학1.', href: '/lab/bigbang.html' },
   { id: 'atom', kind: 'exp', title: '원자 전자 배치 실험실', desc: '1~20번 원소의 전자를 껍질에 직접 채워 봐요.', href: '/lab/atom.html' },
-  { id: 'gravity', kind: 'exp', title: '중력 실험실', desc: '행성마다 공이 떨어지는 속도와 몸무게가 어떻게 다른지 봐요.', href: '/lab/gravity.html' },
+  { id: 'fall', kind: 'exp', title: '자유 낙하 실험실', desc: '질량이 다른 공과 깃털을 떨어뜨려 속력 변화량을 재고, 수평으로 던진 물체와 비교해요. 입체 실험.', href: '/lab/fall.html' },
   { id: 'geo', kind: 'game', title: '지질 시대 대탐험', desc: '지질 시대를 순서대로 맞히며 시대 표를 완성해요.', href: '/lab/geo.html' },
   { id: 'teach', kind: 'game', title: '내가 선생님: 중화 반응', desc: '마이크로 설명해 보세요. 정확하면 학생들이 끄덕끄덕, 틀리면 갸웃해요.', href: '/lab/teach.html' },
   { id: 'race', kind: 'game', title: '암기 레이싱', desc: '고1·고2 단원을 골라 맞는 짝 길로 달려요. 맞히면 부스터, 내 기록 유령과 겨뤄요.', href: '/lab/race.html' },
