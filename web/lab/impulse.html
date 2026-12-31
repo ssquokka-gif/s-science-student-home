@@ -21,7 +21,7 @@
    <label class="rg v"><span>시간 Δt <output id="oT"></output></span><input id="iT" type="range" min="0.5" max="4" step="0.5" value="2" aria-label="미는 시간"></label></div>
    <div class="row"><span class="l keep">처음 속력</span><div class="seg" id="v0"><button data-v="0" aria-pressed="true">멈춤</button><button data-v="2" aria-pressed="false">2 m/s</button><button data-v="4" aria-pressed="false">4 m/s</button></div></div></div>
   <div data-p="hit" hidden class="rgs"><div class="row"><span class="l keep">A</span><div class="seg" id="mA"><button data-v="1" aria-pressed="false">1 kg</button><button data-v="2" aria-pressed="true">2 kg</button><button data-v="3" aria-pressed="false">3 kg</button></div><span class="l keep">B</span><div class="seg" id="mB"><button data-v="1" aria-pressed="false">1 kg</button><button data-v="2" aria-pressed="true">2 kg</button><button data-v="3" aria-pressed="false">3 kg</button></div></div>
-   <div class="row"><div class="seg" id="vB"><button data-v="0" aria-pressed="true">B는 멈춤</button><button data-v="-2" aria-pressed="false">B 달려옴</button></div><div class="seg" id="kind"><button data-v="bounce" aria-pressed="true">튕겨 나감</button><button data-v="stick" aria-pressed="false">붙어서 감</button></div></div></div>
+   <div class="row"><div class="seg" id="vB"><button data-v="0" aria-pressed="true">B는 멈춤</button><button data-v="-2" aria-pressed="false">B 달려옴</button></div></div></div>
   <div data-p="egg" hidden class="rgs"><div class="row"><span class="l keep">높이(m)</span><div class="seg" id="eh"><button data-v="0.5" aria-pressed="false">0.5</button><button data-v="1" aria-pressed="true">1</button><button data-v="1.5" aria-pressed="false">1.5</button><button data-v="2" aria-pressed="false">2</button></div></div>
    <div class="row"><span class="l keep">방석(cm)</span><div class="seg" id="ed"><button data-v="0.5" aria-pressed="false">0.5</button><button data-v="1" aria-pressed="false">1</button><button data-v="2" aria-pressed="true">2</button><button data-v="4" aria-pressed="false">4</button></div></div></div>
   <dl class="nums3" id="nums"></dl>
@@ -36,7 +36,7 @@
     <ul class="todo" id="todoH" data-p="hit" hidden>
      <li data-k="a"><span>충돌시켜 A와 B가 받은 충격량 비교하기<small>크기가 같고 방향이 반대예요</small></span></li>
      <li data-k="b"><span>B를 3 kg으로 바꾸고 다시 충돌시키기<small>질량이 달라도 크기는 같아요</small></span></li>
-     <li data-k="c"><span>'붙어서 감'으로 충돌시키기<small>붙어도 충격량의 크기는 같아요</small></span></li></ul>
+     <li data-k="c"><span>B를 '달려옴'으로 바꿔 충돌시키기<small>서로 달려와도 충격량의 크기는 같아요</small></span></li></ul>
     <ul class="todo" id="todoE" data-p="egg" hidden>
      <li data-k="a"><span>방석 2 cm로 떨어뜨려 B 달걀 지키기<small>충돌 시간이 길어져 평균 힘이 작아졌어요</small></span></li>
      <li data-k="b"><span>높이 1.5에서 방석 0.5로 떨어뜨리기<small>방석이 얇으면 시간이 짧아 힘이 커서 깨져요</small></span></li>
