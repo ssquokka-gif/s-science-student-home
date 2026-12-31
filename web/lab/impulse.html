@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>충격량 실험실 · S과학수학학원</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="bench.css"><link rel="stylesheet" href="phys.css"><link rel="modulepreload" href="../vendor/three.js">
+</head>
+<body class="ph"><div class="app" id="app">
+<header class="bar">
+  <a class="icb" href="/" aria-label="실험·게임 목록으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <h1>충격량 실험실</h1>
+  <div class="tabs" role="tablist" id="tabs"><button role="tab" data-t="push" aria-selected="true">수레 밀기</button><button role="tab" data-t="hit" aria-selected="false">두 수레 충돌</button><button role="tab" data-t="egg" aria-selected="false">달걀 안전장치</button></div>
+</header>
+<section class="view" aria-label="실험대"><canvas class="gl" tabindex="0" aria-label="입체 실험 화면"></canvas><div class="lbs" aria-hidden="true"></div>
+  <div class="vbtn"><button id="mute" type="button" aria-label="소리 끄기" aria-pressed="false"><svg class="on" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg><svg class="off" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/></svg></button><button id="home" type="button" aria-label="처음 시점으로"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg></button><button id="wide" type="button" aria-label="크게 보기" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M4 9V4h5"/></svg></button></div>
+  <p class="cap" id="cap"></p><div class="hint" id="hint"></div></section>
+<div class="gr"><canvas id="graph" role="img" aria-label="힘–시간 그래프"></canvas></div>
+<div class="fx" id="fx" role="img" aria-label="공식"></div>
+<section class="side">
+  <div class="row"><button class="btn go" id="run" type="button">밀기</button><button class="btn" id="reset" type="button">처음으로</button><button class="btn sm" id="slow" type="button" aria-pressed="false">천천히</button></div>
+  <div data-p="push" class="rgs"><div class="row"><label class="rg v"><span>힘 F <output id="oF"></output></span><input id="iF" type="range" min="1" max="10" step="1" value="4" aria-label="미는 힘"></label>
+   <label class="rg v"><span>시간 Δt <output id="oT"></output></span><input id="iT" type="range" min="0.5" max="4" step="0.5" value="2" aria-label="미는 시간"></label></div>
+   <div class="row"><span class="l keep">처음 속력</span><div class="seg" id="v0"><button data-v="0" aria-pressed="true">멈춤</button><button data-v="2" aria-pressed="false">2 m/s</button><button data-v="4" aria-pressed="false">4 m/s</button></div></div></div>
+  <div data-p="hit" hidden class="rgs"><div class="row"><span class="l keep">A</span><div class="seg" id="mA"><button data-v="1" aria-pressed="false">1 kg</button><button data-v="2" aria-pressed="true">2 kg</button><button data-v="3" aria-pressed="false">3 kg</button></div><span class="l keep">B</span><div class="seg" id="mB"><button data-v="1" aria-pressed="false">1 kg</button><button data-v="2" aria-pressed="true">2 kg</button><button data-v="3" aria-pressed="false">3 kg</button></div></div>
+   <div class="row"><div class="seg" id="vB"><button data-v="0" aria-pressed="true">B는 멈춤</button><button data-v="-2" aria-pressed="false">B 달려옴</button></div><div class="seg" id="kind"><button data-v="bounce" aria-pressed="true">튕겨 나감</button><button data-v="stick" aria-pressed="false">붙어서 감</button></div></div></div>
+  <div data-p="egg" hidden class="rgs"><div class="row"><span class="l keep">높이(m)</span><div class="seg" id="eh"><button data-v="0.5" aria-pressed="false">0.5</button><button data-v="1" aria-pressed="true">1</button><button data-v="1.5" aria-pressed="false">1.5</button><button data-v="2" aria-pressed="false">2</button></div></div>
+   <div class="row"><span class="l keep">방석(cm)</span><div class="seg" id="ed"><button data-v="0.5" aria-pressed="false">0.5</button><button data-v="1" aria-pressed="false">1</button><button data-v="2" aria-pressed="true">2</button><button data-v="4" aria-pressed="false">4</button></div></div></div>
+  <dl class="nums3" id="nums"></dl>
+  <p class="say" id="msg"></p>
+  <button class="more" id="more" type="button" aria-expanded="false" aria-controls="sheet"><span>자세히 · 직접 해 보기</span><output id="qn"></output></button>
+  <section class="sheet" id="sheet" aria-label="자세한 설명"><button class="x" type="button" aria-label="닫기">×</button>
+   <section class="quest"><h2>직접 해 보기</h2>
+    <ul class="todo" id="todoP" data-p="push">
+     <li data-k="a"><span>힘 6 N을 2 s 동안 밀어 충격량 12 N·s 만들기<small>그래프 직사각형의 넓이가 충격량이에요</small></span></li>
+     <li data-k="b"><span>힘 3 N으로 4 s 밀어 같은 충격량 만들기<small>힘이 작아도 오래 밀면 같은 충격량이에요</small></span></li>
+     <li data-k="c"><span>처음 속력 4 m/s인 수레를 밀기<small>충격량 = 나중 운동량 − 처음 운동량이에요</small></span></li></ul>
+    <ul class="todo" id="todoH" data-p="hit" hidden>
+     <li data-k="a"><span>충돌시켜 A와 B가 받은 충격량 비교하기<small>크기가 같고 방향이 반대예요</small></span></li>
+     <li data-k="b"><span>B를 3 kg으로 바꾸고 다시 충돌시키기<small>질량이 달라도 크기는 같아요</small></span></li>
+     <li data-k="c"><span>'붙어서 감'으로 충돌시키기<small>붙어도 충격량의 크기는 같아요</small></span></li></ul>
+    <ul class="todo" id="todoE" data-p="egg" hidden>
+     <li data-k="a"><span>방석 2 cm로 떨어뜨려 B 달걀 지키기<small>충돌 시간이 길어져 평균 힘이 작아졌어요</small></span></li>
+     <li data-k="b"><span>높이 1.5에서 방석 0.5로 떨어뜨리기<small>방석이 얇으면 시간이 짧아 힘이 커서 깨져요</small></span></li>
+     <li data-k="c"><span>높이 2 m에서도 B 달걀을 지키는 방석 고르기<small>높이가 올라가면 더 두꺼운 방석이 필요해요</small></span></li></ul></section>
+   <h2>이렇게 생각해요</h2><ol class="why" id="why"></ol>
+   <p class="note" id="note"></p>
+  </section>
+</section>
+</div>
+<script type="module" src="impulse.js"></script></body></html>
