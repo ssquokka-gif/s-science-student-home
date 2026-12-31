@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>지질 시대 대탐험 · S과학수학학원</title><link rel="stylesheet" href="lab.css">
+<style>.lane{display:grid;gap:8px;margin-top:10px}
+.slot{min-height:54px;border:2px dashed var(--ink);border-radius:12px;padding:8px 12px;display:flex;align-items:center;gap:10px;background:#fff;font-weight:700}
+.slot small{color:var(--muted);font-weight:400}
+.slot.ok{border-style:solid;background:#e9f9f0}.slot.bad{background:#ffe9e4;animation:sh .3s}
+.num{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;flex:none}
+.cards{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.card{min-height:44px;padding:8px 12px;border:2px solid var(--ink);border-radius:10px;background:var(--yel);font:inherit;font-weight:700;cursor:pointer;box-shadow:0 3px 0 var(--ink);text-align:left}
+.card.used{opacity:.3;pointer-events:none}
+.card small{display:block;font-weight:400;color:#333}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.score{display:flex;gap:14px;flex-wrap:wrap}</style></head>
+<body><div class="wrap">
+<div class="top"><a class="back" href="/">← 실험·게임으로</a><span class="brand">S과학수학학원 · 쿼카T</span></div>
+<h1>지질 시대 대탐험</h1>
+<p class="lead">오래된 시대부터 차례로 올라와요. 지금 칸에 들어갈 시대를 눌러 골라요. 힌트 문장을 읽어 봐요!</p>
+<div class="panel" style="margin-top:0"><div class="score"><span>단계 <b id="st">1</b> / 6</span><span>실수 <b id="er">0</b>번</span></div>
+ <div class="lane" id="lane"></div><div class="cards" id="cards"></div><div class="row" id="end"></div></div>
+<p class="note">시대 순서(오래된 것 → 최근): 선캄브리아 시대 → 고생대 → 중생대 → 신생대. 고생대·중생대·신생대는 대표 생물이 달라요.</p>
+</div>
+<script>
+// 단계마다 순서 맞추기. [이름, 힌트]  (오래된 것 → 최근)
+const L=[
+ {t:'큰 시대 4개',s:[['선캄브리아 시대','지구 역사의 약 88%. 화석이 거의 없음'],['고생대','삼엽충, 필석, 최초의 육상 식물'],['중생대','공룡과 암모나이트의 시대'],['신생대','포유류가 번성, 현재가 속한 시대']]},
+ {t:'고생대 기(紀) 순서',s:[['캄브리아기','삼엽충 번성, 생물 종류 폭발'],['오르도비스기','필석, 해양 무척추동물'],['실루리아기','최초의 육상 식물'],['데본기','어류 번성'],['석탄기','양치식물 숲, 곤충'],['페름기','판게아, 말기 대멸종']]},
+ {t:'중생대 기 순서',s:[['트라이아스기','공룡의 출현'],['쥐라기','공룡 번성, 시조새'],['백악기','공룡 멸종 (말기)']]},
+ {t:'신생대 기 순서',s:[['팔레오기','포유류 분화'],['네오기','포유류 번성'],['제4기','인류의 출현·빙하기']]},
+ {t:'생물 등장 순서 (먼저 → 나중)',s:[['삼엽충','고생대 초'],['어류','고생대 중기'],['공룡','중생대'],['매머드·인류','신생대']]},
+ {t:'화석으로 시대 알기',s:[['필석','고생대 오르도비스기 표준 화석'],['삼엽충','고생대 표준 화석'],['암모나이트','중생대 표준 화석'],['화폐석','신생대 표준 화석']]}
+];
+const $=id=>document.getElementById(id);let si=0,pos=0,err=0,shuf=[];
+function start(){const lv=L[si];$('st').textContent=si+1;pos=0;shuf=lv.s.map((x,i)=>i).sort(()=>Math.random()-.5);$('end').innerHTML='';
+ $('lane').innerHTML=`<b style="font-size:17px">${lv.t}</b>`+lv.s.map((x,i)=>`<div class="slot" id="s${i}"><span class="num">${i+1}</span><span>${i===0?'가장 오래된 시대':i===lv.s.length-1?'가장 최근':'?'}</span></div>`).join('');
+ $('cards').innerHTML=shuf.map(i=>`<button type="button" class="card" data-i="${i}">${lv.s[i][0]}<small>${lv.s[i][1]}</small></button>`).join('')}
+$('cards').onclick=e=>{const c=e.target.closest('.card');if(!c)return;const i=+c.dataset.i,lv=L[si],sl=$('s'+pos);
+ if(i===pos){sl.classList.remove('bad');sl.classList.add('ok');sl.innerHTML=`<span class="num">${pos+1}</span><span>${lv.s[i][0]} <small>${lv.s[i][1]}</small></span>`;c.classList.add('used');pos++;
+  if(pos===lv.s.length){if(si<L.length-1)$('end').innerHTML='<button class="b pri" type="button" id="nx">다음 단계 →</button>',$('nx').onclick=()=>{si++;start()};
+   else $('end').innerHTML=`<span class="big">모두 완성! 실수 ${err}번</span><button class="b" id="re" type="button">처음부터 다시</button>`,$('re').onclick=()=>{si=0;err=0;$('er').textContent=0;start()}}}
+ else{err++;$('er').textContent=err;sl.classList.remove('bad');void sl.offsetWidth;sl.classList.add('bad')}};
+start();
+</script></body></html>
