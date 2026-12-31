@@ -136,3 +136,6 @@ body[data-level="중"] .fx{display:none!important}
 .ph .tabs .hi2{}
 body[data-level="중"] .ph .tabs .hi2,body[data-level="중"].ph .tabs .hi2{visibility:hidden;pointer-events:none}
 @media (max-width:360px){.ph .lvs{width:112px}.ph .lvs button{padding:0 4px;font-size:11.5px}.ph .by{font-size:10.5px}.ph .bar h1{font-size:15px}}
+.ph .nums3 dd{white-space:nowrap}
+.ph .nums3 dt{white-space:nowrap}
+.ph .nums3 dd small{display:block;font-size:10.5px;font-weight:700;color:var(--sub);line-height:1.1}
