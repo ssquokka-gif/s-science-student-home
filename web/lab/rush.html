@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><meta name="robots" content="noindex">
+<title>원소 러시 · S과학수학학원</title><link rel="stylesheet" href="lab.css">
+<style>
+.stage{max-width:420px;margin:0 auto;position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
+.hud{max-width:420px;margin:8px auto}
+.ctl{display:flex;gap:10px;max-width:420px;margin:10px auto}.ctl button{flex:1;min-height:60px;font-size:24px}
+#ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:18px;background:rgba(9,18,33,.9);overflow:auto}
+#ov[hidden]{display:none}
+#ov h2{font-size:30px;margin:0;color:var(--cloud)}#ov p{margin:0;color:var(--muted);font-size:15px}
+#ov .stat{display:flex;gap:18px;font-weight:800;font-size:15px}#ov .stat b{display:block;font-size:26px;color:var(--aqua)}
+#ov ul{list-style:none;margin:0;padding:0;font-size:14px;text-align:left;width:100%}#ov li{padding:4px 0;border-bottom:1px solid var(--line)}#ov li b{color:var(--aqua)}
+#ov .b{min-width:180px;min-height:54px;font-size:18px}
+.tg{min-width:44px;padding:0 10px!important}
+</style></head>
+<body><div class="wrap">
+<div class="top"><a class="back" href="/">← 실험·게임으로</a><span class="brand">S과학수학학원 · 쿼카T</span></div>
+<div class="hd"><canvas class="qk" width="64" height="64"></canvas><h1>원소 러시</h1></div>
+<div class="hud"><span>점수 <b id="sc">0</b></span><span>레벨 <b id="lv">1</b></span><span id="hp" aria-label="목숨">♥♥♥</span><span>최고 <b id="bs">0</b></span><button class="b tg" id="mu" type="button" aria-label="소리 켜고 끄기">🔊</button></div>
+<div class="stage"><canvas id="cv" width="420" height="620" aria-label="원소 러시 게임 화면"></canvas>
+ <div id="ov"><canvas class="qk" width="84" height="84"></canvas><h2>원소 러시</h2><p>질문이 내려오면 정답 길로 달려요.<br>화면 왼쪽·오른쪽을 누르거나 밀어요.<br>(키보드 ← → 도 돼요)</p><p>연속으로 맞히면 점수가 커지고 레벨이 오를수록 빨라져요!</p><div class="stat"><span>최고 기록<b id="ob">0</b></span></div><button class="b pri" id="go" type="button">시작</button></div></div>
+<div class="ctl"><button class="b" id="L" type="button" aria-label="왼쪽으로">◀</button><button class="b" id="R" type="button" aria-label="오른쪽으로">▶</button></div>
+<p class="note" style="text-align:center">레벨이 오르면 새 문제 종류가 나와요. 틀린 문제는 다음 판에 다시 나와요.</p>
+</div>
+<script type="module">
+import { quokka, avatar, C } from './qk.js';
+avatar();
+// ───────── 한곳에 모은 값 (속도·점수·단계는 여기만 고치면 돼요) ─────────
+const CFG = {
+  lives: 3,             // 시작 목숨
+  qPerLevel: 6,         // 레벨 하나 올리는 데 필요한 정답 수
+  maxLevel: 10,
+  speedBase: 130,       // 1레벨 문제 내려오는 속도(px/초)
+  speedStep: 22,        // 레벨마다 늘어나는 속도
+  speedMax: 340,
+  basePoints: 10,       // 정답 기본 점수
+  comboStep: 3,         // 연속 몇 개마다 배수 +1
+  maxMult: 5,
+  feverAt: 8,           // 연속 정답이 이만큼이면 피버
+  feverQuestions: 5,    // 피버가 이어지는 문제 수
+  feverMult: 2,
+  lifeEvery: 10,        // 연속 정답 이만큼마다 목숨 +1(최대 시작 목숨까지)
+  levelBonus: 20,       // 레벨업 보너스 = 이 값 × 새 레벨
+  missRate: 0.2,        // 이전에 틀린 문제가 다시 나올 확률
+  laneEase: 24          // 좌우 이동이 붙는 빠르기(클수록 즉시)
+};
+// 레벨마다 나오는 원소 범위와 문제 종류
+// 종류: 0 이름→기호, 1 기호→이름, 2 기호→원자 번호, 3 번호→주기, 4 족, 5 금속/비금속, 6 원자가 전자 수, 7 18족 찾기
+const LV = [
+  { z: 10, t: [0, 1] }, { z: 10, t: [0, 1, 2] }, { z: 18, t: [1, 2, 3] }, { z: 18, t: [2, 3, 4] }, { z: 20, t: [3, 4, 5] },
+  { z: 20, t: [4, 5, 6] }, { z: 20, t: [2, 4, 5, 6] }, { z: 20, t: [4, 6, 7, 5] }, { z: 20, t: [0, 1, 2, 3, 4, 5, 6, 7] }, { z: 20, t: [3, 4, 5, 6, 7] }
+];
+const NEWT = ['워밍업', '새 문제: 원자 번호', '새 문제: 주기', '새 문제: 족', '새 문제: 금속·비금속', '새 문제: 원자가 전자', '섞어 나와요', '새 문제: 18족 찾기', '모든 문제 총출동!', '최종 레벨!'];
+// ───────── 과학 자료 (1~20번) ─────────
+const EL = ['H','He','Li','Be','B','C','N','O','F','Ne','Na','Mg','Al','Si','P','S','Cl','Ar','K','Ca'];
+const NM = ['수소','헬륨','리튬','베릴륨','붕소','탄소','질소','산소','플루오린','네온','나트륨','마그네슘','알루미늄','규소','인','황','염소','아르곤','칼륨','칼슘'];
+const PER = z => z <= 2 ? 1 : z <= 10 ? 2 : z <= 18 ? 3 : 4;
+const GRP = z => z === 1 ? 1 : z === 2 ? 18 : z <= 4 ? z - 2 : z <= 10 ? z + 8 : z <= 12 ? z - 10 : z <= 18 ? z : z - 18;
+const VAL = z => { const g = GRP(z); return z === 2 ? 2 : g <= 2 ? g : g - 10; };           // 원자가 전자 수 (He 2, 18족 8)
+const METAL = [3, 4, 11, 12, 13, 19, 20];                                                      // 붕소·규소(준금속)는 문제에서 뺐어요
+const rnd = n => Math.floor(Math.random() * n), pick = a => a[rnd(a.length)];
+const shuf = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
+let miss = []; try { miss = JSON.parse(localStorage.getItem('ss-rush-miss') || '[]'); } catch {}
+function make(level, force){
+  const L = LV[level - 1]; let z, t;
+  if (force){ z = force.z; t = force.t } else { z = 1 + rnd(L.z); t = pick(L.t) }
+  if (!force && miss.length && Math.random() < CFG.missRate){ const m = pick(miss); if (m.z <= L.z){ z = m.z; t = m.t } }
+  const i = z - 1; let q, a, pool;
+  if (t === 5 && [5, 14].includes(z)) z = 11, t = 5;                                          // B·Si 는 금속 문제에서 제외
+  switch (t){
+    case 0: q = `${NM[z-1]}의 원소 기호는?`; a = EL[z-1]; pool = EL.slice(0, L.z); break;
+    case 1: q = `${EL[z-1]} 는 무슨 원소?`; a = NM[z-1]; pool = NM.slice(0, L.z); break;
+    case 2: q = `${EL[z-1]}(${NM[z-1]})의 원자 번호는?`; a = z; pool = [z - 2, z - 1, z + 1, z + 2, z + 3].filter(n => n >= 1 && n <= L.z); break;
+    case 3: q = `원자 번호 ${z}번(${EL[z-1]})은 몇 주기?`; a = PER(z) + '주기'; pool = [1, 2, 3, 4].map(n => n + '주기'); break;
+    case 4: q = `${EL[z-1]}(${NM[z-1]})은 몇 족?`; a = GRP(z) + '족'; pool = [1, 2, 13, 14, 15, 16, 17, 18].map(n => n + '족'); break;
+    case 5: q = `${EL[z-1]}(${NM[z-1]})는?`; a = METAL.includes(z) ? '금속' : '비금속'; pool = ['금속', '비금속', '준금속']; break;
+    case 6: q = `${EL[z-1]}의 원자가 전자는 몇 개?`; a = VAL(z) + '개'; pool = [1, 2, 3, 4, 5, 6, 7, 8].map(n => n + '개'); break;
+    default: { q = '18족(비활성 기체)은?'; const ng = [2, 10, 18]; z = pick(ng); a = EL[z - 1]; pool = EL.filter((_, k) => !ng.includes(k + 1) && k < L.z); }
+  }
+  if (t === 5){ if (a === '비금속') pool = ['금속', '비금속'] }
+  const o = [a]; for (const x of shuf(pool)){ if (o.length >= (t === 5 ? 2 : 3)) break; if (x !== a && !o.includes(x)) o.push(x) }
+  while (o.length < 3) o.push(o.length === 2 && t === 5 ? '?' : String(rnd(20)));
+  const ordered = t === 2 || t === 3 || t === 4 || t === 6 ? o.sort((x, y) => parseFloat(x) - parseFloat(y)) : shuf(o);
+  return { q, o: ordered.length === 2 ? [ordered[0], '', ordered[1]] : ordered, a, z, t, two: ordered.length === 2 };
+}
+// ───────── 소리 (끌 수 있어요) ─────────
+let AC = null, muted = localStorage.getItem('ss-lab-mute') === '1';
+function ac(){ if (!AC){ try { AC = new (window.AudioContext || window.webkitAudioContext)() } catch {} } if (AC && AC.state === 'suspended') AC.resume(); return AC }
+function tone(f, d = .12, type = 'square', v = .06, at = 0, slide = 0){ if (muted) return; const a = ac(); if (!a) return; const o = a.createOscillator(), g = a.createGain(), t0 = a.currentTime + at;
+  o.type = type; o.frequency.setValueAtTime(f, t0); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, f + slide), t0 + d); g.gain.setValueAtTime(v, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + d);
+  o.connect(g).connect(a.destination); o.start(t0); o.stop(t0 + d + .02) }
+const SFX = {
+  move: () => tone(300, .04, 'triangle', .04),
+  ok: c => { const b = 440 * Math.pow(1.0595, Math.min(c, 12)); tone(b, .09, 'square', .05); tone(b * 1.5, .12, 'square', .05, .07) },
+  bad: () => { tone(160, .28, 'sawtooth', .07, 0, -90) },
+  level: () => [523, 659, 784, 1046].forEach((f, k) => tone(f, .14, 'square', .06, k * .08)),
+  over: () => [392, 330, 262, 196].forEach((f, k) => tone(f, .2, 'triangle', .07, k * .14)),
+  life: () => { tone(880, .1, 'sine', .06); tone(1320, .16, 'sine', .06, .09) }
+};
+const $ = id => document.getElementById(id), cv = $('cv'), c = cv.getContext('2d'), W = 420, H = 620, CY = H - 90, HIT = CY - 34;
+$('mu').textContent = muted ? '🔇' : '🔊';
+$('mu').onclick = () => { muted = !muted; localStorage.setItem('ss-lab-mute', muted ? '1' : '0'); $('mu').textContent = muted ? '🔇' : '🔊'; if (!muted) SFX.move() };
+// ───────── 게임 상태 ─────────
+let S = null, lane = 1, px = 1, run = false, paused = false, best = +(localStorage.getItem('ss-rush-best') || 0), last = 0, t = 0;
+let parts = [], pops = [], flash = 0, shake = 0, banner = null, mood = 'ok', moodT = 0, scroll = 0;
+$('bs').textContent = best; $('ob').textContent = best;
+const speedOf = lv => Math.min(CFG.speedMax, CFG.speedBase + (lv - 1) * CFG.speedStep);
+function newQ(){ S.Q = make(S.level); S.y = -70; S.done = false }
+function begin(){ ac(); S = { score: 0, level: 1, lives: CFG.lives, combo: 0, maxCombo: 0, ok: 0, total: 0, inLevel: 0, fever: 0, wrong: [], perfect: true }; lane = 1; px = 1; parts = []; pops = []; banner = { t: 1.6, a: '레벨 1', b: '워밍업' };
+  newQ(); run = true; paused = false; $('ov').hidden = true; hud(); last = performance.now(); requestAnimationFrame(loop) }
+function hud(){ $('sc').textContent = S.score; $('lv').textContent = S.level; $('hp').textContent = '♥'.repeat(Math.max(0, S.lives)) + '♡'.repeat(Math.max(0, CFG.lives - S.lives)) }
+function move(d){ const n = Math.max(0, Math.min(2, lane + d)); if (n !== lane){ lane = n; SFX.move(); navigator.vibrate?.(8) } if (!run) draw() }
+$('L').onpointerdown = e => { e.preventDefault(); move(-1) }; $('R').onpointerdown = e => { e.preventDefault(); move(1) }; $('go').onclick = begin;
+addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'a') move(-1); else if (e.key === 'ArrowRight' || e.key === 'd') move(1); else if ((e.key === ' ' || e.key === 'Enter') && !run && !$('ov').hidden) begin() });
+let sx = null;
+cv.addEventListener('pointerdown', e => { sx = e.clientX; if (!run) return; const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width; move(x < .5 ? -1 : 1) });
+cv.addEventListener('pointermove', e => { if (sx != null && run && Math.abs(e.clientX - sx) > 36){ move(e.clientX > sx ? 1 : -1); sx = e.clientX } });
+['pointerup', 'pointercancel'].forEach(n => cv.addEventListener(n, () => { sx = null }));
+document.addEventListener('visibilitychange', () => { if (document.hidden && run) paused = true; else if (paused){ paused = false; last = performance.now(); requestAnimationFrame(loop) } });
+function burst(x, y, col, n = 16){ for (let k = 0; k < n; k++){ const a = Math.random() * 6.283, v = 80 + Math.random() * 220; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80, life: .6 + Math.random() * .3, col: col[k % col.length], r: 2 + Math.random() * 3 }) } }
+function pop(x, y, text, col, big){ pops.push({ x, y, text, col, life: 1, big }) }
+function resolve(){
+  const Q = S.Q, o = Q.o[lane], ok = o === Q.a; S.total++; S.done = true; const X = px * 140 + 70;
+  if (ok){
+    S.combo++; S.ok++; S.inLevel++; S.maxCombo = Math.max(S.maxCombo, S.combo);
+    if (S.combo >= CFG.feverAt && !S.fever){ S.fever = CFG.feverQuestions; banner = { t: 1.2, a: '피버!', b: `${CFG.feverQuestions}문제 동안 점수 ×${CFG.feverMult}` } }
+    const mult = Math.min(CFG.maxMult, 1 + Math.floor(S.combo / CFG.comboStep)) * (S.fever ? CFG.feverMult : 1), pts = CFG.basePoints * mult; S.score += pts;
+    if (S.fever) S.fever--;
+    SFX.ok(S.combo); navigator.vibrate?.(15); burst(X, CY - 20, [C.aqua, C.cloud, C.peach]); pop(X, CY - 70, '+' + pts, C.aqua, mult > 1); if (S.combo > 1) pop(X, CY - 100, S.combo + ' 연속!', C.peach);
+    flash = .25; mood = 'win'; moodT = .5; miss = miss.filter(m => !(m.z === Q.z && m.t === Q.t));
+    if (S.combo % CFG.lifeEvery === 0 && S.lives < CFG.lives){ S.lives++; SFX.life(); pop(X, CY - 130, '목숨 +1', C.point, true) }
+    if (S.inLevel >= CFG.qPerLevel && S.level < CFG.maxLevel){ S.level++; S.inLevel = 0; const bonus = CFG.levelBonus * S.level + (S.perfect ? 30 : 0); S.score += bonus; S.perfect = true; SFX.level(); banner = { t: 1.8, a: '레벨 ' + S.level, b: NEWT[S.level - 1] || ('속도 ' + Math.round(speedOf(S.level))), c: '+' + bonus }; burst(W / 2, H / 2, [C.azure, C.aqua, C.cloud, C.point], 30) }
+  } else {
+    S.combo = 0; S.lives--; S.perfect = false; S.fever = 0; shake = .35; flash = -.3; SFX.bad(); navigator.vibrate?.([30, 40, 30]); mood = 'oops'; moodT = .6; burst(X, CY - 20, [C.point, C.mocha], 12); pop(X, CY - 70, '정답: ' + Q.a, C.point, true);
+    S.wrong.push({ q: Q.q, a: Q.a }); if (!miss.some(m => m.z === Q.z && m.t === Q.t)) miss.push({ z: Q.z, t: Q.t }); miss = miss.slice(-12);
+  }
+  try { localStorage.setItem('ss-rush-miss', JSON.stringify(miss)) } catch {}
+  hud(); S.hold = ok ? .12 : .55;
+  if (S.lives <= 0) return over();
+}
+function over(){
+  run = false; SFX.over(); const isBest = S.score > best; if (isBest){ best = S.score; localStorage.setItem('ss-rush-best', best) } $('bs').textContent = best;
+  const seen = new Set(), list = S.wrong.filter(w => !seen.has(w.q) && seen.add(w.q)).slice(0, 5), acc = S.total ? Math.round(S.ok / S.total * 100) : 0;
+  $('ov').innerHTML = `<canvas class="qk" width="84" height="84"></canvas><h2>${isBest ? '새 최고 기록!' : '게임 끝'}</h2><div class="stat"><span>점수<b>${S.score}</b></span><span>레벨<b>${S.level}</b></span><span>최대 연속<b>${S.maxCombo}</b></span><span>정답률<b>${acc}%</b></span></div>`
+    + (list.length ? `<p>다시 볼 문제</p><ul>${list.map(w => `<li>${w.q} → <b>${w.a}</b></li>`).join('')}</ul>` : '<p>틀린 문제가 없었어요!</p>') + `<button class="b pri" id="go2" type="button">다시 도전</button>`;
+  avatar('#ov .qk', isBest ? 'win' : 'oops'); $('ov').hidden = false; $('go2').onclick = begin; draw();
+}
+function loop(now){
+  if (!run || paused) return; const dt = Math.min(.04, (now - last) / 1000); last = now; t += dt;
+  const sp = speedOf(S.level); scroll = (scroll + sp * dt) % 56;
+  px += (lane - px) * Math.min(1, dt * CFG.laneEase);
+  if (S.hold > 0){ S.hold -= dt } else if (!S.done){ S.y += sp * dt * (S.y < 40 ? 1.4 : 1); if (S.y + 60 >= HIT) resolve() }
+  if (S.hold <= 0 && S.done && run){ newQ() }
+  parts.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 520 * dt; p.life -= dt }); parts = parts.filter(p => p.life > 0);
+  pops.forEach(p => { p.y -= 46 * dt; p.life -= dt * .9 }); pops = pops.filter(p => p.life > 0);
+  flash += (0 - flash) * Math.min(1, dt * 6); if (shake > 0) shake -= dt; if (moodT > 0) moodT -= dt; else mood = 'ok'; if (banner){ banner.t -= dt; if (banner.t <= 0) banner = null }
+  draw(); if (run) requestAnimationFrame(loop)
+}
+function draw(){
+  c.save(); if (shake > 0) c.translate((Math.random() - .5) * 12, (Math.random() - .5) * 6);
+  c.fillStyle = C.ink; c.fillRect(-10, -10, W + 20, H + 20);
+  const fv = S && S.fever; for (let i = 0; i < 3; i++){ c.fillStyle = fv ? (i % 2 ? 'rgba(50,157,210,.28)' : 'rgba(50,157,210,.18)') : (i % 2 ? 'rgba(50,157,210,.14)' : 'rgba(50,157,210,.06)'); c.fillRect(i * 140, 0, 140, H) }
+  c.strokeStyle = 'rgba(133,206,209,.35)'; c.lineWidth = 3; c.setLineDash([22, 34]); c.lineDashOffset = -scroll * 1; [140, 280].forEach(x => { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke() }); c.setLineDash([]);
+  if (S){
+    const Q = S.Q, y = S.y; c.fillStyle = C.azure; c.fillRect(0, 0, W, 70); c.fillStyle = C.ink; c.textAlign = 'center'; c.font = 'bold 21px "Noto Sans KR",sans-serif'; c.fillText(Q.q, W / 2, 33);
+    c.font = '12px "Noto Sans KR",sans-serif'; c.fillText(`레벨 ${S.level} · 연속 ${S.combo}${S.fever ? ' · 피버 ×' + CFG.feverMult : ''} · ${Math.min(S.inLevel, CFG.qPerLevel)}/${CFG.qPerLevel}`, W / 2, 56);
+    Q.o.forEach((tx, i) => { if (!tx) return; const gx = i * 140 + 70; const hit = S.done && i === lane, right = tx === Q.a; c.fillStyle = S.done && right ? C.aqua : S.done && hit ? C.point : C.cloud; c.strokeStyle = C.azure; c.lineWidth = 3; c.beginPath(); c.roundRect(gx - 58, y, 116, 60, 14); c.fill(); c.stroke(); c.fillStyle = C.ink; c.font = 'bold 22px "Noto Sans KR",sans-serif'; c.fillText(tx, gx, y + 38) });
+    const X = px * 140 + 70, bob = Math.sin(t * 16) * 2; quokka(c, X, CY + bob, 1.25, mood); const lean = (lane - px) * 8; void lean;
+    if (S.fever){ c.strokeStyle = C.point; c.lineWidth = 3; c.beginPath(); c.arc(X, CY - 4, 44 + Math.sin(t * 12) * 2, 0, 7); c.stroke() }
+  }
+  parts.forEach(p => { c.globalAlpha = Math.max(0, p.life * 1.4); c.fillStyle = p.col; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fill() }); c.globalAlpha = 1;
+  pops.forEach(p => { c.globalAlpha = Math.min(1, p.life * 1.6); c.fillStyle = p.col; c.font = (p.big ? 'bold 26px' : 'bold 20px') + ' "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.fillText(p.text, p.x, p.y) }); c.globalAlpha = 1;
+  if (flash > .01){ c.fillStyle = `rgba(133,206,209,${flash})`; c.fillRect(0, 0, W, H) } else if (flash < -.01){ c.fillStyle = `rgba(255,76,43,${-flash})`; c.fillRect(0, 0, W, H) }
+  if (banner){ const a = Math.min(1, banner.t * 2); c.globalAlpha = a; c.fillStyle = 'rgba(9,18,33,.78)'; c.fillRect(0, H / 2 - 70, W, 130); c.fillStyle = C.aqua; c.textAlign = 'center'; c.font = 'bold 40px "Noto Sans KR",sans-serif'; c.fillText(banner.a, W / 2, H / 2 - 18); c.fillStyle = C.cloud; c.font = 'bold 18px "Noto Sans KR",sans-serif'; c.fillText(banner.b || '', W / 2, H / 2 + 14); if (banner.c){ c.fillStyle = C.peach; c.fillText(banner.c, W / 2, H / 2 + 42) } c.globalAlpha = 1 }
+  c.restore();
+}
+window.__rush = { get S(){ return S }, get lane(){ return lane }, move, begin };   // 시험용
+draw();
+</script></body></html>

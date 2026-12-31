@@ -1,24 +1,31 @@
-:root{--bg:#fff;--ink:#111827;--muted:#4b5563;--line:#d6dbe4;--grid:#e6ebf2;--yel:#ffd23f;--acc:#ff5a36;--blue:#2f6bff;--ok:#0f8a5f}
+/* 실험·게임 공통 모양. 색: 배색 18번(전시·미디어아트) Midnight Ink #091221 · Azure Blue #329DD2 · 포인트 Vermilion Orange #FF4C2B, 글씨는 Cloud Dancer #F0EEE9 (모두 디자인 색 모음.md의 값) */
+:root{--ink:#091221;--azure:#329DD2;--point:#FF4C2B;--cloud:#F0EEE9;--mocha:#A47864;--peach:#FFBE98;--aqua:#85CED1;--line:rgba(50,157,210,.55);--soft:rgba(50,157,210,.12);--muted:rgba(240,238,233,.72)}
 *{box-sizing:border-box}
-body{margin:0;color:var(--ink);font:16px/1.6 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;background-color:#fff;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px}
-.wrap{max-width:880px;margin:0 auto;padding:14px 16px 40px}
+body{margin:0;color:var(--cloud);font:16px/1.6 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;background:var(--ink);background-image:radial-gradient(rgba(50,157,210,.28) 1.2px,transparent 1.4px);background-size:26px 26px}
+.wrap{max-width:880px;margin:0 auto;padding:14px 16px 44px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
-.back{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:2px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink);font-weight:700;text-decoration:none}
-.brand{font-size:14px;color:var(--muted)}
-h1{font-family:"Do Hyeon","Noto Sans KR",sans-serif;font-weight:400;font-size:clamp(28px,6vw,40px);line-height:1.15;margin:4px 0 4px}
+.back{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:2px solid var(--azure);border-radius:999px;color:var(--cloud);font-weight:700;text-decoration:none}
+.brand{font-size:13px;color:var(--muted)}
+.hd{display:flex;align-items:center;gap:12px}
+.hd canvas{flex:none;width:64px;height:64px}
+h1{font-weight:800;font-size:clamp(26px,6vw,38px);line-height:1.2;margin:4px 0;letter-spacing:-.02em}
 .lead{margin:0 0 14px;color:var(--muted)}
-.stage{border:2px solid var(--ink);border-radius:14px;background:#fff;box-shadow:0 4px 0 var(--ink);overflow:hidden;touch-action:none}
+.stage{border:2px solid var(--azure);border-radius:16px;background:rgba(0,0,0,.25);overflow:hidden;touch-action:none}
 .stage svg,.stage canvas{display:block;width:100%;height:auto}
-.panel{margin-top:16px;border:2px solid var(--ink);border-radius:14px;background:#fff;padding:14px 16px}
-.panel h2{font-size:18px;margin:0 0 8px}
+.panel{margin-top:16px;border:2px solid var(--line);border-radius:16px;background:var(--soft);padding:14px 16px}
+.panel h2{font-size:17px;margin:0 0 8px;color:var(--aqua)}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
-button.b{min-height:44px;padding:0 16px;border:2px solid var(--ink);border-radius:10px;background:#fff;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 3px 0 var(--ink)}
-button.b:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
-button.b.on{background:var(--yel)}
-button.b.pri{background:var(--ink);color:#fff;box-shadow:0 3px 0 var(--acc)}
-input[type=range]{width:100%;min-height:44px;accent-color:var(--blue)}
-.meter{font-weight:800}
+button.b{min-height:46px;padding:0 16px;border:2px solid var(--azure);border-radius:12px;background:transparent;color:var(--cloud);font:inherit;font-weight:700;cursor:pointer}
+button.b:active{transform:translateY(2px)}
+button.b.on{background:var(--azure);color:var(--ink)}
+button.b.pri{background:var(--point);border-color:var(--point);color:var(--ink)}
+button.b:disabled{opacity:.4}
+input[type=range]{width:100%;min-height:44px;accent-color:var(--azure)}
+.meter{font-weight:800;color:var(--aqua)}
 .note{font-size:14px;color:var(--muted)}
-.big{font-family:"Do Hyeon","Noto Sans KR",sans-serif;font-size:28px}
+.big{font-size:26px;font-weight:800}
 .q{border:2px dashed var(--line);border-radius:12px;padding:12px;margin-top:10px}
-:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.hud{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;font-weight:800;margin:8px 0}
+.hud b{color:var(--aqua)}
+:focus-visible{outline:3px solid var(--point);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
