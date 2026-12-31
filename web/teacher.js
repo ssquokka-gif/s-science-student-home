@@ -5,6 +5,7 @@ import { bind, loadExtra, codePanel, micRow, rpView, rpAfter } from './report.js
 import { wrView } from './wrong.js';
 import { noticePanel } from './notice.js';
 import { bindPlan, dayPanel, watchPanel, examEve } from './plan.js';
+import { bindWt, wtPanel } from './wtest.js';
 import { bindFamily, famRow } from './family.js';
 import { dayEnd } from './dayend.js';
 import { claim, tokenIn, adminPanel, bindAdmin } from './adminlink.js';
@@ -107,8 +108,8 @@ function render(){
   $('menu').innerHTML = tabHTML(t, tab); keepTab($('menu'));
   // 새로고침해도 보던 반·화면 그대로
   try { history.replaceState(null, '', `${location.pathname}?c=${C.id}&t=${tab}`); } catch {}
-  bindPlan(C, D, render); if (tab === 'st'){ bindFamily(classes, render, load); bindAdmin(() => tab === 'st' && render()); }
-  $('main').innerHTML = (tab === 'at' || tab === 'rp' ? dayEnd(C, D) : '') + (tab === 'at' ? codePanel() + watchPanel() + dayPanel() : '') + (tab === 'rp' ? noticePanel(C, classes, render) : '') + V[tab]();
+  bindPlan(C, D, render); if (tab === 'sc') bindWt(C, D, render, load); if (tab === 'st'){ bindFamily(classes, render, load); bindAdmin(() => tab === 'st' && render()); }
+  $('main').innerHTML = (tab === 'at' || tab === 'rp' ? dayEnd(C, D) : '') + (tab === 'at' ? codePanel() + watchPanel() + dayPanel() : '') + (tab === 'rp' ? noticePanel(C, classes, render) : '') + (tab === 'sc' ? wtPanel() : '') + V[tab]();
   if (tab === 'st') drawQR();
   if (tab === 'rp') rpAfter();
 }
@@ -387,9 +388,7 @@ const pct = x => Math.round(x.ok / x.n * 100);
 function scView(){
   const hws = (D.hw || []).filter(h => !h.by_student && D.students.some(s => hwScore(h, s.id))).sort((a, b) => b.given_on.localeCompare(a.given_on) || b.id - a.id).slice(0, 8).reverse();
   const head = `<h2>숙제 성적</h2><p class="meta" style="margin-bottom:20px">학생이 답 번호를 누르거나 푼 사진을 내면 채점 결과가 저절로 여기 쌓여요. 선생님이 넣을 건 없어요. 서술형은 빼고 계산해요.</p>`;
-  const tests = (() => { const last = D.tests[D.tests.length - 1]; if (!last) return '';
-    const bars = D.students.map(s => { const r = D.scores.find(x => x.test_id === last.id && x.student_id === s.id); return r ? `<div class="br"><span>${esc(s.name)}</span><div class="track"><i style="width:${+r.score}%"></i></div><b>${esc(r.score)}</b></div>` : ''; }).join('');
-    return bars ? `<h2 style="margin-top:32px">${esc(last.name)} <span class="meta" style="font-weight:400">예전에 넣은 시험 점수</span></h2><div class="bars">${bars}</div>` : ''; })();
+  const tests = '';
   if (!hws.length) return head + empty('아직 채점된 숙제가 없어요. 숙제장에서 문제집을 골라 숙제를 내면, 학생이 답을 낼 때마다 여기 채워져요.') + tests;
   const per = D.students.map(s => { const xs = hws.map(h => hwScore(h, s.id)), got = xs.filter(Boolean), sum = got.reduce((a, x) => ({ ok: a.ok + x.ok, n: a.n + x.n }), { ok: 0, n: 0 });
     const half = Math.floor(got.length / 2), early = got.slice(0, half), late = got.slice(half), r = a => { const t = a.reduce((m, x) => ({ ok: m.ok + x.ok, n: m.n + x.n }), { ok: 0, n: 0 }); return t.n ? pct(t) : null; };

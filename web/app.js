@@ -1,5 +1,6 @@
 import { DEMO, student, esc, kdate, ytId, toast, friendly } from './api.js';
 import { tabHTML, icon, keepTab } from './ui.js';
+import { wtReport } from './wtest.js';
 import { LAB, KIND } from './lab/list.js';
 
 const $ = id => document.getElementById(id);
@@ -104,7 +105,7 @@ function tabs(){
     ['qa', '질문게시판', H.questions.length || '', false, '질문', 'ask'],
     ['lb', '자료실', H.materials.length || '', false, '자료', 'folder'],
     ['lab', '실험·게임', '', false, '실험', 'flask'],
-    ['gr', '내 성적', H.scores.length ? H.scores.length + '회' : '', false, '성적', 'chart']];
+    ['gr', '내 성적', (H.tests?.length || H.scores.length) ? (H.tests?.length || H.scores.length) + '회' : '', false, '성적', 'chart']];
 }
 function render(){
   $('whoName').textContent = `${H.me.class} ${H.me.name}`;
@@ -248,6 +249,7 @@ const V = {
   lab: () => `<h2>실험·게임</h2><p class="meta">눈으로 보고 손으로 해 보면 더 잘 기억나요. 휴대폰으로도 열려요.</p><div class="labgrid">${LAB.map(l => `<${l.href ? `a href="${esc(l.href)}"${/^https?:/.test(l.href) ? ' target="_blank" rel="noopener"' : ''}` : 'div aria-disabled="true"'} class="labcard k-${l.kind}${l.href ? '' : ' soon'}"><span class="labk">${KIND[l.kind] || ''}</span><b>${esc(l.title)}</b><span>${esc(l.desc)}</span><em>${l.href ? '열기' : '준비 중'}</em></${l.href ? 'a' : 'div'}>`).join('')}</div>`,
   gr: () => { const s = H.scores, u = H.hw?.units || [];
     const units = u.length ? `<h2 style="margin-top:32px">단원별 숙제 정답률</h2><div class="bars">${u.map(x => `<div class="br"><span>${esc(x.unit)}</span><div class="track"><i style="width:${Math.max(0,Math.min(100,+x.rate))}%"></i></div><b>${esc(x.rate)}%</b></div>`).join('')}</div><p class="note">틀린 번호를 적은 숙제로 계산해요. 맨 위가 가장 약한 단원이에요.</p>` : '';
+    if (H.tests?.length) return `<h2>내 성적</h2>${wtReport(H.tests)}${units}`;
     if (!s.length) return `<h2>내 성적</h2>${empty('아직 기록된 시험이 없어요.')}${units}`;
     const d = s[s.length-1].score - s[0].score;
     return `<h2>내 성적</h2><div class="split"><div class="bars">${s.map(x => `<div class="br"><span>${esc(x.test)}</span><div class="track"><i style="width:${Math.max(0,Math.min(100,+x.score))}%"></i></div><b>${esc(x.score)}</b></div>`).join('')}</div><div class="panel"><h3>${s.length > 1 ? (d >= 0 ? `첫 시험보다 ${d}점 올랐어요` : `첫 시험보다 ${-d}점 내려갔어요`) : '첫 시험 기록이에요'}</h3><p class="meta">가장 최근 ${esc(s[s.length-1].test)} 반 평균 ${esc(s[s.length-1].avg ?? '-')}점</p></div></div>${units}`; }

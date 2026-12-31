@@ -41,6 +41,12 @@ const demo = {
       { id: 22, what: '주기율표 빈칸 연습지', unit: '물질과 규칙성', items: 12, due: '2026-12-09', given: '2026-12-06', status: 'done', wrong: [4, 9], self: false, wself: true, byme: false }],
       units: [ { unit: '물질과 규칙성', rate: 83, n: 1 } ] },
     books: [ { id: 1, title: '오투 통합과학' }, { id: 2, title: '개념원리 통합과학' } ],
+    tests: [
+      { name: '1주차 주간 TEST', day: '2026-11-21', score: 100, avg: 86, rank: 1, n: 37, top: 100, dist: [3, 5, 12, 16, 1] },
+      { name: '2주차 주간 TEST', day: '2026-11-28', score: 93, avg: 76, rank: 3, n: 37, top: 100, dist: [4, 7, 12, 13, 1] },
+      { name: '3주차 주간 TEST', day: '2026-12-05', score: 100, avg: 91.5, rank: 1, n: 36, top: 100, dist: [1, 3, 10, 18, 4] },
+      { name: '4주차 주간 TEST', day: '2026-12-12', score: 90, avg: 66.8, rank: 2, n: 37, top: 95, dist: [6, 10, 12, 9, 0] },
+      { name: '5주차 주간 TEST', day: '2026-12-19', score: 80.5, avg: 57.1, rank: 7, n: 37, top: 100, dist: [9, 9, 12, 6, 1] }],
     scores: [ { test: '10월 평가', score: 72, avg: 72.2 }, { test: '11월 평가', score: 78, avg: 75.8 }, { test: '12월 평가', score: 85, avg: 81.2 } ]
   }
 };
@@ -157,8 +163,8 @@ export const student = {
     const { data, error } = await sb.rpc('student_pin_login', { p_class: cls, p_pw: pw || null, p_key: key || null, p_name: name, p_pin: pin }); if (error) throw error; if (!data) throw new Error('wrong_pin'); return data; },
   async login(cls, pw, name){ if (DEMO){ demo.home.me = { name, class: cls }; return 'demo'; } const { data, error } = await sb.rpc('student_login', { p_class: cls, p_pw: pw, p_name: name }); if (error) throw error; if (!data) throw new Error('login_failed'); return data; },
   async home(tok){ if (DEMO){ const d = structuredClone(demo.home); d.hw.list.forEach(h => { if (h.book) h.tap = [['1','c'],['2','c'],['3','m'],['4','g'],['5','x2'],['6','s'],['7','w']].map(([num, t]) => ({ page: 278, num, t })); }); return d; } const { data, error } = await sb.rpc('student_home', { p_token: tok }); if (error) throw error;
-    const [t, w, b, c, r, fx, ms, pk] = await Promise.all([sb.rpc('student_today', { p_token: tok }), sb.rpc('student_hw', { p_token: tok }), sb.rpc('student_books', { p_token: tok }), sb.rpc('student_need_code', { p_token: tok }), sb.rpc('student_redo', { p_token: tok }), sb.rpc('student_fixes', { p_token: tok }), sb.rpc('student_missed', { p_token: tok }), sb.rpc('student_parent_link', { p_token: tok })]);
-    data.redo = r.error ? null : r.data || []; data.fixes = fx.error ? null : fx.data || []; data.today = t.error ? undefined : t.data; data.hw = w.error ? null : w.data; data.books = b.error ? [] : b.data; data.needCode = !c.error && c.data === true; data.missed = ms.error ? [] : ms.data || []; data.parentKey = pk.error ? null : pk.data; await tapItems(tok, data.hw?.list || []); return data; },
+    const [t, w, b, c, r, fx, ms, pk, wt] = await Promise.all([sb.rpc('student_today', { p_token: tok }), sb.rpc('student_hw', { p_token: tok }), sb.rpc('student_books', { p_token: tok }), sb.rpc('student_need_code', { p_token: tok }), sb.rpc('student_redo', { p_token: tok }), sb.rpc('student_fixes', { p_token: tok }), sb.rpc('student_missed', { p_token: tok }), sb.rpc('student_parent_link', { p_token: tok }), sb.rpc('student_tests', { p_token: tok })]);
+    data.tests = wt.error ? [] : wt.data || []; data.redo = r.error ? null : r.data || []; data.fixes = fx.error ? null : fx.data || []; data.today = t.error ? undefined : t.data; data.hw = w.error ? null : w.data; data.books = b.error ? [] : b.data; data.needCode = !c.error && c.data === true; data.missed = ms.error ? [] : ms.data || []; data.parentKey = pk.error ? null : pk.data; await tapItems(tok, data.hw?.list || []); return data; },
   async hwGrade(tok, id, answers){
     if (DEMO){ const key = ['3','1','4','2','5'], h = demo.home.hw.list.find(x => x.id === id); const ox = key.map((k, i) => String(answers[i] || '').replace(/\s/g,'').toLowerCase() === k);
       h.ox = ox; h.mine = answers; h.wrong = ox.map((o, i) => o ? 0 : i + 1).filter(Boolean); h.wself = false; h.keytype = null; if (h.self) h.status = 'done'; h.anstext = '1-③ 2-① 3-④ 4-② 5-⑤ (시안 예시 정답)'; return { ox, wrong: h.wrong }; }
