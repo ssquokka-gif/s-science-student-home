@@ -37,7 +37,7 @@ let cP, gTex, arF, arV, pusher, padG, rodG, flash;
   padG.add(mesh(rbox(.4, .72, .9, .12), mat.paint('#ffc233', .35), [-.2, 0, 0]));
   rodG.add(mesh(cyl(.1, 3.6, 18), mat.steel(), [-1.8, 0, 0]).rotateZ(Math.PI / 2), mesh(rbox(.5, .9, 1.1, .12), mat.dark(), [-3.7, 0, 0]));
   pusher.position.y = .56; st.add(pusher);
-  flash = sph(.34, flat('#fff3b0', 1), [0, .56, 0]); flash.material.transparent = true; flash.visible = false; st.add(flash);
+  flash = sph(.3, flat('#ffd98a', .5), [0, .56, 0]); flash.material.transparent = true; flash.visible = false; st.add(flash);
 }
 const lbF = SP.label('', 'plain'), lbV = SP.label('', 'plain'); lbF.on = lbV.on = false;
 [lbF, lbV].forEach(l => l.e.style.cssText = 'color:#fff;background:rgba(9,26,33,.8);padding:4px 8px;border-radius:7px');
@@ -60,7 +60,7 @@ SP.tick = dt => {
   const sq = pushing ? Math.min(1, s.tau / .12) * Math.min(1, (p.dt - s.tau) / .12 + .35) : 0, sx = 1 - .055 * p.F * clamp(sq, 0, 1);
   padG.scale.x = sx; rodG.position.x = -.4 * sx; pusher.position.x = -.75 - s.gap;
   // 닿는 순간 번쩍
-  const fl = pushing && s.tau < .3 ? s.tau / .3 : 2; flash.visible = fl < 1; if (flash.visible) { flash.position.x = -.75; flash.scale.setScalar(.6 + fl * 1.6); flash.material.opacity = 1 - fl; }
+  const fl = pushing && s.tau < .3 ? s.tau / .3 : 2; flash.visible = fl < 1; if (flash.visible) { flash.position.x = -.75; flash.scale.setScalar(.6 + fl * 1.2); flash.material.opacity = .35 * (1 - fl); }
   // 힘 화살표: F가 클수록 길고 굵고 진해요
   const al = .35 + p.F * .26; arF.visible = pushing; if (pushing) { arF.set(V(-.75, 1.2, 0), V(1, 0, 0), al); arF.scale.set(.45 + .11 * p.F, 1, .45 + .11 * p.F); }
   const vl = s.v * .1; arV.set(V(-.75, 1.85, 0), V(1, 0, 0), vl);
