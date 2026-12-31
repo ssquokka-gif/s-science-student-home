@@ -184,14 +184,15 @@ export const FONT = s => `700 ${s}px "Noto Sans KR","Apple SD Gothic Neo","Malgu
 export function fitCv(cv) { const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2), W = r.width, H = r.height, x = cv.getContext('2d'); if (!W) return null; if (cv.width !== Math.round(W * d) || cv.height !== Math.round(H * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); } x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, W, H); return { x, W, H }; }
 function nameAt(x, tr, cy, W) { x.fillStyle = tr.color; x.font = FONT(W < 520 ? 12.5 : 14); x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillText(tr.name, 16, cy); }
 export function scope(cv, traces, span = 6) {
-  const D = []; let t = 0;
-  return { push(dt, ...vals) { t += dt; D.push([t, ...vals]); while (D.length && D[0][0] < t - span) D.shift(); }, clear() { D.length = 0; },
+  const D = []; let t = 0, cur = null, geo = null;
+  return { set cur(v) { cur = v; }, at(e) { if (!geo || !D.length) return null; const T = t - (1 - clamp((e.clientX - cv.getBoundingClientRect().left - geo[0]) / geo[1], 0, 1)) * span; cur = D.reduce((m, p) => Math.abs(p[0] - T) < Math.abs(m[0] - T) ? p : m); return cur.m; }, push(dt, ...vals) { t += dt; const p = [t, ...vals]; p.m = this.meta; D.push(p); while (D.length && D[0][0] < t - span) D.shift(); }, clear() { D.length = 0; },
     draw() {
-      const f = fitCv(cv); if (!f) return; const { x, W, H } = f, L = W < 520 ? 96 : 150, w = W - L - 18, n = traces.length;
+      const f = fitCv(cv); if (!f) return; const { x, W, H } = f, L = W < 520 ? 96 : 150, w = W - L - 18, n = traces.length; geo = [L, w]; x.font = FONT(12); x.textAlign = 'center'; x.textBaseline = 'middle'; for (let k = Math.ceil(t - span); k <= t; k++) { const X = L + w * (1 - (t - k) / span); x.strokeStyle = 'rgba(160,205,215,.14)'; x.lineWidth = 1; x.beginPath(); x.moveTo(X, 0); x.lineTo(X, H); x.stroke(); } x.strokeStyle = 'rgba(200,228,232,.6)'; x.beginPath(); x.moveTo(L, 0); x.lineTo(L, H); x.stroke(); x.fillStyle = '#a9c4c9'; x.textAlign = 'right'; x.fillText('시간', W - 18, H - 8);
       traces.forEach((tr, k) => {
         const h = H / n, cy = h * k + h / 2, a = h / 2 - 6; x.strokeStyle = 'rgba(160,205,215,.22)'; x.lineWidth = 1; x.beginPath(); x.moveTo(L, cy + .5); x.lineTo(W - 18, cy + .5); x.stroke(); nameAt(x, tr, cy, W);
         x.strokeStyle = tr.color; x.lineWidth = 2.4; x.lineJoin = 'round'; x.beginPath(); D.forEach((p, i) => { const X = L + w * (1 - (t - p[0]) / span), Y = cy - clamp(p[k + 1], -1, 1) * a; i ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.stroke();
         const e = D[D.length - 1]; if (e) { x.fillStyle = tr.color; x.beginPath(); x.arc(L + w, cy - clamp(e[k + 1], -1, 1) * a, 4, 0, 7); x.fill(); }
+        if (cur) { const X = L + w * (1 - (t - cur[0]) / span); x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.moveTo(X, h * k); x.lineTo(X, h * k + h); x.stroke(); x.fillStyle = tr.color; x.beginPath(); x.arc(X, cy - clamp(cur[k + 1], -1, 1) * a, 5.5, 0, 7); x.fill(); }
       });
     } };
 }
@@ -236,28 +237,42 @@ export function chrome(app, bench) {
   $('wide').onclick = () => { const on = app.classList.toggle('wide'); $('wide').setAttribute('aria-pressed', on); if (on) document.documentElement.requestFullscreen?.().catch(() => {}); else if (document.fullscreenElement) document.exitFullscreen(); };
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && app.classList.contains('wide')) { app.classList.remove('wide'); $('wide').setAttribute('aria-pressed', false); } });
 }
-export function todo(el) { // 직접 해 보기: 끝낸 수를 세고, 다음에 할 일을 밝게 보여 줘요
-  const s = {}, L = [...el.querySelectorAll('li')], show = () => { L.forEach(l => l.classList.remove('now')); L.find(l => !l.classList.contains('ok'))?.classList.add('now'); el.dataset.n = `${L.filter(l => l.classList.contains('ok')).length} / ${L.length}`; if (!el.hidden && $('qn')) $('qn').textContent = el.dataset.n; }; show();
+/* 직접 해 보기: Q1, Q2 … 번호를 붙이고, 하나 끝낼 때마다 아주 쉬운 문제 하나를 화면에 띄워요.
+   문제는 li 에 data-ask="질문|보기1|보기2|정답 번호(0부터)" 로 적으면 돼요 */
+export function todo(el) {
+  const s = {}, L = [...el.querySelectorAll('li')], show = () => { L.forEach(l => l.classList.remove('now')); const n = L.findIndex(l => !l.classList.contains('ok')); L[n]?.classList.add('now'); el.dataset.n = n < 0 ? '완료' : `Q${n + 1}`; if (!el.hidden && $('qn')) $('qn').textContent = el.dataset.n; }; L.forEach((l, i) => { l.dataset.q = `Q${i + 1}`; }); show();
   new MutationObserver(show).observe(el, { attributes: true, attributeFilter: ['hidden'] });
-  return { ok(k) { if (s[k]) return; s[k] = 1; const l = el.querySelector(`[data-k="${k}"]`); l?.classList.add('ok', 'pop'); show(); snd.ok(); } };
+  return { ok(k) { if (s[k]) return; s[k] = 1; const l = el.querySelector(`[data-k="${k}"]`); if (!l) return; l.classList.add('ok', 'pop'); show(); snd.ok(); if (l.dataset.ask) setTimeout(() => ask(l.dataset.ask, el), 1400); } };
 }
+const askQ = []; let askE = null;
+function ask(t, own) { if (askE) { askQ.push([t, own]); return; } if (own.hidden) return; const [q, a, b, ok] = t.split('|'), e = askE = document.createElement('div'), end = () => { e.remove(); askE = null; const n = askQ.shift(); if (n) ask(...n); }; e.className = 'ask'; e.setAttribute('role', 'group'); e.setAttribute('aria-label', '간단한 문제'); e.innerHTML = `<p>${q}</p><div><button type="button">${a}</button><button type="button">${b}</button></div><button type="button" class="x" aria-label="닫기">×</button>`; const B = e.querySelectorAll('div button'); B.forEach((x, i) => { x.onclick = () => { if (e.dataset.d) return; e.dataset.d = 1; B[+ok].classList.add('ok'); if (i !== +ok) x.classList.add('no'); else snd.ok(); e.querySelector('p').textContent = i === +ok ? '맞아요!' : `정답은 '${B[+ok].textContent}'예요.`; setTimeout(end, 2200); }; }); e.querySelector('.x').onclick = end; $('cap').after(e); }
+/* 맺혔다가 떨어지는 물방울. hang(0~1): 끝에 매달려 자라요. fall(초): 떨어지며 출렁여요. 자리는 매달린 끝(위쪽)이에요 */
+const dropG = new T.LatheGeometry([[.0, 0], [.028, -.005], [.034, -.05], [.052, -.1], [.088, -.16], [.115, -.22], [.12, -.27], [.108, -.32], [.076, -.36], [.036, -.38], [0, -.385]].map(p => new T.Vector2(...p)).reverse(), 28);
+export function waterDrop(color = '#cfeefc') { const g = new T.Group(), m = new T.MeshPhysicalMaterial({ color, emissive: color, emissiveIntensity: .16, transparent: true, opacity: .82, roughness: .04, clearcoat: 1, clearcoatRoughness: .02, envMapIntensity: 1.9, side: T.DoubleSide }), b = new T.Mesh(dropG, m), h = new T.Mesh(ballG, new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .9 })); h.position.set(-.045, -.2, .095); h.scale.set(.016, .03, .01); b.renderOrder = 8; h.renderOrder = 9; g.add(b, h); g.hang = u => { const w = .3 + .7 * Math.sqrt(u); g.scale.set(w, .15 + .85 * u * u + .12 * Math.sin(u * Math.PI), w); }; g.fall = t => { const k = .2 * Math.exp(-5 * t) * Math.cos(26 * t); g.scale.set(1 - k * .5, .84 + k, 1 - k * .5); }; g.hang(0); return g; }
 
 /* ---------- x-y 그래프 ---------- */
-export function plot(cv, get) { // get() → {x:[0,max,step], y:[min,max,step], xl, yl, vline, series:[{color,pts,dash,dots}]}
-  const x = cv.getContext('2d'), hits = [];
+/* 그래프를 누르거나 좌우로 끌기. plot(cv, get, x => …)로 쓰면 누른 가로값을 넘겨줘요. get()에 cur: 값을 주면 그 자리에 세로선을 그려요 */
+export function onDrag(cv, fn) { let on = false; cv.style.touchAction = 'none'; cv.addEventListener('pointerdown', e => { on = true; try { cv.setPointerCapture(e.pointerId); } catch {} snd.wake(); fn(e); }); cv.addEventListener('pointermove', e => on && fn(e)); for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, () => { on = false; }); }
+/* 그래프를 눌러 멈췄을 때 화면에 뜨는 '이어서 보기' 단추 */
+export function holdBar(go) { const e = document.createElement('button'); e.type = 'button'; e.className = 'hold'; e.hidden = true; e.innerHTML = '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg>이어서 보기'; $('cap').after(e); const s = v => { e.hidden = !v; }; e.onclick = () => { s(false); go(); }; return s; }
+export function plot(cv, get, pick) { // get() → {x:[0,max,step], y:[min,max,step], xl, yl, vline, series:[{color,pts,dash,dots}]}
+  const x = cv.getContext('2d'), hits = []; let map = null;
+  if (pick) onDrag(cv, e => { if (cv._p !== draw || !map) return; const r = cv.getBoundingClientRect(); pick(clamp(map.a + (e.clientX - r.left - map.L) / map.w * (map.b - map.a), map.a, map.b)); });
   const draw = () => {
-    const f = fitCv(cv); if (!f) return; const { W, H } = f;
-    const o = get(), L = o.rows ? 88 : 48, B = o.rows ? 52 : H > 220 ? 48 : 28, Tp = 30, w = W - L - 18, h = H - B - Tp, X = v => L + (v - o.x[0]) / (o.x[1] - o.x[0]) * w, Y = v => Tp + h - (v - o.y[0]) / (o.y[1] - o.y[0]) * h, F = FONT;
+    cv._p = draw; cv.classList.toggle('tap', !!pick); const f = fitCv(cv); if (!f) return; const { W, H } = f;
+    const o = get(), B = o.rows ? 52 : H > 220 ? 48 : 28; let L = o.rows ? 88 : 48, Tp = 30 + (H > 300 ? o.top || 0 : 0), w = W - L - 18, h = H - B - Tp;
+    if (h > w * .8) { Tp += (h - w * .8) * (o.top ? .6 : .5); h = w * .8; } if (w > h * 1.8) { L += (w - h * 1.8) / 2; w = h * 1.8; } map = { L, w, a: o.x[0], b: o.x[1] }; const bt = Tp + h, X = v => L + (v - o.x[0]) / (o.x[1] - o.x[0]) * w, Y = v => Tp + h - (v - o.y[0]) / (o.y[1] - o.y[0]) * h, F = FONT;
     x.font = F(W < 360 ? 12 : 13); x.lineWidth = 1; x.textBaseline = 'middle';
-    x.textAlign = 'right'; const ys = o.yt ? [o.y[0], ...o.yt] : []; if (!o.yt) for (let v = o.y[0]; v <= o.y[1] + 1e-6; v += o.y[2]) ys.push(v); for (const v of ys) { x.strokeStyle = v === o.y[0] ? 'rgba(200,228,232,.6)' : 'rgba(160,205,215,.16)'; x.beginPath(); x.moveTo(L, Y(v) + .5); x.lineTo(L + w, Y(v) + .5); x.stroke(); x.fillStyle = '#a9c4c9'; x.fillText(o.brk && v === o.y[0] ? 0 : v, L - 7, Y(v)); }
+    x.textAlign = 'right'; const ys = o.yt ? [o.y[0], ...o.yt] : []; if (!o.yt) for (let v = o.y[0]; v <= o.y[1] + 1e-6; v += o.y[2]) ys.push(v); const sk = o.yt || h / (ys.length - 1) >= 13 ? 1 : 2; for (const v of ys) { x.strokeStyle = v === o.y[0] ? 'rgba(200,228,232,.6)' : 'rgba(160,205,215,.16)'; x.beginPath(); x.moveTo(L, Y(v) + .5); x.lineTo(L + w, Y(v) + .5); x.stroke(); x.fillStyle = '#a9c4c9'; if (sk === 1 || Math.round((v - o.y[0]) / o.y[2]) % 2 === 0) x.fillText(o.brk && v === o.y[0] ? 0 : v, L - 7, Y(v)); }
     if (o.brk) { const a = Y(o.y[0]), m = (a + Y(o.yt[0])) / 2; x.strokeStyle = 'rgba(200,228,232,.8)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(L, a); x.lineTo(L, m + 7); x.lineTo(L - 5, m + 3); x.lineTo(L + 5, m - 3); x.lineTo(L, m - 7); x.lineTo(L, Tp); x.stroke(); x.lineWidth = 1; } // 0과 23 사이를 줄인 표시
-    x.textAlign = 'center'; if (o.rows) o.rows.forEach((r, k) => { x.fillStyle = r.color; x.textAlign = 'left'; x.fillText(r.name, 10, H - B + 15 + k * 20); x.textAlign = 'center'; for (const v of o.xt) x.fillText(r.f(v), X(v), H - B + 15 + k * 20); }); else for (let v = o.x[0]; v <= o.x[1] + 1e-6; v += o.x[2]) x.fillText(v, X(v), H - B + 14);
-    x.textAlign = 'right'; x.fillStyle = '#e6f1f2'; x.fillText(o.xl, L + w, H > 220 ? H - 12 : Y(o.y[0]) - 11); x.textAlign = 'left'; x.fillText(o.yl, 10, 13);
+    x.textAlign = 'center'; if (o.rows) o.rows.forEach((r, k) => { x.fillStyle = r.color; x.textAlign = 'left'; x.fillText(r.name, L - 78, bt + 15 + k * 20); x.textAlign = 'center'; for (const v of o.xt) x.fillText(r.f(v), X(v), bt + 15 + k * 20); }); else for (let v = o.x[0]; v <= o.x[1] + 1e-6; v += o.x[2]) x.fillText(v, X(v), bt + 14);
+    x.textAlign = 'right'; x.fillStyle = '#e6f1f2'; x.fillText(o.xl, L + w, H > 220 ? bt + 36 : Y(o.y[0]) - 11); x.textAlign = 'left'; x.fillText(o.yl, Math.max(8, L - 38), Tp - 17);
     if (o.vline !== undefined && o.vline !== null) { x.strokeStyle = '#5fe0b8'; x.setLineDash([5, 4]); x.lineWidth = 1.5; x.beginPath(); x.moveTo(X(o.vline), Tp); x.lineTo(X(o.vline), Tp + h); x.stroke(); x.setLineDash([]); x.fillStyle = '#5fe0b8'; x.textAlign = 'center'; x.fillText(o.vname || '', X(o.vline), Tp - 9); }
     for (const s of o.series) { if (!s.pts.length) continue; x.strokeStyle = x.fillStyle = s.color; x.lineWidth = s.w || 2.6; x.lineJoin = 'round'; x.setLineDash(s.dash || []); x.beginPath(); s.pts.forEach((p, i) => i ? x.lineTo(X(p[0]), Y(p[1])) : x.moveTo(X(p[0]), Y(p[1]))); if (s.line !== false) x.stroke(); x.setLineDash([]); (s.dots ? s.pts : s.end === false ? [] : s.pts.slice(-1)).forEach(p => { x.beginPath(); x.arc(X(p[0]), Y(p[1]), s.dots ? 5 : 4.2, 0, 7); x.fill(); }); }
     for (const t of o.tags || []) { x.font = F(15); x.textAlign = 'center'; const w3 = x.measureText(t.t).width + 8; x.fillStyle = '#0a1a20'; x.fillRect(X(t.x) - w3 / 2, Y(t.y) - 10, w3, 20); x.fillStyle = t.color; x.fillText(t.t, X(t.x), Y(t.y)); }
     // 선 끝에 이름 (겹치면 아래로 비켜서)
     { const L2 = o.series.filter(q => q.name && q.pts.length).map(q => { const p = q.pts[q.pts.length - 1]; return { q, x: X(p[0]), y: Y(p[1]) }; }).sort((a, b) => a.y - b.y); let py = -99; x.font = F(14); x.textAlign = 'left'; for (const e of L2) { let y = Math.max(e.y - 1, py + 17); py = y; } const over = py - (Tp + h - 6); py = -99; for (const e of L2) { const y = Math.max(e.y - 1 - Math.max(0, over), py + 17); py = y; const w2 = x.measureText(e.q.name).width; x.fillStyle = e.q.color; x.fillText(e.q.name, e.x + 11 + w2 > W - 4 ? e.x - 11 - w2 : e.x + 11, y); } }
+    if (o.cur !== undefined && o.cur !== null) { x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.moveTo(X(o.cur), Tp); x.lineTo(X(o.cur), bt); x.stroke(); x.fillStyle = '#ffd23f'; x.beginPath(); x.moveTo(X(o.cur) - 7, Tp - 5); x.lineTo(X(o.cur) + 7, Tp - 5); x.lineTo(X(o.cur), Tp + 5); x.fill(); }
     // 누를 수 있는 점
     hits.length = 0; for (const p of o.points || []) { const px = X(p.x), py = Y(p.y); hits.push([px, py, p.x]); if (p.now) { x.strokeStyle = 'rgba(255,255,255,.55)'; x.setLineDash([4, 4]); x.lineWidth = 1.5; x.beginPath(); x.moveTo(px, py); x.lineTo(px, Tp + h); x.moveTo(px, py); x.lineTo(L, py); x.stroke(); x.setLineDash([]); x.fillStyle = 'rgba(255,255,255,.22)'; x.beginPath(); x.arc(px, py, 19, 0, 7); x.fill(); } x.beginPath(); x.arc(px, py, 10, 0, 7); x.fillStyle = p.color || '#0a1a20'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#fff'; x.stroke(); if (p.label) { x.font = F(17); x.fillStyle = '#fff'; x.textAlign = 'center'; x.fillText(p.label, px, py - 24); } }
   };
