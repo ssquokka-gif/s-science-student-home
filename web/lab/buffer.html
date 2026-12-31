@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>염의 가수 분해와 완충 문제 그림 · S과학수학학원</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="bench.css"><link rel="modulepreload" href="../vendor/three.js">
+<style>.ends{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--sub);margin:-4px 2px 0}.chips button.dn{background:var(--go);color:#fff}.chips button.dn[disabled]{opacity:1}.chips button:disabled{cursor:default}.more>summary{list-style:none;min-height:46px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:var(--ink);color:#fff;font-weight:800;cursor:pointer;margin-top:8px}.more>summary::-webkit-details-marker{display:none}.more[open]>summary{background:var(--fill);color:var(--ink)}
+@media (min-width:821px){.more>summary{display:none}.dock .chips{gap:5px}}
+@media (max-width:820px){.bar,.stage,.dock{grid-area:auto}.app{display:grid;height:100dvh;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}.stage.split{display:flex;position:relative;height:auto;min-height:0;top:auto}.split .view{position:relative;height:auto;min-height:150px;flex:1;top:auto}.split .fx{display:none}.split .scope{height:130px;flex:none;padding:0}.dock{overflow:auto;padding:0 12px 8px;max-height:50dvh}.dock>.ctl{padding:8px 0;gap:6px}.dock .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.dock .chips button{flex:none;min-height:40px}.dock .l{margin-bottom:2px}input[type=range]{height:34px}.more .live strong{display:none}#fxslot .fx{display:flex;border-radius:12px;margin:8px 0}.bar{padding:2px 10px 4px}.tabs button{min-height:40px}.icb{width:40px;height:40px}.bar h1{font-size:16px}.by{font-size:12px}}@media (max-width:820px) and (max-height:700px){.split .scope{height:100px}.split .view{min-height:120px}.dock .btn{min-height:40px}.more>summary{min-height:40px;margin-top:4px}input[type=range]{height:26px}.dock .l{font-size:13px}.dock .note{display:none}.dock>.ctl{gap:2px}}</style><style>.ab2{display:grid;gap:6px}.ice{width:100%;border-collapse:separate;border-spacing:3px;table-layout:fixed;text-align:center;font-weight:800;font-size:14px}.ice th{color:var(--sub);font-size:13px;padding:2px 0}.ice td{background:var(--fill);border-radius:8px;padding:6px 2px;font-variant-numeric:tabular-nums}.ice td:first-child{background:none;color:var(--sub);text-align:left;font-size:13px}select.sl{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--rule);padding:0 12px;font:inherit;font-weight:700;background:#fff;color:inherit}.big{font-size:22px;font-weight:800;letter-spacing:-.02em}.cl{display:inline-block;padding:0 4px;border-radius:5px;font-weight:800}.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-height:44px;padding:0 12px;border:0;border-radius:11px;background:var(--fill);font-weight:800;font-size:15px}.chips button[aria-pressed=true]{background:var(--ink);color:#fff}.chips button small{display:block;font-size:11px;font-weight:700;opacity:.7;line-height:1.1}</style></head>
+<body><div class="app" id="app">
+<header class="bar">
+  <a class="icb" href="/" aria-label="실험·게임 목록으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <h1>염의 가수 분해와 완충 문제 그림</h1>
+  <div class="tabs" role="tablist" id="tabs"><button role="tab" data-t="s" aria-selected="true">염 수용액</button><button role="tab" data-t="f" aria-selected="false">완충 용액</button><button role="tab" data-t="r" aria-selected="false">혼합 비율</button></div>
+</header>
+<section class="stage split" aria-label="실험대">
+  <div class="view"><canvas class="gl" tabindex="0" aria-label="입체 실험 화면. 뷰렛 꼭지를 누르고 있거나 스페이스 키를 눌러 용액을 넣어요."></canvas><div class="lbs" aria-hidden="true"></div>
+    <div class="vbtn"><button id="mute" type="button" aria-label="소리 끄기" aria-pressed="false"><svg class="on" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg><svg class="off" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/></svg></button><button id="home" type="button" aria-label="처음 시점으로"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg></button><button id="wide" type="button" aria-label="크게 보기" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+    <p class="cap" id="cap" aria-hidden="true"></p><div class="hint" id="hint"></div></div>
+  <div class="fx" id="fx" role="img" aria-label="중화 반응식과 지금의 물질의 양"></div>
+  <div class="scope"><canvas id="graph" role="img" aria-label="중화 적정 곡선"></canvas></div>
+</section>
+<main class="dock">
+ <section class="sec ctl">
+  <div data-p="s"><div class="l"><span>pH가 큰 수용액부터 차례로 누르세요</span><output id="pk"></output></div><div class="chips" id="rank"></div><div class="btns" style="margin-top:8px"><button class="btn go" id="newq" type="button">새 문제</button><button class="btn" id="clr" type="button">다시 고르기</button></div></div>
+  <div data-p="f" hidden><div class="l"><span>소량 넣기 <span class="note" style="font-weight:400">500 mL에 0.005 mol</span></span><output id="am"></output></div><div class="btns"><button class="btn" id="addA" type="button">HCl 넣기</button><button class="btn" id="addB" type="button">NaOH 넣기</button><button class="btn" id="rst" type="button">처음으로</button></div></div>
+  <div data-p="r" hidden><div class="l"><span>[A⁻] ÷ [HA]</span><output id="rv"></output></div><input id="rt" type="range" min="-2" max="2" step="1" value="0" aria-label="A 음이온과 HA의 농도비"><div class="ends"><span>HA가 많음(0.01배)</span><span>A⁻가 많음(100배)</span></div></div>
+ </section>
+ <details class="more" id="more"><summary>설명 · 직접 해 보기</summary>
+ <section class="quest"><h2>직접 해 보기 <output id="qn"></output></h2>
+<ul class="todo" id="todoS" data-p="s">
+  <li data-k="one"><span>pH 순서를 맞히기<small>염을 이룬 산·염기의 세기를 먼저 따져요</small></span></li>
+  <li data-k="three"><span>새 문제 3개를 맞히기<small>물과 반응하는 이온(주황)을 찾는 연습이에요</small></span></li></ul>
+<ul class="todo" id="todoF" data-p="f" hidden>
+  <li data-k="a"><span>세 비커에 HCl을 넣어 pH 변화가 가장 작은 비커 찾기<small>HA와 A⁻가 함께 있는 (가)가 완충 용액이에요</small></span></li>
+  <li data-k="b"><span>세 비커에 NaOH도 넣어 비교하기<small>(가)는 염기를 넣어도 pH가 거의 그대로예요</small></span></li>
+  <li data-k="lim"><span>(가)에 HCl을 계속 넣어 완충 작용이 깨지는 곳 보기<small>A⁻가 모두 HA로 바뀌면 pH가 크게 변해요</small></span></li></ul>
+<ul class="todo" id="todoR" data-p="r" hidden>
+  <li data-k="eq"><span>[A⁻]와 [HA]를 같게 해서 [H₃O⁺]가 Ka와 같은 것 보기<small>비가 1이면 [H₃O⁺] = Ka, pH = 4.74예요</small></span></li>
+  <li data-k="ten"><span>A⁻를 10배로 하면 pH가 1 커지는 것 보기<small>[H₃O⁺] = Ka × [HA] ÷ [A⁻]</small></span></li></ul>
+ </section>
+ <div class="live"><strong id="say"></strong><ol id="why"></ol></div>
+ <div id="fxslot"></div>
+ <section class="sec"><p class="note">입자는 모형이에요. 염의 가수 분해는 실제로 일부 이온만 반응하므로, 반응하는 이온을 주황색으로 표시했어요. 약산은 CH₃COOH(Ka 1.8×10⁻⁵)를 썼고 물의 자동 이온화까지 넣어 pH를 계산했어요.</p></section>
+ </details>
+</main></div>
+<script type="module" src="buffer.js"></script></body></html>
