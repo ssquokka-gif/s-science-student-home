@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>중력 실험실 · S과학수학학원</title><link rel="stylesheet" href="lab.css"></head>
+<body><div class="wrap">
+<div class="top"><a class="back" href="/">← 실험·게임으로</a><span class="brand">S과학수학학원 · 쿼카T</span></div>
+<h1>중력 실험실</h1>
+<p class="lead">행성을 고르고 공을 떨어뜨려 보세요. 무게가 다른 공을 함께 떨어뜨리면 어느 쪽이 먼저 닿을까요?</p>
+<div class="panel" style="margin-top:0"><div class="row" id="pl"></div>
+ <div class="row"><label class="note">공 질량 <input id="mass" type="range" min="1" max="10" value="5" style="width:160px"></label><b id="mv"></b></div>
+ <div class="row"><button class="b pri" id="drop" type="button">떨어뜨리기</button><button class="b" id="two" type="button">가벼운 공·무거운 공 함께</button></div></div>
+<div class="stage"><canvas id="cv" width="640" height="360"></canvas></div>
+<div class="panel"><div class="row"><span>중력 가속도 g = <b id="g"></b> m/s²</span><span>시간 <b id="tm">0.00</b> 초</span><span>속력 <b id="vv">0.0</b> m/s</span></div>
+ <div class="row"><span>몸무게(내 질량 50 kg): <b id="wt"></b> N</span></div>
+ <p class="note">질량은 어디서나 같아요. 중력이 클수록 몸무게(무게)는 커지고 떨어지는 속도가 빨리 늘어요. 공기 저항이 없으면 무거운 공도 가벼운 공도 똑같이 떨어져요.</p></div>
+</div>
+<script>
+const P={'지구':9.8,'달':1.6,'화성':3.7,'목성':24.8};let pl='지구';
+const $=id=>document.getElementById(id),cv=$('cv'),cx=cv.getContext('2d'),H=300,SC=1;
+$('pl').innerHTML=Object.keys(P).map(k=>`<button class="b" data-p="${k}" type="button">${k}</button>`).join('');
+let balls=[],run=false,t=0;
+function sel(){document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===pl));const g=P[pl];$('g').textContent=g;$('wt').textContent=(50*g).toFixed(0);reset()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b){pl=b.dataset.p;sel()}});
+$('mass').oninput=()=>{$('mv').textContent=$('mass').value+' kg';reset()};$('mv').textContent='5 kg';
+function reset(){run=false;t=0;balls=[{x:320,m:+$('mass').value,c:'#2f6bff',y:0,v:0}];draw();$('tm').textContent='0.00';$('vv').textContent='0.0'}
+function start(b){balls=b;t=0;run=true;last=performance.now();requestAnimationFrame(step)}
+$('drop').onclick=()=>start([{x:320,m:+$('mass').value,c:'#2f6bff',y:0,v:0}]);
+$('two').onclick=()=>start([{x:240,m:1,c:'#ffd23f',y:0,v:0},{x:400,m:10,c:'#ef4444',y:0,v:0}]);
+let last=0;const MPP=0.05; // 1px = 0.05 m → 낙하 높이 ~15 m
+function step(now){if(!run)return;const dt=Math.min(.04,(now-last)/1000);last=now;t+=dt;const g=P[pl];let done=true;
+ balls.forEach(b=>{if(b.y>=H)return;done=false;b.v+=g*dt;b.y+=b.v*dt/MPP;if(b.y>=H){b.y=H}});
+ draw();$('tm').textContent=t.toFixed(2);$('vv').textContent=Math.max(...balls.map(b=>b.v)).toFixed(1);
+ if(done)run=false;else requestAnimationFrame(step)}
+function draw(){cx.clearRect(0,0,640,360);cx.fillStyle='#e6ebf2';cx.fillRect(0,330,640,30);cx.fillStyle='#4b5563';cx.font='14px sans-serif';cx.fillText(pl+' 표면',10,350);
+ for(let y=0;y<=300;y+=60){cx.fillStyle='#9ca3af';cx.fillRect(0,y+22,8,2);cx.fillText(((y)*MPP).toFixed(0)+' m',12,y+26)}
+ balls.forEach(b=>{const r=10+b.m*2.2;cx.beginPath();cx.arc(b.x,22+b.y-r+r,r,0,7);cx.fillStyle=b.c;cx.fill();cx.lineWidth=3;cx.strokeStyle='#111827';cx.stroke();cx.fillStyle='#111';cx.font='bold 12px sans-serif';cx.textAlign='center';cx.fillText(b.m+'kg',b.x,22+b.y+4);cx.textAlign='left'})}
+sel();
+</script></body></html>

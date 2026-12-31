@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>산화·환원 실험실 · S과학수학학원</title><link rel="stylesheet" href="lab.css">
+<style>.beak{border:2px solid var(--ink);border-radius:0 0 18px 18px;background:#e8f3ff;position:relative;height:200px;margin:10px 0}
+.beak .rod{position:absolute;left:50%;bottom:0;width:54px;margin-left:-27px;background:#b45309;border:2px solid var(--ink);border-radius:6px 6px 0 0;transition:height .6s,background .6s}
+.cu{position:absolute;bottom:0;left:0;right:0;height:100%;pointer-events:none}
+.p{position:absolute;width:12px;height:12px;border-radius:50%;border:2px solid var(--ink);transition:all .8s}
+.chip{display:inline-block;padding:2px 10px;border:2px solid var(--ink);border-radius:999px;font-weight:800;margin:2px}
+.rowx{display:grid;grid-template-columns:1fr 1fr;gap:10px}</style></head>
+<body><div class="wrap">
+<div class="top"><a class="back" href="/">← 실험·게임으로</a><span class="brand">S과학수학학원 · 쿼카T</span></div>
+<h1>산화·환원 실험실</h1>
+<p class="lead">금속 막대를 금속 이온 수용액에 넣어 봐요. 반응하는 짝을 골라 보세요. 전자를 잃으면 산화, 얻으면 환원이에요.</p>
+<div class="panel" style="margin-top:0"><b>① 금속 막대</b>
+ <div class="row" id="metal"></div><b>② 수용액</b><div class="row" id="ion"></div>
+ <button class="b pri" id="go" type="button">막대를 넣기</button></div>
+<div class="stage" style="padding:10px"><div class="beak"><div class="rod" id="rod"></div><div class="cu" id="cu"></div></div>
+ <div id="res" style="font-weight:700;min-height:48px"></div></div>
+<div class="panel"><h2>이온화 경향 (큰 것 → 작은 것)</h2><div class="big" style="font-size:22px">Mg &gt; Zn &gt; Fe &gt; Cu &gt; Ag</div>
+ <p class="note">이온화 경향이 큰 금속이 전자를 잃고(산화) 이온이 되고, 작은 금속 이온은 전자를 얻어(환원) 금속으로 석출돼요. 막대가 수용액 속 금속보다 이온화 경향이 클 때만 반응해요.</p></div>
+<div class="panel"><h2>확인 문제</h2><div class="q"><b>Q.</b> Zn 막대를 CuSO₄ 수용액에 넣으면 Zn은 어떻게 될까요?
+ <div class="row"><button class="b" data-a="1" type="button">산화된다 (전자를 잃음)</button><button class="b" data-a="0" type="button">환원된다 (전자를 얻음)</button></div><div class="note"></div></div></div>
+</div>
+<script>
+const M={Mg:['#9ca3af',5],Zn:['#94a3b8',4],Fe:['#6b7280',3],Cu:['#c2410c',2],Ag:['#d1d5db',1]},IC={Mg:'#fff',Zn:'#fff',Fe:'#fde68a',Cu:'#60a5fa',Ag:'#fff'};
+const CH=k=>k==='Ag'?'⁺':'²⁺',E=k=>k==='Ag'?'e⁻':'2e⁻';
+let m='Zn',i='Cu';const $=id=>document.getElementById(id);
+function btns(){$('metal').innerHTML=Object.keys(M).map(k=>`<button class="b ${k===m?'on':''}" data-m="${k}" type="button">${k}</button>`).join('');
+ $('ion').innerHTML=Object.keys(M).map(k=>`<button class="b ${k===i?'on':''}" data-i="${k}" type="button">${k}${CH(k)} 수용액</button>`).join('');
+ $('rod').style.height='60%';$('rod').style.background=M[m][0];$('cu').innerHTML='';$('res').textContent='';$('go').disabled=false;document.querySelector('.beak').style.background=i==='Cu'?'#cfe6ff':'#eef3f8'}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-m]'),b=e.target.closest('[data-i]');if(a){m=a.dataset.m;btns()}if(b){i=b.dataset.i;btns()}});
+$('go').onclick=()=>{const r=M[m][1]>M[i][1];const cu=$('cu');cu.innerHTML='';
+ if(m===i){$('res').innerHTML='같은 금속이라 변화가 없어요.';return}
+ if(r){$('rod').style.height='45%';for(let k=0;k<14;k++){const d=document.createElement('span');d.className='p';d.style.background=M[i][0];d.style.left=(30+Math.random()*40)+'%';d.style.bottom=(Math.random()*40)+'%';cu.appendChild(d);setTimeout(()=>d.style.bottom=(4+Math.random()*20)+'%',50)}
+  $('res').innerHTML=`<span class="chip" style="background:#ffd0c4">산화</span> ${m} → ${m}${CH(m)} + ${E(m)} (막대가 녹아요, 전자 ${m==='Ag'?1:2}개)<br><span class="chip" style="background:#bfe3ff">환원</span> ${i}${CH(i)} + ${E(i)} → ${i} (${i}이 석출돼요)<br>${m}이 ${i}보다 이온화 경향이 커서 반응해요.`;
+  if(i==='Cu')document.querySelector('.beak').style.background='#eef3f8'}
+ else $('res').innerHTML=`반응이 일어나지 않아요. ${m}은 ${i}보다 이온화 경향이 작아서 전자를 잘 내놓지 않아요.`};
+document.querySelector('.q').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)document.querySelector('.q .note').textContent=b.dataset.a==='1'?'맞아요! Zn이 Zn²⁺로 되며 전자를 잃으니 산화예요. 같은 때 Cu²⁺는 환원돼요.':'아니에요. 전자를 잃는 쪽이 산화예요. 이온화 경향이 큰 Zn이 누구였는지 생각해 봐요.'});
+btns();
+</script></body></html>

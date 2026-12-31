@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>원자 전자 배치 실험실 · S과학수학학원</title><link rel="stylesheet" href="lab.css"></head>
+<body><div class="wrap">
+<div class="top"><a class="back" href="/">← 실험·게임으로</a><span class="brand">S과학수학학원 · 쿼카T</span></div>
+<h1>원자 전자 배치 실험실</h1>
+<p class="lead">원소를 고르고 전자를 껍질에 채워 보세요. 전자는 안쪽 껍질부터 2, 8, 8개까지 채워요. (1~20번)</p>
+<div class="panel" style="margin-top:0"><div class="row"><label for="z"><b>원자 번호</b></label><span class="big" id="zn">11</span><span class="big" id="nm"></span></div>
+ <input id="z" type="range" min="1" max="20" value="11"></div>
+<div class="stage"><svg id="sv" viewBox="0 0 320 320" role="img" aria-label="원자 모형"></svg></div>
+<div class="panel"><div class="row"><b>전자 배치:</b><span class="big" id="cf"></span></div><div class="row"><b>원자가 전자:</b><span class="big" id="ve"></span><span id="ty" class="note"></span></div></div>
+<div class="panel"><h2>도전! 전자 직접 채우기</h2><p class="note" id="qt"></p>
+ <div class="row"><button class="b" data-s="0" type="button">K 껍질 +1</button><button class="b" data-s="1" type="button">L 껍질 +1</button><button class="b" data-s="2" type="button">M 껍질 +1</button><button class="b" data-s="3" type="button">N 껍질 +1</button><button class="b" id="clr" type="button">지우기</button></div>
+ <div class="row"><b id="mine"></b></div><div class="row" id="fb" style="font-weight:700"></div><button class="b pri" id="nx" type="button">다른 원소로</button></div>
+</div>
+<script>
+const N=['','수소 H','헬륨 He','리튬 Li','베릴륨 Be','붕소 B','탄소 C','질소 N','산소 O','플루오린 F','네온 Ne','나트륨 Na','마그네슘 Mg','알루미늄 Al','규소 Si','인 P','황 S','염소 Cl','아르곤 Ar','칼륨 K','칼슘 Ca'];
+const $=id=>document.getElementById(id),CAP=[2,8,8,2];
+function conf(z){const c=[0,0,0,0];let r=z;for(let i=0;i<4&&r>0;i++){const t=Math.min(CAP[i],r);c[i]=t;r-=t}return c}
+function draw(z){const c=conf(z);let s='<circle cx="160" cy="160" r="22" fill="#ef4444" stroke="#111827" stroke-width="3"/><text x="160" y="166" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">+'+z+'</text>';
+ [55,95,130,152].forEach((r,k)=>{if(!c[k]&&k>0&&!c.slice(k).some(x=>x))return;s+=`<circle cx="160" cy="160" r="${r}" fill="none" stroke="#9ca3af" stroke-dasharray="4 4"/><text x="${160+r*.72+4}" y="${160-r*.72-4}" font-size="11" fill="#4b5563">${'KLMN'[k]}</text>`;
+  for(let j=0;j<c[k];j++){const a=j/c[k]*6.2832-1.57;s+=`<circle cx="${160+r*Math.cos(a)}" cy="${160+r*Math.sin(a)}" r="7" fill="#2f6bff" stroke="#111827" stroke-width="2"/>`}});$('sv').innerHTML=s}
+function show(){const z=+$('z').value,c=conf(z).filter(x=>x);$('zn').textContent=z;$('nm').textContent=N[z];draw(z);$('cf').textContent=c.join(' · ');
+ const v=c[c.length-1];$('ve').textContent=v;$('ty').textContent=v===8||(z===2)?'안정한 비활성 기체예요':v<4?'전자를 잃기 쉬워요 (양이온)':v>=6?'전자를 얻기 쉬워요 (음이온)':''; }
+$('z').oninput=show;show();
+let T=0,mine=[0,0,0,0];
+function newQ(){T=1+Math.floor(Math.random()*20);mine=[0,0,0,0];$('qt').textContent=`${N[T]} (원자 번호 ${T}) 의 전자 배치를 만들어 보세요. 전자는 ${T}개예요.`;upd();$('fb').textContent=''}
+function upd(){$('mine').textContent='내 배치: K '+mine[0]+' · L '+mine[1]+' · M '+mine[2]+' · N '+mine[3]+'  (합 '+mine.reduce((a,b)=>a+b)+'개)'}
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const k=+b.dataset.s;if(mine.reduce((a,b)=>a+b)>=T){$('fb').textContent='전자 개수가 이미 다 찼어요. 확인해 볼게요.';}else mine[k]++;upd();
+ if(mine.reduce((a,b)=>a+b)===T){const w=conf(T);const ok=w.every((x,i)=>x===mine[i]);$('fb').textContent=ok?'정답! 안쪽 껍질부터 차례로 채웠어요.':`아니에요. 안쪽 껍질부터 K 2, L 8, M 8 순서로 채워요. 정답: K ${w[0]} · L ${w[1]} · M ${w[2]} · N ${w[3]}`}});
+$('clr').onclick=()=>{mine=[0,0,0,0];upd();$('fb').textContent=''};$('nx').onclick=newQ;newQ();
+</script></body></html>
