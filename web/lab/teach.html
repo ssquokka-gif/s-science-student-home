@@ -16,7 +16,7 @@
 @keyframes hop{50%{transform:translateY(-8px)}}
 .mic{min-height:64px;width:100%;font-size:18px}
 .mic.live{background:var(--acc);color:#fff;box-shadow:0 3px 0 var(--ink)}
-.live-t{min-height:28px;color:var(--muted);font-size:14px;margin:6px 0}
+.pulse{background:var(--yel)}.live-t{min-height:28px;color:var(--muted);font-size:14px;margin:6px 0}
 textarea{width:100%;min-height:70px;border:2px solid var(--ink);border-radius:10px;padding:8px;font:inherit}
 .slots{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
 .slots span{width:34px;height:34px;border:2px solid var(--ink);border-radius:50%;display:grid;place-items:center;font-weight:800;background:#fff}
@@ -28,72 +28,73 @@ textarea{width:100%;min-height:70px;border:2px solid var(--ink);border-radius:10
 <body><div class="wrap">
 <div class="top"><a class="back" href="/">← 실험·게임으로</a><span class="brand">S과학수학학원 · 쿼카T</span></div>
 <h1>내가 선생님: 중화 반응</h1>
-<p class="lead">오늘은 내가 선생님! 마이크를 켜고 중화 반응을 설명해 봐요. 정확하게 말하면 학생들이 끄덕끄덕, 틀리거나 빠지면 갸웃해요. 정답은 학생들이 알려 주지 않아요. 선생님이 말해야 해요.</p>
+<p class="lead">오늘은 내가 선생님! 학생이 질문을 하나씩 해요. 마이크를 켜고 짧게 대답해 주세요. 낱말 하나만 말해도 돼요! 맞으면 끄덕끄덕, 틀리면 갸웃해요. 막히면 힌트 버튼을 눌러요.</p>
 <div class="room" id="room"></div>
 <div class="panel">
- <div class="row" style="margin:0 0 6px"><b>끄덕임</b><span class="meter"><span id="cnt">0</span> / 6</span></div>
+ <div class="row" style="margin:0 0 6px"><b>끄덕임</b><span class="meter"><span id="cnt">0</span> / 6</span><span class="note">지금 질문 <span id="qn">1</span>번</span></div>
  <div class="slots" id="slots"></div>
  <button class="b mic" id="mic" type="button">🎤 말하기 시작</button>
+ <div class="row"><button class="b" id="hint" type="button">💡 힌트</button></div><div class="note" id="hbox" style="min-height:22px"></div>
  <div class="live-t" id="live"></div>
  <details id="typ"><summary class="note">마이크가 안 되면 글로 쳐요</summary>
-  <textarea id="txt" placeholder="예: 산은 물에 녹아 수소 이온을 내놓는 물질이에요."></textarea>
+  <textarea id="txt" placeholder="예: 수소 이온이요"></textarea>
   <div class="row"><button class="b pri" id="send" type="button">설명 보내기</button></div></details>
  <label class="note"><input type="checkbox" id="snd" checked> 학생들이 말소리로도 반응해요</label>
 </div>
 <div class="panel"><h2>내가 한 말</h2><div class="log" id="log"><div class="note">아직 없어요.</div></div></div>
 <div class="panel" id="end" hidden></div>
-<p class="note">마이크 소리는 이 기기 안에서만 글자로 바뀌어요. 채점은 AI가 아니라 이 화면 안의 낱말 규칙으로 해서, 같은 뜻을 다른 말로 하면 못 알아들을 수 있어요. 그때는 조금 더 구체적으로 다시 말해 봐요.</p>
+<p class="note">마이크 소리는 이 기기 안에서만 글자로 바뀌어요. 채점은 AI가 아니라 이 화면 안의 낱말 규칙으로 해요. 맞게 말했는데 갸웃하면 다른 말로 한 번 더 말해 봐요.</p>
 </div>
 <script>
 const $=id=>document.getElementById(id);
-// 학생 3명: 각자 궁금한 점. 선생님이 맞게 설명하면 끄덕, 답은 학생이 먼저 말하지 않아요.
-const KIDS=[
- {id:'ha',n:'하늘',c:'#5b8def',want:'산이랑 염기가 뭐가 달라요?',cs:['c1','c2']},
- {id:'do',n:'도윤',c:'#f08a4b',want:'섞으면 뭐가 생겨요?',cs:['c3','c4']},
- {id:'ji',n:'지아',c:'#3fae7a',want:'섞으면 뭐가 달라져요?',cs:['c5','c6']}];
-// 설명해야 할 6가지. t(w): w = 최근 말을 이어 붙여 띄어쓰기·기호를 정리한 글
+// 학생 3명이 돌아가며 쉬운 질문을 하나씩 해요. 선생님은 짧게 한 문장으로 대답하면 돼요 (한 낱말도 괜찮아요).
+const KIDS=[{id:'ha',n:'하늘',c:'#5b8def'},{id:'do',n:'도윤',c:'#f08a4b'},{id:'ji',n:'지아',c:'#3fae7a'}];
 const has=(w,r)=>r.test(w);
-const C={
- c1:{k:'ha',t:w=>has(w,/산.{0,14}(h\+)/)&&has(w,/내놓|내|방출|만들|생성|이온화|해리/),
-  ok:'아, 산은 수소 이온을 내놓는 거구나요!'},
- c2:{k:'ha',t:w=>has(w,/염기.{0,14}(oh-)|(oh-).{0,14}염기/)&&has(w,/내놓|내|방출|만들|생성|이온화|해리/),
-  ok:'염기는 수산화 이온! 이해했어요!'},
- c3:{k:'do',t:w=>has(w,/(h\+)/)&&has(w,/(oh-)/)&&has(w,/물|h2o/)&&has(w,/결합|만나|만나서|반응|합쳐|합쳐져|생성|만들|된다|돼|되/),
-  ok:'둘이 만나서 물이 된다는 거죠? 끄덕끄덕!'},
- c4:{k:'do',t:w=>has(w,/(염|nacl|염화나트륨|소금)/)&&has(w,/(염.{0,6}(생성|생기|만들|된다|돼)|(생성|생기|만들).{0,8}염|양이온.{0,10}음이온|음이온.{0,10}양이온|na\+.{0,10}cl-|구경꾼|알짜)/),
-  ok:'물 말고도 염이 생기는 거네요, 알겠어요!'},
- c5:{k:'ji',t:w=>has(w,/열|중화열/)&&has(w,/발생|나온|나요|난다|나는|방출|뜨거워|따뜻|높아|올라/)&&!has(w,/열.{0,6}(흡수|차가워|내려)/),
-  ok:'열이 나는구나요, 만져 보고 싶다!'},
- c6:{k:'ji',t:w=>has(w,/ph7|ph가7|ph는7|중성/)&&has(w,/같|완전|딱|모두|정확|알맞|꼭|과부족|남지않/),
-  ok:'딱 맞게 섞으면 중성이 되는군요, 이해했어요!'}};
-// 갸웃하게 만드는 흔한 오개념 (답은 알려 주지 않고 되물어요)
+// 질문 6개. t(w): w = 이번에 한 말(띄어쓰기·기호 정리). 정답 문장은 화면에 안 나와요. h: 힌트 2단계 (낱말 단서 → 첫 글자)
+const Q=[
+ {k:'ha',q:'선생님, 산을 물에 녹이면 무슨 이온이 나와요?',ok:'아, 산은 수소 이온이구나요!',
+  t:w=>has(w,/h\+|수소|에이치/)&&(!has(w,/oh-|수산화/)||has(w,/산.{0,10}(h\+|수소)/)),h:['원소 번호 1번 원소의 이온이에요.','첫 글자는 "수"예요.']},
+ {k:'ha',q:'그럼 염기를 물에 녹이면요?',ok:'염기는 수산화 이온! 이해했어요!',
+  t:w=>has(w,/oh-|수산화|오에이치/)&&(!has(w,/h\+|수소/)||has(w,/염기.{0,10}(oh-|수산화)/)),h:['산이랑 이름이 비슷하지만 산소와 수소가 붙은 이온이에요.','첫 글자는 "수", 이름에 "화"가 들어가요.']},
+ {k:'do',q:'둘이 만나면 뭐가 생겨요?',ok:'물이 된다는 거죠? 끄덕끄덕!',
+  t:w=>has(w,/(물|h2o)(?!에)/),h:['우리가 매일 마시는 거예요.','한 글자예요.']},
+ {k:'do',q:'물 말고도 같이 생기는 게 있어요?',ok:'염이 생기는 거네요, 알겠어요!',
+  t:w=>has(w,/염(?!기)|nacl|소금|구경꾼|알짜/),h:['산의 음이온과 염기의 양이온이 짝이 된 거예요.','한 글자예요. 소금도 그중 하나예요.']},
+ {k:'ji',q:'섞으면 온도는 어떻게 돼요?',ok:'열이 나는구나요, 만져 보고 싶다!',
+  t:w=>has(w,/열|뜨거|따뜻|올라|높아|상승|더워|더운/)&&!has(w,/흡수|차가|내려|낮아|떨어|식/),h:['손으로 만지면 느낄 수 있어요.','중화 ○, 첫 글자는 "열"이에요.']},
+ {k:'ji',q:'산이랑 염기를 딱 알맞게 섞어서 다 중화되면 pH는 얼마예요?',ok:'7이구나요, 중성이 되는군요!',
+  t:w=>has(w,/(^|[^0-9.])7([^0-9]|$)|칠|중성/)&&!has(w,/산성이|염기성이|ph(?!7|가7|는7)[0-9]/),h:['산성도 염기성도 아니에요.','한 자리 숫자이고 중성이에요.']}];
 const WRONG=[
  {t:w=>has(w,/산[이은는]?.{0,3}(oh-).{0,4}(를|을)?(내놓|내|만들|방출)|염기[이은는]?.{0,3}(h\+).{0,4}(를|을)?(내놓|내|만들|방출)/),q:'어? 산이랑 염기가 내놓는 이온이 서로 바뀐 것 같은데요. 정말요?'},
- {t:w=>has(w,/산성.{0,8}(7보다크|ph.{0,4}(높|크|7보다크))|염기성.{0,8}(7보다작|ph.{0,4}(낮|작|7보다작))/),q:'음… pH 큰 쪽이랑 작은 쪽이 거꾸로 아니에요? 다시 한번요.'},
- {t:w=>has(w,/열.{0,6}(흡수|차가워|내려|내려가)/),q:'엥, 중화되면 차가워져요? 뜨거워진다고 들은 것 같은데…'},
- {t:w=>has(w,/(수소이온|h\+|산).{0,6}(수산화이온|oh-|염기).{0,8}(폭발|사라지고아무것도|없어져)/),q:'아무것도 안 남아요? 그건 좀 이상한데요…'}];
+ {t:w=>has(w,/산성.{0,8}(7보다크|ph.{0,4}(높|크))|염기성.{0,8}(7보다작|ph.{0,4}(낮|작))/),q:'음… pH 큰 쪽이랑 작은 쪽이 거꾸로 아니에요? 다시 한번요.'},
+ {t:w=>has(w,/열.{0,6}(흡수|차가워|내려)/),q:'엥, 중화되면 차가워져요? 뜨거워진다고 들은 것 같은데…'},
+ {t:w=>has(w,/(h\+|산|oh-|염기).{0,6}(h\+|산|oh-|염기).{0,8}(폭발|아무것도안|없어져)/),q:'아무것도 안 남아요? 그건 좀 이상한데요…'}];
 const NORM=s=>s.toLowerCase().replace(/[⁺]/g,'+').replace(/[⁻−–﹣]/g,'-').replace(/₂/g,'2')
- .replace(/수산화\s*이온/g,'oh-').replace(/수소\s*이온/g,'h+').replace(/에이치\s*플러스/g,'h+').replace(/오에이치\s*마이너스/g,'oh-').replace(/에이치\s*투\s*오/g,'h2o').replace(/피\s*에이치/g,'ph').replace(/\s+/g,'').replace(/[.,!?'"()·\[\]]/g,'');
-const got=new Set(),hist=[];let misses=0;
+ .replace(/수산화\s*이온/g,'oh-').replace(/수산화(?!\s*(나트륨|칼륨|칼슘))/g,'oh-').replace(/수소\s*이온/g,'h+').replace(/에이치\s*플러스/g,'h+').replace(/오에이치\s*마이너스/g,'oh-').replace(/에이치\s*투\s*오/g,'h2o').replace(/피\s*에이치/g,'ph').replace(/\s+/g,'').replace(/[.,!?'"()·\[\]]/g,'');
+const got=new Set();let qi=0,fails=0,hintLv=0,busy=false;
 const FACES={ok:'M30 56q12 10 24 0',ask:'M32 58q10-4 20 0',tilt:'M32 60q10-8 20 0'};
 function svg(c){return `<svg viewBox="0 0 84 84" aria-hidden="true"><rect x="22" y="56" width="40" height="28" rx="12" fill="${c}"/><circle cx="42" cy="36" r="24" fill="#ffe0b8" stroke="#111827" stroke-width="3"/><path d="M18 34q4-22 24-22t24 22q-12-10-24-10T18 34z" fill="#3a2a20"/><circle cx="33" cy="38" r="3" fill="#111827"/><circle cx="51" cy="38" r="3" fill="#111827"/><path class="mo" d="${FACES.ask}" fill="none" stroke="#111827" stroke-width="3" stroke-linecap="round"/></svg>`}
-$('room').innerHTML=KIDS.map(k=>`<div class="kid" id="k_${k.id}"><div class="bub" id="b_${k.id}">${k.want}</div>${svg(k.c)}<b>${k.n}</b><div class="gauge"><i id="g_${k.id}"></i></div></div>`).join('');
-$('slots').innerHTML=Object.keys(C).map((c,i)=>`<span id="s_${c}">${i+1}</span>`).join('');
-let snd=true;$('snd').onchange=()=>{snd=$('snd').checked;if(!snd)speechSynthesis&&speechSynthesis.cancel()};
+$('room').innerHTML=KIDS.map(k=>`<div class="kid" id="k_${k.id}"><div class="bub empty" id="b_${k.id}">…</div>${svg(k.c)}<b>${k.n}</b><div class="gauge"><i id="g_${k.id}"></i></div></div>`).join('');
+$('slots').innerHTML=Q.map((c,i)=>`<span id="s_${i}">${i+1}</span>`).join('');
+let snd=true;$('snd').onchange=()=>{snd=$('snd').checked;if(!snd&&window.speechSynthesis)speechSynthesis.cancel()};
 function say(id,text,mode){const k=$('k_'+id),b=$('b_'+id);b.textContent=text;b.classList.remove('empty');k.classList.remove('nod','tilt','ask');void k.offsetWidth;k.classList.add(mode);
  k.querySelector('.mo').setAttribute('d',FACES[mode==='nod'?'ok':mode==='tilt'?'tilt':'ask']);
  if(snd&&window.speechSynthesis){try{const u=new SpeechSynthesisUtterance(text);u.lang='ko-KR';u.rate=1.05;u.pitch=id==='do'?.8:id==='ji'?1.5:1.2;speechSynthesis.speak(u)}catch(e){}}}
 function addLog(t){const l=$('log');if(l.querySelector('.note'))l.innerHTML='';const d=document.createElement('div');d.textContent='“'+t+'”';l.prepend(d)}
-function judge(raw){raw=raw.trim();if(!raw)return;addLog(raw);hist.push(NORM(raw));const w=hist.slice(-3).join('');
- let any=false;
- for(const x of WRONG)if(x.t(NORM(raw))){const k=KIDS[Math.floor(Math.random()*3)];say(k.id,x.q,'tilt');return}
- for(const [id,c] of Object.entries(C)){if(got.has(id))continue;if(c.t(w)){got.add(id);any=true;say(c.k,c.ok,'nod');$('s_'+id).classList.add('ok')}}
- $('cnt').textContent=got.size;KIDS.forEach(k=>{$('g_'+k.id).style.width=Math.round(k.cs.filter(c=>got.has(c)).length/k.cs.length*100)+'%'});
- if(got.size===6)return finish();
- if(!any){misses++;const left=KIDS.filter(k=>k.cs.some(c=>!got.has(c)));const k=left[misses%left.length];
-  const qs=misses>=2?{ha:'선생님, 산이랑 염기는 물속에서 어떤 이온을 내놓아요?',do:'선생님, 그래서 섞으면 결국 뭐가 만들어져요?',ji:'선생님, 섞고 나면 온도랑 pH는 어떻게 돼요?'}:null;
-  say(k.id,qs?qs[k.id]:'음… 조금 더 구체적으로 말해 주세요, 선생님.','ask')}else misses=0}
-function finish(){stop();const e=$('end');e.hidden=false;e.className='panel done';e.innerHTML='<h2>수업 성공! 🎉</h2><p>학생 셋이 모두 끄덕였어요. 오늘 설명한 6가지:</p><ul><li>산은 수소 이온(H⁺)을 내놓아요.</li><li>염기는 수산화 이온(OH⁻)을 내놓아요.</li><li>H⁺과 OH⁻이 만나 물(H₂O)이 돼요.</li><li>염(예: NaCl)이 함께 생겨요.</li><li>중화열이 발생해 온도가 올라가요.</li><li>산과 염기가 알맞게 섞여 완전히 중화되면 pH 7이에요.</li></ul><button class="b pri" type="button" id="again">다시 가르치기</button>';
+function ask(){const q=Q[qi];fails=0;hintLv=0;$('hint').textContent='💡 힌트';$('hint').disabled=false;$('hbox').textContent='';
+ KIDS.forEach(k=>{if(k.id!==q.k)$('b_'+k.id).classList.add('empty')});say(q.k,q.q,'ask');$('qn').textContent=qi+1}
+function gauge(){$('cnt').textContent=got.size;KIDS.forEach(k=>{const ix=Q.map((q,i)=>q.k===k.id?i:-1).filter(i=>i>=0);$('g_'+k.id).style.width=Math.round(ix.filter(i=>got.has(i)).length/ix.length*100)+'%'})}
+function judge(raw){raw=raw.trim();if(!raw||busy)return;addLog(raw);const w=NORM(raw),q=Q[qi];
+ for(const x of WRONG)if(x.t(w)){say(q.k,x.q,'tilt');return}
+ const hit=[];Q.forEach((c,i)=>{if(!got.has(i)&&c.t(w))hit.push(i)});
+ if(hit.includes(qi)||hit.length&&qi>=0&&hit.length>1){hit.forEach(i=>{got.add(i);$('s_'+i).classList.add('ok')});gauge();
+  const first=hit.includes(qi)?qi:hit[0];say(Q[first].k,Q[first].ok+(hit.length>1?' 다른 것도 한꺼번에 알려 주셨네요!':''),'nod');
+  if(got.size===Q.length)return setTimeout(finish,1300);
+  while(got.has(qi))qi=(qi+1)%Q.length;busy=true;setTimeout(()=>{busy=false;ask()},2200);return}
+ if(hit.length){hit.forEach(i=>{got.add(i);$('s_'+i).classList.add('ok')});gauge();say(Q[hit[0]].k,Q[hit[0]].ok,'nod');if(got.size===Q.length)return setTimeout(finish,1300);return}
+ fails++;say(q.k,fails>1?'음… 잘 모르겠어요. 💡 힌트를 눌러 볼까요?':'음… 그게 맞아요? 다시 한번 말해 주세요.','tilt');if(fails>1)$('hint').classList.add('pulse')}
+$('hint').onclick=()=>{const q=Q[qi];if(hintLv>=2)return;$('hbox').textContent='💡 '+q.h[hintLv];hintLv++;$('hint').textContent=hintLv<2?'💡 힌트 더 보기':'힌트 끝';$('hint').classList.remove('pulse');if(hintLv>=2)$('hint').disabled=true;say(q.k,'힌트를 줬네요, 생각해 볼게요…','ask')};
+function finish(){stop();const e=$('end');e.hidden=false;e.className='panel done';e.innerHTML='<h2>수업 성공! 🎉</h2><p>학생 셋이 모두 끄덕였어요. 오늘 배운 6가지:</p><ul><li>산은 수소 이온(H⁺)을 내놓아요.</li><li>염기는 수산화 이온(OH⁻)을 내놓아요.</li><li>H⁺과 OH⁻이 만나 물(H₂O)이 돼요.</li><li>염(예: NaCl)이 함께 생겨요.</li><li>중화열이 발생해 온도가 올라가요.</li><li>산과 염기가 알맞게 섞여 완전히 중화되면 pH 7이에요.</li></ul><button class="b pri" type="button" id="again">다시 가르치기</button>';
  $('again').onclick=()=>location.reload();e.scrollIntoView({behavior:'smooth'})}
 // 마이크: 브라우저 음성 인식 (되는 기기만)
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,on=false;
@@ -106,6 +107,7 @@ function start(){if(!SR){$('live').textContent='이 기기는 마이크 글자 �
 function stop(){on=false;try{rec&&rec.stop()}catch(e){}ui();$('live').textContent=''}
 function ui(){$('mic').classList.toggle('live',on);$('mic').textContent=on?'⏹ 말하기 멈춤':'🎤 말하기 시작'}
 $('mic').onclick=()=>on?stop():start();
+ask();
 $('send').onclick=()=>{const t=$('txt').value;$('txt').value='';judge(t)};
 $('txt').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))$('send').click()});
 </script></body></html>
