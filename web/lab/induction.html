@@ -3,7 +3,7 @@
 <title>전자기 유도 실험실 · S과학수학학원</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="bench.css"><style>.shp{width:17px;height:17px;vertical-align:-3px;fill:none;stroke:#16313a;stroke-width:2.4}.lb.huge{font-size:40px;padding:9px 17px 10px;border-radius:12px;box-shadow:0 0 0 3px #fff}.lb.phi{background:#ffdf94;color:#3a2a00;font-size:16px}.lb.go{background:#ffd23f;color:#16313a;font-size:17px;padding:10px 14px}.tabs [hidden]{display:none}.fx .sy b{white-space:nowrap}.fx{gap:4px 12px;padding:8px 10px}.fx .op{font-size:24px}.fx .sy{min-width:0;gap:0 7px}.fx .sy b{font-size:32px;min-width:0}.fx .sy em{min-width:70px;font-size:15px}.fx .sy[data-k=N] em{min-width:40px}.fx .frac .sy b{font-size:25px}.fx .frac .sy em{min-width:64px}.fx .sy[data-k=d] em{min-width:80px}.fx .sy[data-k=m] em{min-width:112px}.fx .chg small::after{content:"";}.fx .chg small{text-decoration:underline;text-underline-offset:3px}.fx .sy[data-k=m]{border-left:1px solid rgba(160,205,215,.3);padding-left:18px}@media(max-width:820px){.fx{gap:2px 5px;padding:6px 4px}.fx .op{font-size:15px}.fx .sy b{font-size:20px}.fx .frac .sy b{font-size:17px}.fx .sy em,.fx .frac .sy em,.fx .sy[data-k=d] em{min-width:50px;font-size:11.5px}.fx .sy small{font-size:10.5px}.fx .sy[data-k=N] em{min-width:26px}.fx .sy[data-k=m] em{min-width:74px;white-space:normal}.lb.huge{font-size:28px;padding:7px 12px}.lb.phi,.lb.go{font-size:13.5px;padding:7px 10px}.fx .sy[data-k=m]{padding-left:6px}}</style><link rel="modulepreload" href="../vendor/three.js"></head>
-<body><div class="app" id="app">
+<body><div class="app v2" id="app">
 <header class="bar">
   <a class="icb" href="/" aria-label="실험·게임 목록으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
   <h1>전자기 유도 실험실</h1>
@@ -25,8 +25,7 @@
    <li data-k="rev"><span>N극과 S극을 각각 코일에 다가가게 하기<small>극이 바뀌면 전류 방향도 반대</small></span></li></ul>
 <ul class="todo" id="todoG" data-p="gen" hidden>
    <li data-k="on"><span>손잡이를 돌려 전구 켜기<small>운동 에너지가 전기 에너지로 바뀌어요</small></span></li>
-   <li data-k="ac"><span>네모 면이 N극에서 S극으로 바뀌는 순간 찾기<small>코일을 지나는 자기력선이 가장 많을 때, 반 바퀴마다 바뀌어요</small></span></li>
-   <li data-k="max"><span>한 단계씩 돌려 전류가 가장 센 각도 찾기<small>180°와 360°. 자기력선 수는 0이지만 가장 빨리 변하는 순간이에요</small></span></li></ul>
+   <li data-k="ac"><span>네모 면이 N극에서 S극으로 바뀌는 순간 찾기<small>코일을 지나는 자기력선이 가장 많을 때, 반 바퀴마다 바뀌어요</small></span></li></ul>
  </section>
  <div class="live" aria-live="off"><strong id="say"></strong><ol id="why"></ol></div>
  <dl class="mean hi" id="mean"><div style="--c:#00748c"><dt>V</dt><dd><b>유도 전압.</b> 전류를 흐르게 해요. B가 클 때가 아니라 <b>B가 빨리 변할 때</b> 커져요</dd></div><div style="--c:#b8561f"><dt>N</dt><dd><b>감은 수.</b> 코일을 몇 번 감았는지</dd></div><div style="--c:#8a6a00"><dt>B</dt><dd><b>자기장 세기.</b> 자석이 가까울수록 커요. <span id="m_b"></span></dd></div><div style="--c:#1c7f4e"><dt>S</dt><dd><b>자기장이 지나가는 넓이.</b> <span id="m_s"></span></dd></div><div style="--c:#16313a"><dt>Δ</dt><dd><b>변한 양.</b> 나중 값에서 처음 값을 뺀 것. Δt는 걸린 시간</dd></div><div style="--c:#16313a"><dt>−</dt><dd>N이 음수라는 뜻이 아니에요. 전류가 변화를 <b>막는 방향</b>으로 흐른다는 표시예요. 그래서 크기는 |V|로 따로 봐요</dd></div></dl>
@@ -35,21 +34,20 @@
   <section class="sec"><dl class="nums"><div class="hi"><dt>코일을 지나는 자기 선속</dt><dd id="c_f"></dd><div class="bar2"><i id="c_fb"></i></div></div><div><dt>유도 전류</dt><dd id="c_i"></dd><div class="bar2" style="--b:#0796b3"><i id="c_ib"></i></div></div></dl></section>
   <section class="sec ctl">
    <div class="btns"><button class="btn go" id="flip" type="button">자석 뒤집기</button><button class="btn" id="auto" type="button" aria-pressed="false">자동으로 왕복</button></div>
-   <div id="spdBox" hidden><div class="l"><span>왕복 빠르기</span><output id="spdv"></output></div><input id="spd" type="range" min="1" max="10" value="4" aria-label="왕복 빠르기"></div>
+   <div id="spdBox" class="wd" hidden><div class="l"><span>왕복 빠르기</span><output id="spdv"></output></div><input id="spd" type="range" min="1" max="10" value="4" aria-label="왕복 빠르기"></div>
    <div><div class="l">코일 감은 수</div><div class="seg" id="turns"><button data-v="8" aria-pressed="false">8번</button><button data-v="16" aria-pressed="true">16번</button><button data-v="24" aria-pressed="false">24번</button></div></div>
    <div><div class="l">자석 세기</div><div class="seg" id="mg"><button data-v="1" aria-pressed="true">자석 1개</button><button data-v="2" aria-pressed="false">2개 묶음</button></div></div>
    <div><div class="l">코일 감은 방향</div><div class="seg" id="wind"><button data-v="1" aria-pressed="true">오른쪽 감기</button><button data-v="-1" aria-pressed="false">왼쪽 감기</button></div></div>
-   <label class="tog">자석의 자기력선 보기<input type="checkbox" id="fl" checked></label>
-   <label class="tog hi">코일이 만든 자기장 보기<input type="checkbox" id="bi" checked></label>
+   <div class="tgs"><label class="tog">자기력선 보기<input type="checkbox" id="fl" checked></label><label class="tog hi">코일 자기장 보기<input type="checkbox" id="bi" checked></label></div>
   </section>
  </div>
 
  <div data-p="gen" hidden>
   <section class="sec"><dl class="nums"><div><dt><svg class="shp" viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14" rx="1.5"/></svg> 네모 면</dt><dd id="g_a"></dd></div><div><dt><svg class="shp" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5"/></svg> 동그라미 면</dt><dd id="g_bb"></dd></div><div><dt>도는 빠르기</dt><dd id="g_w"></dd></div><div><dt>전구</dt><dd id="g_b"></dd></div></dl></section>
   <section class="sec ctl">
-   <div><div class="l">돌리는 방법</div><div class="seg" id="drive"><button data-v="hand" aria-pressed="true">손으로</button><button data-v="motor" aria-pressed="false">자동으로</button><button data-v="step" aria-pressed="false">한 단계씩</button></div></div>
-   <div id="rpmBox" hidden><div class="l"><span>도는 빠르기</span><output id="rpmv"></output></div><input id="rpm" type="range" min="1" max="24" value="2" aria-label="도는 빠르기"></div>
-   <div id="stepBox" hidden><div class="btns"><button class="btn" id="prev" type="button">45° 뒤로</button><button class="btn go" id="next" type="button">45° 돌리기</button></div><p class="note" style="margin-top:8px">1초에 한 바퀴로 돌던 순간을 멈춰서 보여 줘요.</p></div>
+   <div id="stepBox" class="wd"><div class="btns"><button class="btn" id="prev" type="button">45° 뒤로</button><button class="btn go" id="next" type="button">45° 돌리기</button></div></div>
+   <div><div class="l">돌리는 방법</div><div class="seg" id="drive"><button data-v="hand" aria-pressed="true">손으로</button><button data-v="motor" aria-pressed="false">자동으로</button></div></div>
+   <div id="rpmBox" class="wd" hidden><div class="l"><span>도는 빠르기</span><output id="rpmv"></output></div><input id="rpm" type="range" min="1" max="24" value="2" aria-label="도는 빠르기"></div>
    <div><div class="l">코일 감은 수</div><div class="seg" id="gn"><button data-v="10" aria-pressed="false">10번</button><button data-v="20" aria-pressed="true">20번</button><button data-v="40" aria-pressed="false">40번</button></div></div>
    <div><div class="l">자석 세기</div><div class="seg" id="gmg"><button data-v="1" aria-pressed="true">보통</button><button data-v="1.6" aria-pressed="false">세게</button></div></div>
    <label class="tog">자기력선 보기<input type="checkbox" id="gfl" checked></label>
