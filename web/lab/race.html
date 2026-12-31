@@ -98,18 +98,19 @@ avatar();
 // ───────── 한곳에 모은 값 (속도·길이·부스터는 여기만 고치면 돼요) ─────────
 // 속도 단위: 1초에 지나가는 도로 칸 수
 const STAGES = [
-  { name: '1단계', tip: '길 2개', lanes: 2, gap: 72, cruise: 13.8, top: 20.7 },
-  { name: '2단계', tip: '길 3개', lanes: 3, gap: 69, cruise: 15.5, top: 24 },
-  { name: '3단계', tip: '길 3개 · 더 빠르게', lanes: 3, gap: 58, cruise: 17.8, top: 28.5 }
+  { name: '1단계', tip: '길 2개', lanes: 2, gap: 72, cruise: 13.8, top: 22 },
+  { name: '2단계', tip: '길 3개', lanes: 3, gap: 69, cruise: 15.5, top: 25 },
+  { name: '3단계', tip: '길 3개 · 더 빠르게', lanes: 3, gap: 58, cruise: 17.8, top: 28 }
 ];
 const CFG = {
   pass: .75,            // 이 정답률 이상으로 결승선을 넘으면 다음 단계가 열려요
-  gearUp: .9,           // 맞힐 때마다 오르는 기본 속도
-  gearDown: 2.4,        // 틀리면 내려가는 기본 속도
-  boost: 8, boostT: 1.2,// 정답 부스터 세기·시간
+  gearUp: 1.5,          // 맞힐 때마다 판 끝까지 쌓이는 속도(위 한계 = 단계의 top, 답 읽을 시간이 남게)
+  gearDown: 1,          // 틀리면 이만큼만 느려져요
+  driftGear: .4,        // 커브 드리프트 성공도 조금 쌓여요
+  boostT: 1,            // 부스터 불꽃·속도선이 보이는 시간
   driftMul: 1.6,        // 방금 길을 바꿔 들어간 정답(드리프트 골인)은 부스터 ×
   comboT: .15,          // 연속 정답 하나마다 부스터 시간 +
-  spinT: .9, spinKeep: .35, // 틀리면 미끄러지는 시간, 남는 속도 비율
+  spinT: .6, spinKeep: .65, // 틀리면 미끄러지는 시간, 남는 속도 비율
   again: 2,             // 틀린 짝은 이만큼 뒤 문으로 다시 나와요
   gatesMin: 8, gatesMax: 12, perItem: 2,   // 한 판 문 수 = 짝 수 × perItem (8~12)
   startPad: 46, endPad: 34,
@@ -135,6 +136,33 @@ const SFX = {
   bad: () => { tone(220, .5, 'sawtooth', .07, 0, -160) },
   goal: () => [523, 659, 784, 1046, 1318].forEach((f, k) => tone(f, .16, 'square', .06, k * .09))
 };
+// ───────── 배경음: 우리가 만든 짧은 곡(라단조 Am–F–C–G). 빨라질수록 템포가 오르고 악기가 늘어요 ─────────
+const BGM = { on: false, timer: 0, next: 0, step: 0, gain: null, noise: null };
+const NOTE = n => 440 * Math.pow(2, (n - 69) / 12);
+const CH = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]];   // Am F C G (MIDI)
+const ARP = [0, 1, 2, 1, 2, 0, 2, 1], LEAD = [76, 74, 72, 71, 72, 74, 76, 79, 77, 76, 72, 74, 76, -1, 72, -1];
+function bgmVoice(f, t, d, type, v, dest){ const a = AC, o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(dest); o.start(t); o.stop(t + d + .03) }
+function bgmHat(t, v, dest){ const a = AC; if (!BGM.noise){ const b = a.createBuffer(1, a.sampleRate * .1, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; BGM.noise = b }
+  const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = BGM.noise; f.type = 'highpass'; f.frequency.value = 7000; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + .05); s.connect(f).connect(g).connect(dest); s.start(t); s.stop(t + .06) }
+function bgmKick(t, dest){ const a = AC, o = a.createOscillator(), g = a.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + .12); g.gain.setValueAtTime(.35, t); g.gain.exponentialRampToValueAtTime(.0001, t + .18); o.connect(g).connect(dest); o.start(t); o.stop(t + .2) }
+function bgmTick(){
+  if (!BGM.on || !AC) return; const a = AC;
+  const k = G ? Math.max(0, Math.min(1, (G.v - G.S.cruise * .6) / (G.S.top - G.S.cruise * .6))) : 0, bpm = 118 + 46 * k, st = 60 / bpm / 2;   // 8분음표 길이
+  BGM.gain.gain.setTargetAtTime(muted || G?.paused ? 0 : 1, a.currentTime, .05);
+  while (BGM.next < a.currentTime + .15){
+    const t = BGM.next, i = BGM.step, bar = Math.floor(i / 8) % 4, ch = CH[bar], b8 = i % 8, out = BGM.gain;
+    if (b8 % 2 === 0) bgmKick(t, out);
+    bgmVoice(NOTE(ch[0] - 24), t, st * .9, 'square', .05, out);                                  // 베이스 8분음표
+    bgmVoice(NOTE(ch[ARP[b8]] + 12), t, st * .8, 'triangle', .035, out);                        // 아르페지오
+    if (k > .15) bgmHat(t, .02 + (b8 % 2 ? .02 : 0), out);
+    if (k > .45 && b8 % 2 === 0){ const n = LEAD[(Math.floor(i / 2)) % 16]; if (n > 0) bgmVoice(NOTE(n), t, st * 1.8, 'square', .03, out) }   // 빨라지면 멜로디
+    if (G?.combo >= 3 && b8 % 2 === 1) bgmVoice(NOTE(ch[2] + 24), t, st * .5, 'sine', .025, out);   // 연속 정답 반짝이
+    BGM.next += st; BGM.step++;
+  }
+}
+function bgmStart(){ const a = ac(); if (!a) return; if (!BGM.gain){ BGM.gain = a.createGain(); const m = a.createGain(); m.gain.value = .55; BGM.gain.connect(m).connect(a.destination) }
+  BGM.on = true; BGM.step = 0; BGM.next = a.currentTime + .05; clearInterval(BGM.timer); BGM.timer = setInterval(bgmTick, 30) }
+function bgmStop(){ BGM.on = false; clearInterval(BGM.timer); if (BGM.gain && AC) BGM.gain.gain.setTargetAtTime(0, AC.currentTime, .05) }
 function setMute(){ $('mu').textContent = muted ? '🔇' : '🔊' }
 $('mu').onclick = () => { muted = !muted; localStorage.setItem('ss-lab-mute', muted ? '1' : '0'); setMute() }; setMute();
 
@@ -218,10 +246,10 @@ function start(st){
   const lanes = Math.min(S.lanes, Math.max(2, maxOpt)), n = Math.max(CFG.gatesMin, Math.min(CFG.gatesMax, items.length * CFG.perItem));
   build(pick.key, st, n); Q = queue(items, pick.key);
   const ghost = LS.get('ghost:' + pick.key + ':' + st, null);
-  G = { st, S, lanes, n, pos: 0, x: lanes === 2 ? -.5 : 0, v: 0, base: S.cruise, boostT: 0, boostV: 0, spin: 0, t: 0, count: 3.2, gi: 0, ok: 0, combo: 0, maxCombo: 0, wrong: [], ghost, rec: [], recT: 0, steer: 0, steerT: 9, lastLane: 0, drift: 0, sparks: [], lines: [], shake: 0, msg: null, dk: 0, finished: false, ghostDiff: null };
+  G = { st, S, lanes, n, pos: 0, x: lanes === 2 ? -.5 : 0, v: 0, base: S.cruise, boostT: 0, spin: 0, t: 0, count: 3.2, gi: 0, ok: 0, combo: 0, maxCombo: 0, wrong: [], ghost, rec: [], recT: 0, steer: 0, steerT: 9, lastLane: 0, drift: 0, sparks: [], lines: [], shake: 0, msg: null, dk: 0, finished: false, ghostDiff: null };
   G.lastLane = laneOf(G.x);
   $('menu').hidden = true; $('game').hidden = false; $('end').hidden = true; $('hint').style.opacity = 1; $('gn').textContent = n; $('gh').textContent = ''; $('cb').textContent = '';
-  resize(); setQuestion(0); resize(); ac(); run = true; last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+  resize(); setQuestion(0); resize(); ac(); bgmStart(); run = true; last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
 }
 const centers = n => n === 2 ? [-.5, .5] : [-2 / 3, 0, 2 / 3];
 function laneOf(x){ const cs = centers(G.lanes); let b = 0; cs.forEach((cx, i) => { if (Math.abs(x - cx) < Math.abs(x - cs[b])) b = i }); return b }
@@ -245,7 +273,7 @@ $('game').addEventListener('pointermove', e => { const p = held.get(e.pointerId)
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => $('game').addEventListener(n, e => held.delete(e.pointerId)));
 addEventListener('keydown', e => { if (!run) return; if (e.key === 'ArrowLeft' || e.key === 'a'){ keyDir = -1; $('hint').style.opacity = 0 } else if (e.key === 'ArrowRight' || e.key === 'd'){ keyDir = 1; $('hint').style.opacity = 0 } });
 addEventListener('keyup', e => { if ((e.key === 'ArrowLeft' || e.key === 'a') && keyDir < 0) keyDir = 0; if ((e.key === 'ArrowRight' || e.key === 'd') && keyDir > 0) keyDir = 0 });
-$('qx').onclick = () => { run = false; cancelAnimationFrame(raf); $('game').hidden = true; $('menu').hidden = false; menu() };
+$('qx').onclick = () => { bgmStop(); run = false; cancelAnimationFrame(raf); $('game').hidden = true; $('menu').hidden = false; menu() };
 document.addEventListener('visibilitychange', () => { if (document.hidden) { run && (G.paused = true) } else if (G?.paused){ G.paused = false; last = performance.now() } });
 
 function fx(html, ms = 700){ const el = $('fx'); el.innerHTML = html; el.classList.add('on'); clearTimeout(fx.t); fx.t = setTimeout(() => el.classList.remove('on'), ms) }
@@ -254,8 +282,8 @@ function resolve(gi){
   const g = gates[gi], q = g.q, lane = laneOf(G.x), ok = lane === q.a; g.res = { lane, ok };
   const drift = ok && G.steerT < .7 && lane !== G.lastLane;
   if (ok){
-    G.ok++; G.combo++; G.maxCombo = Math.max(G.maxCombo, G.combo); G.base = Math.min(G.S.top, G.base + CFG.gearUp);
-    G.boostV = CFG.boost * (drift ? CFG.driftMul : 1); G.boostT = CFG.boostT + G.combo * CFG.comboT; Q.again = Q.again.filter(a => a.it.id !== q.id);
+    G.ok++; G.combo++; G.maxCombo = Math.max(G.maxCombo, G.combo); G.base = Math.min(G.S.top, G.base + CFG.gearUp * (drift ? CFG.driftMul : 1));
+    G.boostT = CFG.boostT + G.combo * CFG.comboT; Q.again = Q.again.filter(a => a.it.id !== q.id);
     const miss = LS.get('miss:' + pick.key, []).filter(id => id !== q.id); LS.set('miss:' + pick.key, miss);
     SFX.ok(G.combo); if (drift) SFX.drift(); navigator.vibrate?.(drift ? [12, 30, 18] : 14);
     const col = G.combo >= 5 ? [C.point, C.peach, C.aqua, C.azure, C.cloud] : G.combo >= 3 ? [C.peach, C.point, C.cloud] : [C.aqua, C.cloud];
@@ -290,8 +318,8 @@ function update(dt, now){
   G.t += dt; $('tm').textContent = G.t.toFixed(1);
   // 속도
   if (G.boostT > 0) G.boostT -= dt; if (G.spin > 0) G.spin -= dt;
-  const off = Math.abs(G.x) > 1.02, target = G.spin > 0 ? G.base * .4 : (G.base + (G.boostT > 0 ? G.boostV : 0)) * (off ? .6 : 1);
-  G.v += (target - G.v) * Math.min(1, dt * (target > G.v ? 2.2 : 3.5));
+  const off = Math.abs(G.x) > 1.02, target = G.spin > 0 ? G.base * CFG.spinKeep : G.base * (off ? .7 : 1);
+  G.v += (target - G.v) * Math.min(1, dt * (target > G.v ? (G.boostT > 0 ? 4 : 1.6) : 3));
   const prev = G.pos; G.pos += G.v * SEG * dt;
   // 옆으로
   const d = G.spin > 0 ? 0 : dirNow(), seg = segs[Math.floor((G.pos + PZ) / SEG)] || segs[0], spd = G.v / G.S.top;
@@ -299,7 +327,7 @@ function update(dt, now){
   G.steerT += dt; G.x -= seg.curve * .06 * spd * dt; G.x = Math.max(-1.25, Math.min(1.25, G.x));
   // 커브 드리프트: 커브 안쪽으로 꾹 누르고 있다가 떼면 미니 부스터
   if (d && Math.abs(seg.curve) > 1 && Math.sign(seg.curve) === d && spd > .5){ G.drift += dt; if (Math.random() < .6) spark(W / 2 - d * W * .07, H * .95, G.drift > CFG.driftCharge ? [C.point, C.peach] : [C.azure, C.aqua], 1, .4) }
-  else { if (G.drift > CFG.driftCharge && G.spin <= 0){ G.boostV = Math.max(G.boostV, CFG.boost * .6); G.boostT = Math.max(G.boostT, .7); SFX.drift(); fx('드리프트!', 500) } G.drift = 0 }
+  else { if (G.drift > CFG.driftCharge && G.spin <= 0){ G.base = Math.min(G.S.top, G.base + CFG.driftGear); G.boostT = Math.max(G.boostT, .7); SFX.drift(); fx('드리프트!', 500) } G.drift = 0 }
   // 문 지나기
   const g = gates[G.gi]; if (g && !g.res && g.q && prev + PZ < g.z && G.pos + PZ >= g.z) resolve(G.gi);
   // 유령 기록
@@ -309,7 +337,7 @@ function update(dt, now){
   if (G.shake > 0) G.shake -= dt;
 }
 function finish(){
-  G.finished = true; run = false; SFX.goal(); navigator.vibrate?.([20, 40, 20, 40, 60]);
+  G.finished = true; run = false; bgmStop(); SFX.goal(); navigator.vibrate?.([20, 40, 20, 40, 60]);
   const acc = G.ok / G.n, key = pick.key, rec = LS.get('rec:' + key, {}), old = rec[G.st], clear = acc >= CFG.pass, t = +G.t.toFixed(1);
   const best = !old || t < old.t, gdiff = G.ghost ? t - G.ghost.t : null;
   rec[G.st] = { t: old ? Math.min(old.t, t) : t, clear: clear || !!old?.clear, acc: Math.max(acc, old?.acc || 0) }; LS.set('rec:' + key, rec);
@@ -425,6 +453,6 @@ function kart(x, y, w, lean, ghost){
   c.fillStyle = C.azure; c.fillRect(-24 * u, -76 * u, 48 * u, 6 * u); c.strokeRect(-24 * u, -76 * u, 48 * u, 6 * u);
   c.restore();
 }
-window.__race = { get G(){ return G }, get gates(){ return gates }, get pick(){ return pick }, start, openSheet, centers };   // 시험용
+window.__race = { get G(){ return G }, get bgm(){ return BGM.step }, get gates(){ return gates }, get pick(){ return pick }, start, openSheet, centers };   // 시험용
 menu();
 </script></body></html>
