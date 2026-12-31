@@ -1,0 +1,20 @@
+/* 분자 만들기 실험실: 분자 고르기·도구 줄·화면 위 표시 */
+.mo-chips{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.mo-chips button{min-height:42px;border:0;border-radius:11px;background:var(--fill);color:var(--ink);font-weight:800;font-size:15px;line-height:1;padding:0 2px;white-space:nowrap}
+.mo-chips button[aria-pressed=true]{background:#16313a;color:#ffd23f;box-shadow:0 0 0 2px #ffd23f}
+.mo-tools{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;gap:4px}
+.mo-tools button{min-height:44px;border:0;border-radius:12px;background:var(--fill);color:var(--ink);font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;gap:5px;padding:0 4px}
+.mo-tools button[aria-pressed=true]{background:#ffd23f;color:#2b2100}
+.mo-tools .go{background:#14a37f;color:#fff}
+.mo-tools .go svg{width:16px;height:16px;fill:currentColor}
+.mo-dom{position:absolute;left:10px;top:70px;display:flex;align-items:center;gap:5px;max-width:calc(100% - 20px);padding:5px 11px 5px 9px;border-radius:12px;background:rgba(6,12,22,.86);color:#fff;font-weight:800;font-size:14px;border:2px solid #6cd0ff;pointer-events:none;font-variant-numeric:tabular-nums}
+.mo-dom:empty{display:none}
+.mo-dom b{font-size:22px;line-height:1}.mo-dom .tx{font-size:12.5px;font-weight:700;color:#c9d6dc}.mo-dom .op{color:#c9d6dc;font-size:20px}.mo-dom em{font-style:normal;color:#ffd23f;font-size:15px;margin-left:2px;white-space:nowrap}
+.dt{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #fff;flex:none}.dt.b{background:#6cd0ff}.dt.l{background:#ff6fb1}
+.mo-pol{position:absolute;left:10px;bottom:10px;padding:6px 12px;border-radius:12px;background:rgba(255,225,74,.95);color:#2b2100;font-weight:800;font-size:15px;pointer-events:none}
+.mo-pol[data-z="1"]{background:rgba(220,232,238,.95);color:#10222a}
+.mo-pol:empty{display:none}.mo-pol b{font-size:19px;margin-right:3px}
+.lb.dm{background:#e8362d;color:#fff}.lb.dp{background:#2f6bff;color:#fff}
+.lb.ang{background:#ffe14a;color:#2b2100}.lb.zero{background:#dce8ee;color:#10222a}
+@media (max-width:420px){.mo-chips button{font-size:14px}.mo-tools button{font-size:14px}.mo-dom{top:62px}.mo-dom b{font-size:19px}}
+@media (min-width:900px){.mo-chips{grid-template-columns:repeat(4,1fr)}}
