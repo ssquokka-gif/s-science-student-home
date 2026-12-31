@@ -156,9 +156,9 @@ function ui(s, t, dt) {
   else if (st.atom >= .6) r = `${bd('h', 'H')}<b>12</b>${bd('he', 'He')}<b>1</b><span class="tx">원자</span>`;
   html($('ratio'), r);
   html($('op'), s < .97 ? '' : st.atom < .5 ? '<b>불투명한 우주</b><small>빛이 전자에 부딪혀 못 나가요</small>' : '<b>투명한 우주</b><small>빛이 곧게 나가요</small>'); $('op').dataset.k = st.atom < .5 ? 'o' : 't';
-  const L = [], lg = (c, n) => L.push(`<span><i style="--c:${c}"></i>${n}</span>`);
-  if (s >= .97 && s < 1.85) { lg(COL.up, 'u 위 쿼크'); lg(COL.down, 'd 아래 쿼크'); lg(COL.e, '전자'); lg('#ffe36b', '빛'); }
-  else if (s >= 1.85) { lg(COL.p, 'p 양성자'); lg(COL.n, 'n 중성자'); lg(COL.e, '전자'); lg('#ffe36b', '빛'); }
+  const L = [], lg = (c, t, n) => L.push(`<span>${c === 'rod' ? '<i class="rod"></i>' : `<i class="bd ${c}">${t}</i>`}${n}</span>`);
+  if (s >= .97 && s < 1.85) { lg('u', 'u', '위 쿼크'); lg('d', 'd', '아래 쿼크'); lg('e', '−', '전자'); lg('rod', '', '빛'); }
+  else if (s >= 1.85) { lg('p', 'p', '양성자'); lg('n', 'n', '중성자'); lg('e', '−', '전자'); lg('rod', '', '빛'); }
   html($('leg'), L.join(''));
   // 시점 눌림 표시·과제
   stops.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', Math.abs(s - +b.dataset.s) < .1));
@@ -172,7 +172,10 @@ function ui(s, t, dt) {
 
 /* ---------- 그래프: 우주 나이와 온도(둘 다 10의 지수) ---------- */
 const g = plot($('graph'), () => ({ x: [-40, 15, 5], y: [0, 30, 3], xl: '우주 나이(초) 10ⁿ의 n', yl: '온도(K) 10ⁿ의 n', series: [{ color: '#7fb2c8', pts: KT.map(k => [k[1], k[2]]), dots: false, w: 2.4 }, { color: '#ffd23f', pts: st.s >= 1 ? [[knot(st.s, 1), knot(st.s, 2)]] : [], line: false }], points: KT.filter(k => Number.isInteger(k[0])).map((k, i) => ({ x: k[1], y: k[2], label: 'ABCD'[i], color: '#16313a', now: Math.abs(st.s - k[0]) < .1 })) }));
-$('graph').addEventListener('click', e => { const x = g.hit(e); if (x === null) return; const k = KT.find(q => q[1] === x); if (k) { st.play = false; st.tgt = k[0]; } });
+$('graph').addEventListener('click', e => { // 그래프의 아무 곳이나 누르면 그 시점으로 가서 멈춰요
+  const r = $('graph').getBoundingClientRect(), L = 48, w = r.width - L - 18, lx = -40 + (e.clientX - r.left - L) / w * 55; st.play = false; st.info = 0;
+  const x = g.hit(e), k = x === null ? null : KT.find(q => q[1] === x); if (k) { st.tgt = k[0]; return; }
+  if (lx < KT[0][1]) { st.tgt = 1; return; } for (let i = 0; i < KT.length - 1; i++) if (lx <= KT[i + 1][1]) { st.tgt = lerp(KT[i][0], KT[i + 1][0], (lx - KT[i][1]) / (KT[i + 1][1] - KT[i][1])); return; } st.tgt = 4; });
 $('graph').classList.add('tap');
 
 chrome(app, bench); bench.show(S);
