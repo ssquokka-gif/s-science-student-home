@@ -158,7 +158,7 @@ function secondResponse(m){
 }
 
 // ───────── 매 순간 ─────────
-function loop(now){ if (!run) return; raf = requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now; if (G.hidden) return; update(dt); draw() }
+function loop(now){ if (!run) return; raf = requestAnimationFrame(loop); const dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now; if (G.hidden) return; update(dt); draw() }
 function update(dt){
   if (G.over) return; G.t += dt;
   bgm.tempo(116 + G.t * .45); bgm.level(G.t > 40 ? 2 : G.t > 15 ? 1 : 0);
