@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>우주 초기 입자 실험실 · S과학수학학원</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="bench.css"><link rel="stylesheet" href="cosmos.css"><link rel="modulepreload" href="../vendor/three.js">
+</head>
+<body class="cx"><div class="app" id="app">
+<header class="bar">
+  <a class="icb" href="/" aria-label="실험·게임 목록으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <h1>우주 초기 입자 실험실</h1>
+</header>
+<section class="stage" aria-label="우주 초기 장면">
+  <div class="view"><canvas class="gl" tabindex="0" aria-label="입체 우주 화면. 아래 시간 막대를 움직여 우주 나이를 바꿔요."></canvas><div class="lbs" aria-hidden="true"></div>
+    <div class="vbtn"><button id="mute" type="button" aria-label="소리 끄기" aria-pressed="false"><svg class="on" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg><svg class="off" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/></svg></button><button id="home" type="button" aria-label="처음 시점으로"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg></button><button id="wide" type="button" aria-label="크게 보기" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+    <div class="cx-hud"><div><small>우주 나이</small><b id="age">-</b></div><div class="t"><small>온도</small><b id="tmp">-</b></div></div>
+    <div class="cx-ratio" id="ratio"></div>
+    <div class="cx-leg" id="leg"></div>
+    <div class="cx-tl">
+      <button class="cx-play" id="play" type="button" aria-label="자동 재생"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg></button>
+      <div class="cx-rail"><input id="tm" type="range" min="0" max="4" step="0.001" value="0" aria-label="우주 나이 (빅뱅에서 38만 년까지)"><div class="cx-stops" id="stops"></div></div>
+    </div>
+  </div>
+</section>
+<aside class="cx-panel">
+  <p class="cx-say" id="say"></p>
+  <section class="quest cx-q" id="qbox">
+    <button class="cx-qh" id="qh" type="button" aria-expanded="false"><span>직접 해 보기 <output id="qn"></output></span><em id="qnow"></em><i></i></button>
+    <ul class="todo" id="todoA">
+      <li data-k="stops"><span>빅뱅부터 A, B, C, D 네 시점을 모두 눌러 보기<small>식을수록 더 무거운 입자가 생겨요</small></span></li>
+      <li data-k="charge"><span>양성자와 중성자를 눌러 쿼크 전하 더해 보기<small>양성자 +1, 중성자 0이 나와요</small></span></li>
+      <li data-k="ratio"><span>양성자 : 중성자가 7 : 1이 되는 순간 찾기<small>온도가 내려가며 중성자가 줄었어요</small></span></li>
+      <li data-k="he"><span>헬륨 원자핵이 생기는 시점에서 질량비 확인하기<small>수소 : 헬륨 = 12 : 4 = 3 : 1</small></span></li>
+      <li data-k="atom"><span>전자가 원자핵에 붙어 원자가 되는 시점 찾기<small>약 3000 K, 이때 빛이 곧게 퍼져요</small></span></li>
+    </ul>
+  </section>
+  <details class="cx-more" id="more"><summary>표와 그래프 보기</summary>
+    <div class="cx-sheet">
+      <h3>우주 나이와 온도 (눈금은 10의 거듭제곱의 지수)</h3>
+      <canvas id="graph" role="img" aria-label="우주 나이에 따른 온도 그래프. 점 A, B, C, D를 누르면 그 시점으로 가요."></canvas>
+      <p>점을 누르면 그 시점으로 가요.</p>
+      <h3>시점별로 정리</h3>
+      <table id="tbl"><thead><tr><th></th><th>나이</th><th>온도</th><th>새로 생긴 것</th></tr></thead><tbody>
+        <tr data-r="1"><td>A</td><td>10<sup>−35</sup>초</td><td>10<sup>27</sup> K</td><td>쿼크, 전자 같은 기본 입자</td></tr>
+        <tr data-r="2"><td>B</td><td>약 10<sup>−5</sup>초</td><td>약 10<sup>13</sup> K</td><td>쿼크 3개가 모인 양성자, 중성자</td></tr>
+        <tr data-r="3"><td>C</td><td>약 3분</td><td>약 10<sup>9</sup> K</td><td>헬륨 원자핵 (수소:헬륨 질량비 약 3:1)</td></tr>
+        <tr data-r="4"><td>D</td><td>약 38만 년</td><td>약 3000 K</td><td>원자, 우주 배경 복사</td></tr></tbody></table>
+    </div>
+  </details>
+</aside>
+</div>
+<script type="module" src="bigbang.js"></script></body></html>
