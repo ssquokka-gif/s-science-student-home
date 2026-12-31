@@ -10,6 +10,7 @@ export const LAB = [
   { id: 'teach', kind: 'game', title: '내가 선생님: 중화 반응', desc: '마이크로 설명해 보세요. 정확하면 학생들이 끄덕끄덕, 틀리면 갸웃해요.', href: '/lab/teach.html' },
   { id: 'race', kind: 'game', title: '암기 레이싱', desc: '고1·고2 단원을 골라 맞는 짝 길로 달려요. 맞히면 부스터, 내 기록 유령과 겨뤄요.', href: '/lab/race.html' },
   { id: 'vein', kind: 'game', title: '혈관 런', desc: '적혈구를 타고 혈관 속을 달려요. 밀어서 피하고, 갈림길에선 맞는 짝 길로! 맞힐수록 계속 빨라져요.', href: '/lab/vein.html' },
+  { id: 'immune', kind: 'game', title: '면역 서바이버', desc: '고2 생명과학 방어작용. 몰려오는 병원체를 버티면 B림프구·T림프구 동료가 와요. 같은 세균이 다시 오면 2차 면역반응!', href: '/lab/immune.html' },
   { id: 'rush', kind: 'game', title: '원소 러시', desc: '정답 길로 달려요! 1~20번 원소를 외우며 레벨을 올려요.', href: '/lab/rush.html' },
   { id: 'periodic', kind: 'quiz', title: '주기율표 퀴즈', desc: '1~20번 원소를 외워 보는 퀴즈예요.', href: '/quiz/periodic' }
 ];
