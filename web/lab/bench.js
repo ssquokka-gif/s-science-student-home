@@ -209,6 +209,7 @@ export function level(fn) { let v = '고'; try { v = localStorage.getItem('ss-la
 export function seg(id, fn) { const el = $(id); el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; el.set(b.dataset.v); fn(b.dataset.v); }); el.set = v => el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === String(v))); return el; }
 export const html = (el, h) => { if (el._h !== h) { el._h = h; el.innerHTML = h; if (el.id === 'say') { const c = $('cap'); if (c) c.innerHTML = h; } } };
 export function chrome(app, bench) {
+  const by = document.createElement('span'); by.className = 'by'; by.textContent = 'made by 쿼카쌤'; app.querySelector('.bar').append(by); // 모든 실험실에 늘 붙어요
   $('home').onclick = () => bench.home(true); const mu = $('mute'), mi = () => { mu.setAttribute('aria-pressed', snd.mute); mu.setAttribute('aria-label', snd.mute ? '소리 켜기' : '소리 끄기'); }; mu.onclick = () => { snd.wake(); snd.mute = !snd.mute; mi(); }; mi(); document.addEventListener('click', e => { if (e.target.closest('button')) { snd.wake(); snd.tap(); } });
   $('wide').onclick = () => { const on = app.classList.toggle('wide'); $('wide').setAttribute('aria-pressed', on); if (on) document.documentElement.requestFullscreen?.().catch(() => {}); else if (document.fullscreenElement) document.exitFullscreen(); };
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && app.classList.contains('wide')) { app.classList.remove('wide'); $('wide').setAttribute('aria-pressed', false); } });
@@ -221,17 +222,23 @@ export function todo(el) { // 직접 해 보기: 끝낸 수를 세고, 다음에
 
 /* ---------- x-y 그래프 ---------- */
 export function plot(cv, get) { // get() → {x:[0,max,step], y:[min,max,step], xl, yl, vline, series:[{color,pts,dash,dots}]}
-  const x = cv.getContext('2d');
-  return () => {
+  const x = cv.getContext('2d'), hits = [];
+  const draw = () => {
     const f = fitCv(cv); if (!f) return; const { W, H } = f;
-    const o = get(), L = 48, B = 26, Tp = 22, w = W - L - 18, h = H - B - Tp, X = v => L + (v - o.x[0]) / (o.x[1] - o.x[0]) * w, Y = v => Tp + h - (v - o.y[0]) / (o.y[1] - o.y[0]) * h, F = FONT;
-    x.font = F(12); x.lineWidth = 1; x.textBaseline = 'middle';
+    const o = get(), L = o.rows ? 74 : 48, B = o.rows ? 52 : 28, Tp = 30, w = W - L - 18, h = H - B - Tp, X = v => L + (v - o.x[0]) / (o.x[1] - o.x[0]) * w, Y = v => Tp + h - (v - o.y[0]) / (o.y[1] - o.y[0]) * h, F = FONT;
+    x.font = F(W < 360 ? 12 : 13); x.lineWidth = 1; x.textBaseline = 'middle';
     x.textAlign = 'right'; for (let v = o.y[0]; v <= o.y[1] + 1e-6; v += o.y[2]) { x.strokeStyle = v === o.y[0] ? 'rgba(200,228,232,.6)' : 'rgba(160,205,215,.16)'; x.beginPath(); x.moveTo(L, Y(v) + .5); x.lineTo(L + w, Y(v) + .5); x.stroke(); x.fillStyle = '#a9c4c9'; x.fillText(v, L - 7, Y(v)); }
-    x.textAlign = 'center'; for (let v = o.x[0]; v <= o.x[1] + 1e-6; v += o.x[2]) x.fillText(v, X(v), H - B + 13);
-    x.textAlign = 'right'; x.fillStyle = '#e6f1f2'; x.fillText(o.xl, L + w, Y(o.y[0]) - 10); x.textAlign = 'left'; x.fillText(o.yl, 10, 10);
-    if (o.vline !== undefined && o.vline !== null) { x.strokeStyle = '#5fe0b8'; x.setLineDash([5, 4]); x.lineWidth = 1.5; x.beginPath(); x.moveTo(X(o.vline), Tp); x.lineTo(X(o.vline), Tp + h); x.stroke(); x.setLineDash([]); x.fillStyle = '#5fe0b8'; x.textAlign = 'center'; x.fillText(o.vname || '', X(o.vline), 10); }
+    x.textAlign = 'center'; if (o.rows) o.rows.forEach((r, k) => { x.fillStyle = r.color; x.textAlign = 'left'; x.fillText(r.name, 10, H - B + 15 + k * 20); x.textAlign = 'center'; for (const v of o.xt) x.fillText(r.f(v), X(v), H - B + 15 + k * 20); }); else for (let v = o.x[0]; v <= o.x[1] + 1e-6; v += o.x[2]) x.fillText(v, X(v), H - B + 14);
+    x.textAlign = 'right'; x.fillStyle = '#e6f1f2'; x.fillText(o.xl, L + w, Y(o.y[0]) - 11); x.textAlign = 'left'; x.fillText(o.yl, 10, 13);
+    if (o.vline !== undefined && o.vline !== null) { x.strokeStyle = '#5fe0b8'; x.setLineDash([5, 4]); x.lineWidth = 1.5; x.beginPath(); x.moveTo(X(o.vline), Tp); x.lineTo(X(o.vline), Tp + h); x.stroke(); x.setLineDash([]); x.fillStyle = '#5fe0b8'; x.textAlign = 'center'; x.fillText(o.vname || '', X(o.vline), Tp - 9); }
     for (const s of o.series) { if (!s.pts.length) continue; x.strokeStyle = x.fillStyle = s.color; x.lineWidth = s.w || 2.6; x.lineJoin = 'round'; x.setLineDash(s.dash || []); x.beginPath(); s.pts.forEach((p, i) => i ? x.lineTo(X(p[0]), Y(p[1])) : x.moveTo(X(p[0]), Y(p[1]))); if (s.line !== false) x.stroke(); x.setLineDash([]); (s.dots ? s.pts : s.pts.slice(-1)).forEach(p => { x.beginPath(); x.arc(X(p[0]), Y(p[1]), s.dots ? 5 : 4.2, 0, 7); x.fill(); }); }
+    // 선 끝에 이름 (겹치면 아래로 비켜서)
+    { const L2 = o.series.filter(q => q.name && q.pts.length).map(q => { const p = q.pts[q.pts.length - 1]; return { q, x: X(p[0]), y: Y(p[1]) }; }).sort((a, b) => a.y - b.y); let py = -99; x.font = F(14); x.textAlign = 'left'; for (const e of L2) { let y = Math.max(e.y - 1, py + 17); py = y; } const over = py - (Tp + h - 6); py = -99; for (const e of L2) { const y = Math.max(e.y - 1 - Math.max(0, over), py + 17); py = y; const w2 = x.measureText(e.q.name).width; x.fillStyle = e.q.color; x.fillText(e.q.name, e.x + 11 + w2 > W - 4 ? e.x - 11 - w2 : e.x + 11, y); } }
+    // 누를 수 있는 점
+    hits.length = 0; for (const p of o.points || []) { const px = X(p.x), py = Y(p.y); hits.push([px, py, p.x]); if (p.now) { x.strokeStyle = 'rgba(255,255,255,.55)'; x.setLineDash([4, 4]); x.lineWidth = 1.5; x.beginPath(); x.moveTo(px, py); x.lineTo(px, Tp + h); x.moveTo(px, py); x.lineTo(L, py); x.stroke(); x.setLineDash([]); x.fillStyle = 'rgba(255,255,255,.22)'; x.beginPath(); x.arc(px, py, 19, 0, 7); x.fill(); } x.beginPath(); x.arc(px, py, 10, 0, 7); x.fillStyle = p.color || '#0a1a20'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#fff'; x.stroke(); if (p.label) { x.font = F(17); x.fillStyle = '#fff'; x.textAlign = 'center'; x.fillText(p.label, px, py - 24); } }
   };
+  draw.hit = e => { const r = cv.getBoundingClientRect(), a = e.clientX - r.left, b = e.clientY - r.top; let m = null, d = 34; hits.forEach(h => { const q = Math.hypot(h[0] - a, h[1] - b); if (q < d) { d = q; m = h[2]; } }); return m; };
+  return draw;
 }
 
 /* ---------- 유리 기구 ---------- */
