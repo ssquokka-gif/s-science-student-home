@@ -1,0 +1,164 @@
+// 중화 적정 곡선 실험실: 산·염기 수용액을 뷰렛으로 적정하며 pH 곡선과 입자 수를 봐요  (완자 화학 반응의 세계 Ⅰ-2)
+import { T, $, V, clamp, mat, mesh, rbox, cyl, tex, createBench, html, chrome, todo, glassware, liquid, ionBall, sup, formula, snd, fitCv, FONT } from './bench.js';
+const app = $('app'), bench = createBench(app), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), R = Math.random;
+const hint = t => { $('hint').textContent = t; $('hint').classList.toggle('off', !t); };
+const KW = 1e-14, V0 = 20, CC = .1, VE = 20, VMAX = 40, DROP = .05, MM = .1;
+const fp = v => (Math.round(v * 100) / 100).toFixed(2).replace(/0$/, '');
+
+/* ---------- 짝: 비커 용액 + 뷰렛 용액 (교재 Kₐ·K_b) ---------- */
+const COMBO = {
+  SS: { tab: 'a', name: '강산 HCl ← 강염기 NaOH', acid: { strong: 1 }, base: { strong: 1 }, side: 'a', rec: ['mo', 'pp'] },
+  SW: { tab: 'a', name: '강산 HCl ← 약염기 NH₃', acid: { strong: 1 }, base: { Kb: 1.8e-5 }, side: 'a', rec: ['mo'] },
+  WS: { tab: 'a', name: '약산 CH₃COOH ← 강염기 NaOH', acid: { Ka: 1.8e-5 }, base: { strong: 1 }, side: 'a', rec: ['pp'] },
+  bSS: { tab: 'b', name: '강염기 NaOH ← 강산 HCl', acid: { strong: 1 }, base: { strong: 1 }, side: 'b', rec: ['mo', 'pp'] },
+  bWS: { tab: 'b', name: '약염기 NH₃ ← 강산 HCl', acid: { strong: 1 }, base: { Kb: 1.8e-5 }, side: 'b', rec: ['mo'] }
+};
+const IND = { mo: { n: '메틸 오렌지', lo: 3.1, hi: 4.4, c0: '#e5352b', c1: '#f3c518' }, mr: { n: '메틸 레드', lo: 4.2, hi: 6.3, c0: '#e5352b', c1: '#f0c21a' }, btb: { n: 'BTB', lo: 6.0, hi: 7.6, c0: '#f3c518', c1: '#1468ff' }, pp: { n: '페놀프탈레인', lo: 8.2, hi: 10.0, c0: '#cfe9f0', c1: '#ff1f84' } };
+const s = { act: 0, tab: 'a', cb: 'SS', ind: 'btb', Vb: 0, hist: [], hold: false, off: {}, seen: {}, drops: 0 };
+const cb = () => COMBO[s.cb];
+
+/* 전하 균형으로 [H3O+]를 구해요 (물의 자동 이온화 포함) */
+function chem(Vb, c = cb()) {
+  const Vt = V0 + Vb, nA = c.side === 'a' ? CC * V0 : CC * Vb, nB = c.side === 'a' ? CC * Vb : CC * V0, Ta = nA / Vt, Tb = nB / Vt, Ka = c.acid.strong ? 1e9 : c.acid.Ka, Ka2 = c.base.strong ? 1e-30 : KW / c.base.Kb;
+  const fa = h => Ka / (Ka + h), fc = h => c.base.strong ? 1 : h / (Ka2 + h);
+  let lo = -14, hi = 1; for (let i = 0; i < 70; i++) { const m = (lo + hi) / 2, h = 10 ** m; (h + Tb * fc(h) - Ta * fa(h) - KW / h > 0 ? hi = m : lo = m); }
+  const h = 10 ** ((lo + hi) / 2), oh = KW / h, an = Ta * fa(h), ca = Tb * fc(h);
+  return { pH: -Math.log10(h), Vt, H: h * Vt, OH: oh * Vt, A: an * Vt, HA: (Ta - an) * Vt, C: ca * Vt, B: (Tb - ca) * Vt, nA, nB };
+}
+const eqV = () => VE;
+const eqPH = () => chem(VE).pH;
+
+/* ---------- 입자 ---------- */
+const KD = { H3O: ['#e2402e', 'H_3O^+', 'H₃O⁺'], OH: ['#2d6fe6', 'OH^−', 'OH⁻'], Cl: ['#1e9a5c', 'Cl^−', 'Cl⁻'], A: ['#1e9a5c', 'A^−', 'A⁻'], HA: ['#6b7f8e', 'HA', 'HA'], Na: ['#9450d6', 'Na^+', 'Na⁺'], BH: ['#9450d6', 'BH^+', 'BH⁺'], B: ['#6b7f8e', 'B', 'B'] };
+const LC = { H3O: '#ff7a6b', OH: '#6aa8ff', Cl: '#55d494', A: '#55d494', HA: '#b9c6cf', Na: '#c795ff', BH: '#c795ff', B: '#b9c6cf' };
+function amounts(c = chem(s.Vb)) { // 각 입자의 개수(0.1 mmol = 1개)
+  const o = cb(), r = {}, f = x => Math.round(x / MM + 1e-9);
+  r.H3O = f(c.H); r.OH = f(c.OH);
+  if (o.acid.strong) r[o.side === 'a' ? 'Cl' : 'Cl'] = f(c.A); else { r.A = f(c.A); r.HA = f(c.HA); }
+  if (o.base.strong) r.Na = f(c.C); else { r.BH = f(c.C); r.B = f(c.B); }
+  return r;
+}
+const KORD = () => { const o = cb(); return ['H3O', 'OH', ...(o.acid.strong ? ['Cl'] : ['A', 'HA']), ...(o.base.strong ? ['Na'] : ['BH', 'B'])]; };
+
+/* ================= 3D ================= */
+const S1 = bench.newStage({ target: [0, 3.15, 0], dir: [.1, .17, 1], size: [5.6, 6.6], az: .8 });
+const BR = 1.55, BY = .5, BH = 2.3, LV0 = 1.55;
+let liq, glow, burL, valve; const parts = [], drops = [], tipP = V(0, 3.75, 0);
+{
+  const st = S1.scene;
+  st.add(mesh(rbox(5.6, .3, 3.6, .12), mat.dark(), [0, .28, .1])); st.add(mesh(cyl(1.8, .05, 60), mat.brushed(), [0, .45, 0]));
+  st.add(mesh(cyl(.085, 6.6, 20), mat.steel(), [-2.2, 3.4, -1.25]), mesh(rbox(1.7, .16, 1.2, .06), mat.dark(), [-2.2, .08, -1.45]));
+  const arm = mesh(cyl(.07, 2.35, 16), mat.steel(), [-1.1, 5.2, -.62]); arm.lookAt(0, 5.2, 0); arm.rotateX(Math.PI / 2); st.add(arm); st.add(mesh(rbox(.34, .42, .34, .06), mat.dark(), [-2.2, 5.2, -1.25]));
+  const bu = new T.Mesh(cyl(.23, 2.3, 40, .23, true), mat.glass('#eaf6f8', .3)); bu.position.set(0, 5.6, 0); bu.renderOrder = 6; st.add(bu);
+  const mk = tex(128, 1024, (x, w, hh) => { x.clearRect(0, 0, w, hh); x.fillStyle = '#ffffff'; for (let i = 0; i <= 50; i++) { const y = 20 + i * 19.6, b = i % 10 === 0; x.fillRect(0, y, b ? 58 : i % 5 ? 26 : 40, b ? 5 : 3); if (b) { x.font = '800 34px Arial'; x.fillText(i, 66, y + 13); } } });
+  const mq = new T.Mesh(new T.CylinderGeometry(.24, .24, 2.3, 24, 1, true, -.35, 1.35), new T.MeshBasicMaterial({ map: mk, transparent: true, depthWrite: false, toneMapped: false })); mq.position.copy(bu.position); mq.renderOrder = 8; st.add(mq);
+  burL = liquid(.19, '#cfe0ff', .6); st.add(burL);
+  const tp = new T.Mesh(new T.LatheGeometry([[.23, .75], [.2, .6], [.09, .5], [.09, .3], [.05, 0]].map(p => new T.Vector2(...p)), 32), mat.glass('#eaf6f8', .42)); tp.position.set(0, 3.55, 0); st.add(tp);
+  valve = new T.Group(); valve.position.set(0, 4.05, 0); st.add(valve); const bd = mesh(cyl(.13, .52, 28), mat.paint('#f7f8f7', .3)); bd.rotation.z = Math.PI / 2; valve.add(bd); valve.add(mesh(rbox(.14, .92, .2, .06), mat.paint('#0f9a78', .3), [.36, 0, 0]));
+  const hit = new T.Mesh(new T.BoxGeometry(1.9, 1.5, 1.4), new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); hit.position.set(.2, 4.05, 0); st.add(hit);
+  S1.drag(hit, { start() { s.hold = true; s.act = 1; hint(''); }, move() {}, end() { s.hold = false; } });
+  const bk = glassware(BR, BH, { marks: [[.55, '50'], [.95], [1.35, '100'], [1.75]] }); bk.position.y = BY - .12; st.add(bk);
+  liq = liquid(BR - .05, '#cfe9f0', .3); st.add(liq); liq.set(BY - .08, LV0);
+  glow = new T.PointLight('#cfe9f0', 6, 7, 2); glow.position.set(0, BY + 1, 0); st.add(glow);
+  st.add(mesh(new T.CapsuleGeometry(.09, .55, 6, 16), mat.white(), [0, BY + .1, 0]).rotateZ(Math.PI / 2));
+}
+const lbA = S1.label(''), lbT = S1.label(''); lbA.pos.set(0, BY + BH + .3, BR * .6); lbT.pos.set(1.35, 4.5, 0);
+const rndIn = () => { const a = R() * 6.283, r = Math.sqrt(R()) * (BR - .35); return V(Math.cos(a) * r, BY + .3 + R() * (LV0 - .55), Math.sin(a) * r); };
+function addP(k) { const o = ionBall(k, KD[k][0], KD[k][1], .17); o.position.copy(rndIn()); o.v.set(R() - .5, R() - .5, R() - .5); o.scale.setScalar(.01); S1.scene.add(o); parts.push(o); }
+function sync(want) {
+  for (let i = parts.length - 1; i >= 0; i--) if (!(parts[i].kind in want)) { S1.scene.remove(parts[i]); parts.splice(i, 1); }
+  for (const k in want) { let L = parts.filter(o => o.kind === k); while (L.length > want[k]) { const o = L.pop(); S1.scene.remove(o); parts.splice(parts.indexOf(o), 1); } while (L.length < want[k]) { addP(k); L = parts.filter(o => o.kind === k); } }
+}
+const indCol = (id, pH) => { const i = IND[id], u = clamp((pH - i.lo) / (i.hi - i.lo), 0, 1); return new T.Color(i.c0).lerp(new T.Color(i.c1), u); };
+let liqC = new T.Color('#cfe9f0');
+const KOs = pH => pH < 6.95 ? '산성' : pH > 7.05 ? '염기성' : '중성';
+
+/* ---------- 화면 ---------- */
+const nm = k => sup(KD[k][1]);
+const tdA = todo($('todoA')), tdB = todo($('todoB')), td = () => s.tab === 'a' ? tdA : tdB;
+let fx, fxSig = '';
+function mkFx() {
+  const o = cb(), a = o.side === 'a';
+  fx = formula($('fx'), [{ k: 'L', sym: a ? '산' : '염기', name: '비커에 남은 양', color: a ? '#ff7a6b' : '#6aa8ff', up: 1 }, '+', { k: 'T', sym: a ? '염기' : '산', name: '뷰렛에서 넣은 양', color: a ? '#6aa8ff' : '#ff7a6b', up: 1 }, '→', { k: 'W', sym: sup('H_2O'), name: '생긴 양', color: '#a9e4f5', up: 1 }, '+', { k: 'S', sym: '염', name: '생긴 양', color: '#c795ff', up: 1 }]);
+}
+function pickUI() {
+  html($('pick'), Object.keys(COMBO).filter(k => COMBO[k].tab === s.tab).map(k => `<button type="button" data-v="${k}" aria-pressed="${s.cb === k}">${COMBO[k].name}</button>`).join(''));
+  const rec = cb().rec;
+  html($('ind'), Object.keys(IND).map(k => `<button type="button" data-v="${k}" aria-pressed="${s.ind === k}">${IND[k].n}<small>${IND[k].lo}~${IND[k].hi}${rec.includes(k) ? ' · 권장' : ''}</small></button>`).join(''));
+  $('indn').textContent = '교재 권장: ' + rec.map(k => IND[k].n).join(', ');
+}
+function reset() { s.Vb = 0; s.hist = [[0, chem(0).pH]]; s.drops = 0; drops.splice(0).forEach(d => S1.scene.remove(d)); s.fitStart = null; ui(); }
+function ui() {
+  const o = cb(), c = chem(s.Vb), want = amounts(c); sync(want); pickUI(); if (!fx || fxSig !== s.cb) { fxSig = s.cb; mkFx(); }
+  const ks = KORD(), side = o.side === 'a';
+  $('ions').innerHTML = ks.map(k => `<button type="button" data-i="${k}" aria-pressed="${!s.off[k]}" style="--k:${KD[k][0]}"><i></i><span>${nm(k)}</span><b>${want[k]}개</b></button>`).join('');
+  $('r_v').textContent = `${s.Vb.toFixed(2).replace(/\.?0+$/, '') || '0'} mL`; $('r_p').textContent = fp(c.pH);
+  lbA.set(`pH ${fp(c.pH)}  ${KOs(c.pH)}`); lbT.set(side ? '0.1 M ' + (o.base.strong ? 'NaOH' : 'NH₃') : '0.1 M HCl');
+  const eq = Math.abs(s.Vb - VE) < .03, T = side ? '염기' : '산', B = side ? '산' : '염기';
+  if (!s.Vb) { html($('say'), `비커에는 0.1 M ${side ? (o.acid.strong ? 'HCl' : 'CH₃COOH') : (o.base.strong ? 'NaOH' : 'NH₃')} ${V0} mL가 있어요. 뷰렛 꼭지를 눌러 ${T}을 넣어 보세요.`); html($('why'), `<li>처음 pH는 <b>${fp(c.pH)}</b>이에요.</li><li>중화점은 ${B}이 낸 H⁺(또는 OH⁻)의 양과 ${T}이 낸 양이 같아지는 <b>${VE} mL</b>예요(0.1 M × 20 mL = 2 mmol).</li>`); }
+  else if (eq) { html($('say'), `중화점이에요. ${VE} mL 넣었고 pH는 ${fp(c.pH)}예요.`); html($('why'), `<li>${o.acid.strong && o.base.strong ? '강산과 강염기가 만나 생긴 염은 가수 분해하지 않아 <b>pH 7</b>이에요.' : o.base.strong ? '생긴 CH₃COONa의 CH₃COO⁻가 물과 반응해 OH⁻를 내놓아 pH가 7보다 <b>커요</b>.' : '생긴 NH₄Cl의 NH₄⁺가 물과 반응해 H₃O⁺를 내놓아 pH가 7보다 <b>작아요</b>.'}</li><li>${B}과 ${T}의 양(mol)이 같아 둘 다 모두 반응했어요.</li>`); }
+  else if (s.Vb < VE) { html($('say'), `아직 중화점 전이에요. ${(VE - s.Vb).toFixed(1).replace(/\.0$/, '')} mL를 더 넣어야 해요.`); html($('why'), `<li>넣은 ${T}은 ${B}과 만나 곧바로 물이 돼요. 물이 ${(Math.min(c.nA, c.nB) / MM).toFixed(0)}개 생겼어요.</li><li>pH는 서서히 오르다가(내려가다가) 중화점 가까이에서 갑자기 변해요.</li>`); }
+  else { html($('say'), `중화점을 지났어요. 넣은 ${T}이 남아돌아 pH가 ${side ? '높아졌어요' : '낮아졌어요'}.`); html($('why'), `<li>반응할 ${B}이 없어 ${T}의 ${side ? 'OH⁻' : 'H₃O⁺'}가 쌓여요.</li><li>중화점 근처 구간에서 pH가 가장 가파르게 변해요.</li>`); }
+  if (s.fitStart === null && s.Vb < VE - .3) s.fitStart = 1;
+  if (s.act && s.Vb > VE + .3 && s.fitStart && o.rec.includes(s.ind)) td().ok('fit');
+  if (s.act && s.hist.length > 1) { const p = s.hist[s.hist.length - 2], q = s.hist[s.hist.length - 1]; if (q[0] - p[0] <= DROP + 1e-9 && q[0] > p[0] && Math.abs(q[1] - p[1]) >= 3) td().ok('jump'); }
+}
+const EQD = { a: new Set(), b: new Set() };
+
+/* ---------- 그래프: 교재처럼 x 0~40 mL, pH 0~14 ---------- */
+function draw() {
+  const f = fitCv($('graph')); if (!f) return; const { x, W, H } = f, sm = H < 170, L = sm ? 30 : 46, B = sm ? 28 : 40, Tp = sm ? 16 : 22, w = W - L - 14, h = H - B - Tp, X = v => L + v / VMAX * w, Y = v => Tp + h - v / 14 * h, o = cb();
+  x.font = FONT(sm ? 11 : 13); x.textBaseline = 'middle';
+  const rec = IND[s.ind], by = Y(rec.hi), bh = Y(rec.lo) - by; x.fillStyle = 'rgba(255,255,255,.1)'; x.fillRect(L, by, w, bh); x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 1; x.setLineDash([2, 3]); x.strokeRect(L + .5, by + .5, w - 1, bh); x.setLineDash([]);
+  x.textAlign = 'right'; for (let v = 0; v <= 14; v++) { x.strokeStyle = v === 7 ? 'rgba(200,228,232,.4)' : 'rgba(160,205,215,.13)'; x.beginPath(); x.moveTo(L, Y(v) + .5); x.lineTo(L + w, Y(v) + .5); x.stroke(); if (!sm || v % 2 === 0) { x.fillStyle = v === 7 ? '#fff' : '#a9c4c9'; x.fillText(v, L - 6, Y(v)); } }
+  x.textAlign = 'center'; for (let v = 0; v <= VMAX; v += 5) { x.strokeStyle = 'rgba(160,205,215,.13)'; x.beginPath(); x.moveTo(X(v) + .5, Tp); x.lineTo(X(v) + .5, Tp + h); x.stroke(); x.fillStyle = '#a9c4c9'; x.fillText(v, X(v), Tp + h + 13); }
+  x.fillStyle = '#e6f1f2'; x.textAlign = 'left'; x.fillText('pH', 6, 8); x.textAlign = 'right'; x.fillText(sm ? '(mL)' : (o.side === 'a' ? '넣은 염기(mL)' : '넣은 산(mL)'), L + w + 12, Tp + h + (sm ? 24 : 30));
+  x.fillStyle = 'rgba(255,255,255,.6)'; x.textAlign = 'left'; x.fillText(`${rec.n} ${rec.lo}~${rec.hi}`, L + 6, by + bh / 2);
+  x.strokeStyle = '#5fe0b8'; x.setLineDash([5, 4]); x.lineWidth = 1.5; x.beginPath(); x.moveTo(X(VE), Tp); x.lineTo(X(VE), Tp + h); x.stroke(); x.setLineDash([]); x.fillStyle = '#5fe0b8'; x.textAlign = 'center'; x.fillText(`중화점 ${VE} mL`, X(VE) + (X(VE) > W - 90 ? -40 : 44), Tp + 8);
+  if ($('ghost').checked) { x.strokeStyle = 'rgba(255,255,255,.35)'; x.setLineDash([4, 4]); x.beginPath(); for (let v = 0; v <= VMAX; v += .1) { const p = chem(v).pH; v ? x.lineTo(X(v), Y(p)) : x.moveTo(X(v), Y(p)); } x.stroke(); x.setLineDash([]); }
+  x.strokeStyle = '#ffc552'; x.lineWidth = 3; x.lineJoin = 'round'; x.beginPath(); s.hist.forEach((p, i) => i ? x.lineTo(X(p[0]), Y(p[1])) : x.moveTo(X(p[0]), Y(p[1]))); x.stroke();
+  if ($('ghost').checked) [[0, '처음'], [VE, '중화점']].forEach(([v, t]) => { const p = chem(v).pH; x.fillStyle = '#fff'; x.beginPath(); x.arc(X(v), Y(p), 5, 0, 7); x.fill(); x.font = FONT(sm ? 11 : 13); x.textAlign = v ? 'right' : 'left'; if (!sm) x.fillText(`${t} pH ${fp(p)}`, X(v) + (v ? -9 : 9), Y(p) + (v ? 14 : -12)); });
+  const e = s.hist[s.hist.length - 1] || [0, 0]; x.fillStyle = '#ffc552'; x.beginPath(); x.arc(X(e[0]), Y(e[1]), 6, 0, 7); x.fill(); x.lineWidth = 2; x.strokeStyle = '#fff'; x.stroke();
+  x.fillStyle = '#fff'; x.font = FONT(sm ? 12 : 15); x.textAlign = e[0] > VMAX * .8 ? 'right' : 'left'; x.fillText(`pH ${fp(e[1])}`, X(e[0]) + (e[0] > VMAX * .8 ? -10 : 10), Y(e[1]) + (e[1] > 11 ? 16 : sm ? 12 : -14));
+}
+
+/* ---------- 매 프레임 ---------- */
+let tm = 0, acc = 0; const gD = new T.SphereGeometry(.09, 18, 12), mD = mat.glass('#d9ecf5', .85);
+function addVol(dv) { const nv = clamp(s.Vb + dv, 0, VMAX); if (nv === s.Vb) return; s.Vb = nv; const last = s.hist[s.hist.length - 1]; s.hist.push([nv, chem(nv).pH]); if (s.hist.length > 900) s.hist.splice(1, 1); ui(); }
+S1.tick = dt => {
+  tm += dt; const cp = bench.cam.position, o = cb(), c = chem(s.Vb);
+  valve.rotation.x = damp(valve.rotation.x, s.hold || s.openT > 0 ? Math.PI / 2 : 0, 14, dt); s.openT = Math.max(0, (s.openT || 0) - dt);
+  if (s.hold && s.Vb < VMAX) { acc += dt * 1.2; if (acc >= .0001) { const dv = Math.min(acc, .2); acc -= dv; if (s.Vb < VMAX) { addVol(dv); fakeDrop(dv); } } }
+  const col = indCol(s.ind, c.pH); liqC.lerp(col, 1 - Math.exp(-5 * dt)); liq.tint(liqC, s.ind === 'pp' && c.pH < 8.2 ? .2 : .42); glow.color.copy(liqC); glow.intensity = 8;
+  burL.set(3.2, 2.3 * (1 - clamp(s.Vb / 50, 0, .95)));
+  for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; if (d.gr < .12) { d.gr += dt; d.scale.setScalar(.3 + d.gr / .12 * .7); continue; } d.vy += 16 * dt; d.position.y -= d.vy * dt; if (d.position.y < BY + LV0) { S1.scene.remove(d); drops.splice(i, 1); snd.plop(); } }
+  for (const p of parts) {
+    const q = p.position; p.scale.setScalar(damp(p.scale.x, s.off[p.kind] ? .3 : 1, 8, dt));
+    p.v.x += (R() - .5) * 9 * dt - q.z * .5 * dt; p.v.z += (R() - .5) * 9 * dt + q.x * .5 * dt; p.v.y += (R() - .5) * 9 * dt; if (p.v.length() > .8) p.v.multiplyScalar(1 - Math.min(1, dt * 3));
+    for (const e of parts) { if (e === p) continue; const dx = q.x - e.position.x, dy = q.y - e.position.y, dz = q.z - e.position.z, d2 = dx * dx + dy * dy + dz * dz; if (d2 < .15 && d2 > 1e-6) { const f = dt * 5 * (.39 - Math.sqrt(d2)) / Math.sqrt(d2); p.v.x += dx * f; p.v.y += dy * f; p.v.z += dz * f; } }
+    q.addScaledVector(p.v, dt); const Rr = BR - .27, h = Math.hypot(q.x, q.z); if (h > Rr) { q.x *= Rr / h; q.z *= Rr / h; p.v.x -= q.x * .8; p.v.z -= q.z * .8; } const lo = BY + .25, hi = BY + LV0 - .2; if (q.y < lo) { q.y = lo; p.v.y = Math.abs(p.v.y); } if (q.y > hi) { q.y = hi; p.v.y = -Math.abs(p.v.y); } p.face(cp);
+  }
+  const am = amounts(c), Nr = Math.min(c.nA, c.nB), left = (o.side === 'a' ? c.nA : c.nB) - Nr, M = 2;
+  fx.set({ L: { t: `${(left).toFixed(2)} mmol`, n: left / M, v: left, q: .04 }, T: { t: `${(o.side === 'a' ? c.nB : c.nA).toFixed(2)} mmol`, n: (o.side === 'a' ? c.nB : c.nA) / 4, v: o.side === 'a' ? c.nB : c.nA, q: .04 }, W: { t: `${Nr.toFixed(2)} mmol`, n: Nr / M, v: Nr, q: .04 }, S: { t: `${Nr.toFixed(2)} mmol`, n: Nr / M, v: Nr, q: .04 } }, dt);
+  draw();
+};
+function fakeDrop() { if (drops.length > 6) return; const d = mesh(gD, mD, [tipP.x, tipP.y - .08, tipP.z], false); d.vy = 0; d.gr = 0; S1.scene.add(d); drops.push(d); }
+
+/* ---------- 조작 ---------- */
+$('pick').onclick = e => { const b = e.target.closest('button'); if (!b) return; s.cb = b.dataset.v; s.off = {}; s.act = 1; if (!cb().rec.includes(s.ind)) s.ind = cb().rec[0]; reset(); };
+$('ind').onclick = e => { const b = e.target.closest('button'); if (!b) return; s.ind = b.dataset.v; s.act = 1; ui(); };
+$('ions').onclick = e => { const b = e.target.closest('button'); if (b) { s.off[b.dataset.i] = !s.off[b.dataset.i]; ui(); } };
+const hd = on => { s.hold = on; if (on) { s.act = 1; hint(''); } };
+$('flow').addEventListener('pointerdown', e => { e.preventDefault(); hd(true); try { $('flow').setPointerCapture(e.pointerId); } catch {} });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => $('flow').addEventListener(n, () => hd(false)));
+$('flow').addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); hd(true); } }); $('flow').addEventListener('keyup', () => hd(false));
+$('one').onclick = () => { s.act = 1; s.openT = .3; addVol(DROP); fakeDrop(); };
+$('eqb').onclick = () => { s.act = 1; const from = s.Vb; if (from < VE) { for (let v = Math.ceil(from * 20) / 20 + .05; v < VE - 1e-9; v += .05) s.hist.push([+v.toFixed(2), chem(v).pH]); } s.Vb = VE; s.hist.push([VE, chem(VE).pH]); ui(); EQD[s.tab].add(s.cb); if (EQD[s.tab].size >= (s.tab === 'a' ? 3 : 2)) td().ok('eq'); };
+$('again').onclick = reset; $('ghost').onchange = () => {};
+bench.cv.addEventListener('keydown', e => { if (e.key === ' ') { e.preventDefault(); if (!e.repeat) hd(true); } }); bench.cv.addEventListener('keyup', e => { if (e.key === ' ') hd(false); });
+function go(t) { s.tab = t; s.cb = Object.keys(COMBO).find(k => COMBO[k].tab === t); s.ind = cb().rec[0]; document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t)); document.querySelectorAll('[data-p]').forEach(p => p.hidden = p.dataset.p !== t); $('say')._h = $('why')._h = null; reset(); hint('뷰렛 꼭지를 누르고 있거나, 아래 버튼으로 넣어 보세요'); history.replaceState(null, '', '#t-' + t); }
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.t); };
+const mq = matchMedia('(max-width:820px)'), fxP = $('fx').parentNode, place = () => { if (!mq.matches) $('more').open = true; (mq.matches ? $('fxslot') : fxP).appendChild($('fx')); if (!mq.matches) fxP.insertBefore($('fx'), fxP.querySelector('.scope')); };
+mq.addEventListener('change', place); place();
+chrome(app, bench); document.body.dataset.level = '고'; go(location.hash.slice(3) === 'b' ? 'b' : 'a'); bench.show(S1); mkFx(); setTimeout(() => hint(''), 6000);
+window.__lab = { bench, s, chem, amounts, addVol };
