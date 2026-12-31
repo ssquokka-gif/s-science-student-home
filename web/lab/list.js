@@ -3,6 +3,9 @@
 export const LAB = [
   { id: 'induction', kind: 'exp', title: '전자기 유도 실험실', desc: '자석을 움직여 코일에 전류가 생기는 걸 직접 확인해요.', href: '/lab/induction.html' },
   { id: 'neutral', kind: 'exp', title: '중화 반응 실험실', desc: '산과 염기를 섞으며 이온 수와 pH가 어떻게 변하는지 봐요.', href: '/lab/neutral.html' },
+  { id: 'redox', kind: 'exp', title: '산화·환원 실험실', desc: '금속 막대를 이온 수용액에 넣어 전자가 오가는 걸 봐요.', href: '/lab/redox.html' },
+  { id: 'atom', kind: 'exp', title: '원자 전자 배치 실험실', desc: '1~20번 원소의 전자를 껍질에 직접 채워 봐요.', href: '/lab/atom.html' },
+  { id: 'gravity', kind: 'exp', title: '중력 실험실', desc: '행성마다 공이 떨어지는 속도와 몸무게가 어떻게 다른지 봐요.', href: '/lab/gravity.html' },
   { id: 'geo', kind: 'game', title: '지질 시대 대탐험', desc: '지질 시대를 순서대로 맞히며 시대 표를 완성해요.', href: '/lab/geo.html' },
   { id: 'periodic', kind: 'quiz', title: '주기율표 퀴즈', desc: '1~20번 원소를 외워 보는 퀴즈예요.', href: 'https://periodic-quiz-20.netlify.app/?quiz' }
 ];
