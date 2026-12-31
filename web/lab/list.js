@@ -11,7 +11,7 @@ export const LAB = [
   { id: 'race', kind: 'game', title: '암기 레이싱', desc: '고1·고2 단원을 골라 맞는 짝 길로 달려요. 맞히면 부스터, 내 기록 유령과 겨뤄요.', href: '/lab/race.html' },
   { id: 'vein', kind: 'game', title: '혈관 런', desc: '중2 혈액 순환. 적혈구를 타고 심장·폐·온몸을 실제 순서대로 돌아요. 폐에서 산소를 받고 온몸에 내줘요.', href: '/lab/vein.html' },
   { id: 'immune', kind: 'game', title: '면역 서바이버', desc: '고2 생명과학 방어작용. 몰려오는 병원체를 버티면 B림프구·T림프구 동료가 와요. 같은 세균이 다시 오면 2차 면역반응!', href: '/lab/immune.html' },
-  { id: 'hormone', kind: 'game', title: '호르몬 스위치', desc: '고2 생명과학 항상성. 밥·운동·추위·땀에 맞춰 인슐린·글루카곤·티록신·ADH 버튼을 꾹! 틀린 호르몬은 눈금을 반대로 밀어요.', href: '/lab/hormone.html' },
+  { id: 'hormone', kind: 'game', title: '호르몬 스위치', desc: '고2 생명과학 항상성. 교재 몸 친구가 밥 먹고 뛰고 추워하면 맞는 호르몬 버튼을 꾹! 버튼은 단계마다 하나씩 늘어요.', href: '/lab/hormone.html' },
   { id: 'rush', kind: 'game', title: '원소 러시', desc: '정답 길로 달려요! 1~20번 원소를 외우며 레벨을 올려요.', href: '/lab/rush.html' },
   { id: 'periodic', kind: 'quiz', title: '주기율표 퀴즈', desc: '1~20번 원소를 외워 보는 퀴즈예요.', href: '/quiz/periodic' }
 ];
