@@ -1,7 +1,7 @@
 // 실험·게임 목록. 새 것을 만들면 여기에 한 줄만 더하면 학생 화면 '실험·게임' 탭에 카드가 생겨요.
 // href 가 없으면 '준비 중'으로 보여요. kind: 'exp' 실험실 / 'game' 게임 / 'quiz' 퀴즈
 export const LAB = [
-  { id: 'induction', kind: 'exp', title: '전자기 유도 실험실', desc: '자석을 끌어 코일에 넣고, 손발전기를 돌려 전구를 켜고, 구리관에 자석을 떨어뜨려요. 입체 실험.', href: '/lab/induction.html' },
+  { id: 'induction', kind: 'exp', title: '전자기 유도 실험실', desc: '자석을 움직여 코일의 극과 전류를 보고, 손잡이를 돌려 전구를 켜 봐요.', href: '/lab/induction.html' },
   { id: 'neutral', kind: 'exp', title: '중화 반응 실험실', desc: '뷰렛으로 한 방울씩 떨어뜨리며 이온을 세고, 산과 염기를 부어 언제 가장 뜨거운지 찾아요. 입체 실험.', href: '/lab/neutral.html' },
   { id: 'redox', kind: 'exp', title: '산화·환원 실험실', desc: '금속판을 담가 전자가 옮겨 가는 걸 보고, 산화 구리에서 산소를 떼어 붉은 구리를 만들어요. 입체 실험.', href: '/lab/redox.html' },
   { id: 'atom', kind: 'exp', title: '원자 전자 배치 실험실', desc: '1~20번 원소의 전자를 껍질에 직접 채워 봐요.', href: '/lab/atom.html' },
