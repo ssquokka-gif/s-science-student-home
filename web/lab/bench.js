@@ -154,17 +154,18 @@ export function wireMat(base, reps, off = 0, gain = 1) {
   base.onBeforeCompile = s => {
     Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vL;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=uv.x;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vL;uniform float uI,uD,uP,uK,uO;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      { float s=fract((vL*uK+uO)*uD-uP); float c=smoothstep(.18,.86,s)*(1.-smoothstep(.93,1.,s)); vec3 cc=vec3(.02,.62,.86); float k=min(1.,uI*1.6)*c; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.,.05,.07),k); roughnessFactor=mix(roughnessFactor,.8,k); metalnessFactor*=1.-k; totalEmissiveRadiance+=cc*(min(1.,uI*2.)*.035+pow(c,1.5)*min(1.5,.35+uI)*step(.001,uI)*${(1.6 * gain).toFixed(2)}); }`);
+      { float s=fract((vL*uK+uO)*uD-uP); float c=smoothstep(.18,.86,s)*(1.-smoothstep(.93,1.,s)); vec3 cc=vec3(.02,.62,.86); float k=min(1.,uI*1.8)*(.55+.45*c); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.,.05,.07),k); roughnessFactor=mix(roughnessFactor,.8,k); metalnessFactor*=1.-k; totalEmissiveRadiance+=cc*(min(1.,uI*2.)*.1+pow(c,1.4)*min(1.7,.6+uI)*step(.001,uI)*${(1.6 * gain).toFixed(2)}); }`);
   };
   base.customProgramCacheKey = () => 'wire' + gain; base.u = u; if (!base.defines) base.defines = {}; base.defines.USE_UV = ''; return base;
 }
 // 전류 하나를 여러 도선이 같이 써요
 export function current(...mats) { let ph = 0; return { mats, set(i, dt) { const a = Math.abs(i), k = a < .035 ? 0 : clamp(.3 + a * .9, 0, 1.25); ph = (ph + dt * (.55 + 1.9 * Math.min(1.3, a))) % 1; this.mats.forEach(m => { const u = m.u; u.uI.value += (k - u.uI.value) * (1 - Math.exp(-dt * 22)); if (u.uI.value < .004) u.uI.value = 0; if (k) u.uD.value = i > 0 ? 1 : -1; u.uP.value = ph; }); } }; }
 // 방향을 알려 주는 큰 화살표 하나. pts: 화살표가 놓일 길(진행 방향이 +)
-export function bigArrow(pts, r = .075, head = .26, color = CURC) {
-  const g = new T.Group(), m = new T.MeshBasicMaterial({ color: new T.Color(color).multiplyScalar(1.3), transparent: true, opacity: 1 }), mk = P => { const c = curve(P), k = new T.Group(), n = c.getPointAt(.78), t = c.getTangentAt(.86), body = curve(c.getSpacedPoints(24).slice(0, 20)); k.add(new T.Mesh(tube(body, r, 30, 12), m)); const h = new T.Mesh(new T.ConeGeometry(head, head * 2.1, 24), m); h.position.copy(n).addScaledVector(t, head * .9); h.quaternion.setFromUnitVectors(V(0, 1, 0), t); k.add(h); const e = new T.Mesh(new T.SphereGeometry(r, 12, 8), m); e.position.copy(c.getPointAt(0)); k.add(e); g.add(k); return k; };
+export function bigArrow(pts, r = .075, head = .26, color = CURC, edge = 0) {
+  const em = new T.MeshBasicMaterial({ color: '#04151b', side: T.BackSide, transparent: true });
+  const g = new T.Group(), m = new T.MeshBasicMaterial({ color: new T.Color(color).multiplyScalar(1.3), transparent: true, opacity: 1 }), mk = P => { const c = curve(P), k = new T.Group(), n = c.getPointAt(.78), t = c.getTangentAt(.86), body = curve(c.getSpacedPoints(24).slice(0, 20)); k.add(new T.Mesh(tube(body, r, 30, 12), m)); const h = new T.Mesh(new T.ConeGeometry(head, head * 2.1, 24), m); h.position.copy(n).addScaledVector(t, head * .9); h.quaternion.setFromUnitVectors(V(0, 1, 0), t); k.add(h); const e = new T.Mesh(new T.SphereGeometry(r, 12, 8), m); e.position.copy(c.getPointAt(0)); k.add(e); if (edge) { k.add(new T.Mesh(tube(body, r + edge, 30, 12), em)); const o = new T.Mesh(new T.ConeGeometry(head + edge * 1.7, head * 2.1 + edge * 3.4, 24), em); o.position.copy(h.position); o.quaternion.copy(h.quaternion); k.add(o); } g.add(k); return k; };
   const P = pts.map(p => p.isVector3 ? p : V(...p)), f = mk(P), b = mk(P.slice().reverse()); let s = 0; g.visible = false;
-  g.set = (i, dt) => { const on = Math.abs(i) > .07 ? 1 : 0; s += (on - s) * (1 - Math.exp(-dt * 16)); g.visible = s > .03; if (on) { f.visible = i > 0; b.visible = i <= 0; } m.opacity = s; };
+  g.set = (i, dt) => { const on = Math.abs(i) > .07 ? 1 : 0; s += (on - s) * (1 - Math.exp(-dt * 16)); g.visible = s > .03; if (on) { f.visible = i > 0; b.visible = i <= 0; } m.opacity = em.opacity = s; };
   return g;
 }
 /* 화면에서 고른 점을 어떤 평면 위 좌표로 */
@@ -212,7 +213,11 @@ export function chrome(app, bench) {
   $('wide').onclick = () => { const on = app.classList.toggle('wide'); $('wide').setAttribute('aria-pressed', on); if (on) document.documentElement.requestFullscreen?.().catch(() => {}); else if (document.fullscreenElement) document.exitFullscreen(); };
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && app.classList.contains('wide')) { app.classList.remove('wide'); $('wide').setAttribute('aria-pressed', false); } });
 }
-export function todo(el) { const s = {}; return { ok(k) { if (s[k]) return; s[k] = 1; el.querySelector(`[data-k="${k}"]`)?.classList.add('ok'); snd.ok(); } }; }
+export function todo(el) { // 직접 해 보기: 끝낸 수를 세고, 다음에 할 일을 밝게 보여 줘요
+  const s = {}, L = [...el.querySelectorAll('li')], show = () => { L.forEach(l => l.classList.remove('now')); L.find(l => !l.classList.contains('ok'))?.classList.add('now'); el.dataset.n = `${L.filter(l => l.classList.contains('ok')).length} / ${L.length}`; if (!el.hidden && $('qn')) $('qn').textContent = el.dataset.n; }; show();
+  new MutationObserver(show).observe(el, { attributes: true, attributeFilter: ['hidden'] });
+  return { ok(k) { if (s[k]) return; s[k] = 1; const l = el.querySelector(`[data-k="${k}"]`); l?.classList.add('ok', 'pop'); show(); snd.ok(); } };
+}
 
 /* ---------- x-y 그래프 ---------- */
 export function plot(cv, get) { // get() → {x:[0,max,step], y:[min,max,step], xl, yl, vline, series:[{color,pts,dash,dots}]}

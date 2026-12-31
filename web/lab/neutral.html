@@ -19,6 +19,16 @@
 </section>
 <main class="dock">
  <div class="lv"><div class="seg" id="level" role="group" aria-label="학교급"><button data-v="중" aria-pressed="false">중학교</button><button data-v="고" aria-pressed="true">고등학교</button></div></div>
+ <section class="quest"><h2>직접 해 보기 <output id="qn"></output></h2>
+<ul class="todo" id="todoA" data-p="drop">
+   <li data-k="eq"><span>액성이 딱 중성이 되는 순간에 멈추기<small>H⁺와 OH⁻ 수가 같아 모두 물이 됐어요</small></span></li>
+   <li data-k="over"><span>중성을 지나 세 방울 더 넣고 그래프 보기<small>반응할 상대가 없어 OH⁻나 H⁺가 다시 늘어요</small></span></li>
+   <li data-k="two"><span>H₂SO₄나 Ca(OH)₂로 중성 맞추기<small>H⁺나 OH⁻를 2개씩 내놓아 필요한 양이 달라져요</small></span></li></ul>
+<ul class="todo" id="todoB" data-p="heat" hidden>
+   <li data-k="three"><span>부피를 바꿔 가며 네 번 섞어 점 찍기<small>전체 부피는 늘 60 mL로 같아요</small></span></li>
+   <li data-k="peak"><span>온도가 가장 높아지는 부피 찾기<small>H⁺와 OH⁻가 남김없이 만나 물이 가장 많이 생길 때예요</small></span></li>
+   <li data-k="two"><span>NaOH를 2배 진하게 바꿔 다시 찾기<small>이번에는 HCl 40 mL와 NaOH 20 mL에서 가장 높아요</small></span></li></ul>
+ </section>
  <div class="live"><strong id="say"></strong><ol id="why"></ol><p class="note mid" style="margin-top:8px">중화 반응은 고등학교 통합과학에서 배워요. 중학생은 지시약 색과 이온이 줄어드는 모습만 봐도 충분해요.</p></div>
  <div data-p="drop">
   <section class="sec ctl"><div class="btns"><button class="btn go" id="one" type="button">한 방울 넣기</button><button class="btn" id="again" type="button">처음부터</button></div>
@@ -31,11 +41,7 @@
    <div><div class="l">지시약</div><div class="seg" id="ind"><button data-v="btb" aria-pressed="true">BTB</button><button data-v="pp" aria-pressed="false">페놀프탈레인</button></div></div>
    <label class="tog">생긴 물 분자 보기<input type="checkbox" id="wat" checked></label>
   </section>
-  <section class="sec"><h2>직접 해 보기</h2><ul class="todo" id="todoA">
-   <li data-k="eq"><span>액성이 딱 중성이 되는 순간에 멈추기<small>H⁺와 OH⁻ 수가 같아 모두 물이 됐어요</small></span></li>
-   <li data-k="over"><span>중성을 지나 세 방울 더 넣고 그래프 보기<small>반응할 상대가 없어 OH⁻나 H⁺가 다시 늘어요</small></span></li>
-   <li data-k="two"><span>H₂SO₄나 Ca(OH)₂로 중성 맞추기<small>H⁺나 OH⁻를 2개씩 내놓아 필요한 양이 달라져요</small></span></li></ul>
-   <p class="note" style="margin-top:10px">입자 수를 줄여 그린 모형이에요. 한 방울에 물질 1개가 들어 있다고 정했어요. H₂SO₄와 Ca(OH)₂를 섞으면 앙금이 생겨 이온 수가 달라지므로 이 짝은 뺐어요.</p></section>
+  <section class="sec"><p class="note" style="margin-top:10px">입자 수를 줄여 그린 모형이에요. 한 방울에 물질 1개가 들어 있다고 정했어요. H₂SO₄와 Ca(OH)₂를 섞으면 앙금이 생겨 이온 수가 달라지므로 이 짝은 뺐어요.</p></section>
  </div>
  <div data-p="heat" hidden>
   <section class="sec"><dl class="nums"><div><dt>가장 높은 온도</dt><dd id="h_t"></dd></div><div><dt>섞은 뒤 액성</dt><dd id="h_k"></dd></div></dl></section>
@@ -44,11 +50,7 @@
    <div class="btns"><button class="btn go" id="mix" type="button">섞기</button><button class="btn" id="clr" type="button">기록 지우기</button></div>
    <div><div class="l">두 용액의 농도</div><div class="seg" id="conc"><button data-v="1" aria-pressed="true">같은 농도</button><button data-v="2" aria-pressed="false">NaOH가 2배 진함</button></div></div>
   </section>
-  <section class="sec"><h2>직접 해 보기</h2><ul class="todo" id="todoB">
-   <li data-k="three"><span>부피를 바꿔 가며 네 번 섞어 점 찍기<small>전체 부피는 늘 60 mL로 같아요</small></span></li>
-   <li data-k="peak"><span>온도가 가장 높아지는 부피 찾기<small>H⁺와 OH⁻가 남김없이 만나 물이 가장 많이 생길 때예요</small></span></li>
-   <li data-k="two"><span>NaOH를 2배 진하게 바꿔 다시 찾기<small>이번에는 HCl 40 mL와 NaOH 20 mL에서 가장 높아요</small></span></li></ul>
-   <p class="note" style="margin-top:10px">HCl 1.0 M, 처음 온도 20.0 °C, 물 1몰이 생길 때 56 kJ이 나오고 열이 밖으로 새지 않는다고 놓고 계산했어요. 이온 수의 N은 많은 수를 한 묶음으로 센 거예요.</p></section>
+  <section class="sec"><p class="note" style="margin-top:10px">HCl 1.0 M, 처음 온도 20.0 °C, 물 1몰이 생길 때 56 kJ이 나오고 열이 밖으로 새지 않는다고 놓고 계산했어요. 이온 수의 N은 많은 수를 한 묶음으로 센 거예요.</p></section>
  </div>
 </main></div>
 <script type="module" src="neutral.js"></script></body></html>
