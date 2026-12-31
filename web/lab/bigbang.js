@@ -1,4 +1,5 @@
 // 우주 초기 입자 실험실: 빅뱅 → 쿼크·전자 → 양성자·중성자 → 헬륨 원자핵 → 원자 (통합과학1 II-1-01·02)
+import { finQ } from './cosmos-q.js';
 import { T, $, V, clamp, createBench, chrome, todo, plot, html, snd } from './bench.js';
 const app = $('app'), bench = createBench(app), view = bench.view;
 const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
@@ -68,7 +69,7 @@ const BG = [[0, '#07060c'], [.5, '#5c2610'], [.8, '#6e2f0e'], [1, '#52210a'], [2
 const bgAt = (s, out) => { for (let i = 1; i < BG.length; i++) if (s <= BG[i][0]) return out.copy(BG[i - 1][1]).lerp(BG[i][1], (s - BG[i - 1][0]) / (BG[i][0] - BG[i - 1][0])); return out.copy(BG[BG.length - 1][1]); };
 
 /* ---------- 조작 ---------- */
-const tm = $('tm'), stops = $('stops'), td = todo($('todoA'));
+const tm = $('tm'), stops = $('stops'), td = todo($('todoA')), fin = finQ($('todoA'), td, 'fin');
 const STOP = [[0, '빅뱅', ''], [1, 'A', '10' + sup(-35) + '초'], [2, 'B', '10' + sup(-5) + '초'], [3, 'C', '3분'], [4, 'D', '38만 년']];
 stops.innerHTML = STOP.map(([s, a, b]) => `<button type="button" data-s="${s}" style="left:calc(13px + (100% - 26px) * ${s / 4})">${a}<small>${b || '&nbsp;'}</small></button>`).join('');
 stops.onclick = e => { const b = e.target.closest('button'); if (!b) return; st.play = false; st.tgt = +b.dataset.s; $('play').dataset.on = ''; };
@@ -166,7 +167,7 @@ function ui(s, t, dt) {
   if (cp === 14 && s >= 2.73) td.ok('ratio'); if (st.fuse >= .98) td.ok('he'); if (st.atom >= .98) td.ok('atom');
   const row = Math.abs(s - Math.round(s)) < .5 && s >= .5 ? Math.round(s) : 0, rk = '' + row; if (rk !== lastRows) { lastRows = rk; document.querySelectorAll('#tbl tr[data-r]').forEach(r => r.classList.toggle('on', r.dataset.r === rk)); }
   $('play').querySelector('svg').innerHTML = st.play ? pauseIc : playIc; $('play').setAttribute('aria-label', st.play ? '멈춤' : '자동 재생');
-  if (($('qbox')._t = ($('qbox')._t || 0) + dt) > .4) { $('qbox')._t = 0; const li = [...$('todoA').querySelectorAll('li')].find(l => !l.classList.contains('ok')); html($('qnow'), li ? li.querySelector('span').firstChild.textContent : '모두 해냈어요!'); }
+  if (($('qbox')._t = ($('qbox')._t || 0) + dt) > .4) { $('qbox')._t = 0; const li = [...$('todoA').querySelectorAll('li')].find(l => !l.classList.contains('ok')); html($('qnow'), li ? 'Q' + (1 + [...li.parentNode.children].indexOf(li)) + ' ' + li.querySelector('span').firstChild.textContent : '모두 해냈어요!'); }
   if ($('more').open) g();
 }
 

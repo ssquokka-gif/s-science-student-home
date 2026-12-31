@@ -141,3 +141,14 @@ body.cx .by{margin-left:auto}
 .cx-leg i.rod{width:26px;height:5px;margin:0 2px;border-radius:3px;background:#ffe36b;box-shadow:0 0 7px #ffd23f}
 .rod{display:inline-block;width:26px;height:5px;border-radius:3px;background:#ffe36b;box-shadow:0 0 7px #ffd23f;transform:rotate(-28deg)}
 .cx-sheet #graph{height:260px}
+
+/* Q1, Q2… 표시와 마지막 문제 */
+.cx-q .todo{counter-reset:q}
+.cx-q .todo li>span::before{counter-increment:q;content:"Q" counter(q);display:inline-block;margin-right:6px;padding:0 6px;border-radius:6px;background:#ffd23f;color:#2b2100;font-size:12px;font-weight:900;line-height:18px}
+.cx-q .todo li.ok>span::before{background:#14a37f;color:#fff}
+.cx-q .fo{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.cx-q .fo button{min-height:36px;padding:4px 10px;border-radius:10px;border:2px solid #7f9aa1;background:transparent;color:#fff;font-weight:700;font-size:13.5px}
+.cx-q li.lock .fo{opacity:.35;pointer-events:none}
+.cx-q li.ok .fo{display:none}
+.cx-q .fo button.wrong{border-color:#ff6b6b;background:rgba(255,107,107,.25)}
+.cx-q .fo button.right{border-color:#14a37f;background:#14a37f}
