@@ -40,4 +40,5 @@ $('cards').onclick=e=>{const c=e.target.closest('.card');if(!c)return;const i=+c
    else $('end').innerHTML=`<span class="big">모두 완성! 실수 ${err}번</span><button class="b" id="re" type="button">처음부터 다시</button>`,$('re').onclick=()=>{si=0;err=0;$('er').textContent=0;start()}}}
  else{err++;$('er').textContent=err;sl.classList.remove('bad');void sl.offsetWidth;sl.classList.add('bad')}};
 start();
-</script></body></html>
+</script><script src="madeby.js"></script>
+</body></html>
