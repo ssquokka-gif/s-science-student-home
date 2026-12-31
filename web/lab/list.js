@@ -7,6 +7,7 @@ export const LAB = [
   { id: 'titr', kind: 'exp', title: '중화 적정 곡선 실험실', desc: '뷰렛으로 용액을 넣으며 pH 곡선을 그려요. 강산·약산, 강염기·약염기마다 중화점 pH가 왜 다른지, 지시약은 어떻게 고르는지 봐요. 고등학교.', href: '/lab/titr.html' },
   { id: 'redox', kind: 'exp', title: '산화·환원 실험실', desc: '금속판을 담가 전자가 옮겨 가는 걸 보고, 산화 구리에서 산소를 떼어 붉은 구리를 만들어요. 입체 실험.', href: '/lab/redox.html' },
   { id: 'bigbang', kind: 'exp', title: '우주 초기 입자 실험실', desc: '빅뱅부터 38만 년까지 시간 막대를 밀며 쿼크, 양성자·중성자, 헬륨 원자핵, 원자가 차례로 생기는 걸 봐요. 통합과학1.', href: '/lab/bigbang.html' },
+  { id: 'spectrum', kind: 'exp', title: '스펙트럼 탐정 실험실', desc: '연속·방출·흡수 스펙트럼을 프리즘으로 보고, 별 A·B의 검은 선으로 어떤 원소가 들었는지 찾아요. 통합과학1.', href: '/lab/spectrum.html' },
   { id: 'atom', kind: 'exp', title: '원자 전자 배치 실험실', desc: '1~20번 원소의 전자를 껍질에 직접 채워 봐요.', href: '/lab/atom.html' },
   { id: 'fall', kind: 'exp', title: '자유 낙하 실험실', desc: '질량이 다른 공과 깃털을 떨어뜨려 속력 변화량을 재고, 수평으로 던진 물체와 비교해요. 입체 실험.', href: '/lab/fall.html' },
   { id: 'geo', kind: 'game', title: '지질 시대 대탐험', desc: '지질 시대를 순서대로 맞히며 시대 표를 완성해요.', href: '/lab/geo.html' },

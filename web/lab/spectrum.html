@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>스펙트럼 탐정 실험실 · S과학수학학원</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="bench.css"><link rel="stylesheet" href="cosmos.css"><link rel="modulepreload" href="../vendor/three.js">
+</head>
+<body class="cx"><div class="app" id="app">
+<header class="bar">
+  <a class="icb" href="/" aria-label="실험·게임 목록으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <h1>스펙트럼 탐정 실험실</h1>
+</header>
+<section class="stage" aria-label="분광 실험대">
+  <div class="view"><canvas class="gl" tabindex="0" aria-label="입체 실험 화면. 빛이 프리즘을 지나 스펙트럼이 돼요."></canvas><div class="lbs" aria-hidden="true"></div>
+    <div class="vbtn"><button id="mute" type="button" aria-label="소리 끄기" aria-pressed="false"><svg class="on" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg><svg class="off" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/></svg></button><button id="home" type="button" aria-label="처음 시점으로"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg></button><button id="wide" type="button" aria-label="크게 보기" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+    <div class="cx-hud"><div><small>지금 보는 빛</small><b id="who">-</b></div></div>
+    <div class="cx-spec" id="specbox">
+      <canvas id="spec" role="img" aria-label="스펙트럼. 별 스펙트럼에서는 선을 눌러 파장을 볼 수 있어요."></canvas>
+      <div class="cx-modes" id="modes"><button type="button" data-v="bulb">백열전구</button><button type="button" data-v="tube">방전관</button><button type="button" data-v="A">별 A</button><button type="button" data-v="B">별 B</button></div>
+      <div class="cx-chips"><div id="chips"></div><button type="button" class="cx-act" id="act" hidden></button></div>
+    </div>
+  </div>
+</section>
+<aside class="cx-panel">
+  <p class="cx-say" id="say"></p>
+  <section class="quest cx-q" id="qbox">
+    <button class="cx-qh" id="qh" type="button" aria-expanded="false"><span>직접 해 보기 <output id="qn"></output></span><em id="qnow"></em><i></i></button>
+    <ul class="todo" id="todoA">
+      <li data-k="tubes"><span>방전관에서 수소, 헬륨, 나트륨을 차례로 켜 보기<small>원소마다 밝은 선의 자리가 달라요</small></span></li>
+      <li data-k="cmp"><span>방전관에서 &lsquo;위치 비교&rsquo;를 눌러 방출선과 흡수선 맞춰 보기<small>같은 원소는 두 선이 같은 자리에 있어요</small></span></li>
+      <li data-k="thick"><span>별 스펙트럼에서 가장 굵은 선을 눌러 보기<small>굵을수록 그 원소가 많아요. 가장 굵은 선은 수소예요</small></span></li>
+      <li data-k="A"><span>별 A에 든 원소를 모두 찾기<small>수소, 헬륨, 나트륨이에요</small></span></li>
+      <li data-k="B"><span>별 B에 든 원소를 모두 찾기<small>수소와 칼슘이에요</small></span></li>
+    </ul>
+  </section>
+  <details class="cx-more" id="more"><summary>표와 정리 보기</summary>
+    <div class="cx-sheet">
+      <h3>스펙트럼의 세 종류</h3>
+      <table><thead><tr><th>이름</th><th>어떻게 생기나</th></tr></thead><tbody>
+        <tr><td>연속 스펙트럼</td><td>고온의 광원(백열전구, 별 표면)에서 나온 빛. 모든 색이 이어져요.</td></tr>
+        <tr><td>방출 스펙트럼</td><td>고온의 기체가 낸 빛. 원소마다 정해진 파장의 밝은 선만 나와요.</td></tr>
+        <tr><td>흡수 스펙트럼</td><td>연속 스펙트럼의 빛이 차가운 기체를 지날 때 특정 파장이 빠져 검은 선이 생겨요.</td></tr></tbody></table>
+      <h3>수소·헬륨·나트륨·칼슘의 선 (파장, nm)</h3>
+      <table><thead><tr><th>원소</th><th>선의 파장</th></tr></thead><tbody>
+        <tr><td>수소 H</td><td>410, 434, 486, 656</td></tr><tr><td>헬륨 He</td><td>447, 502, 668, 707</td></tr>
+        <tr><td>나트륨 Na</td><td>569, 589</td></tr><tr><td>칼슘 Ca</td><td>393, 397, 423, 616</td></tr></tbody></table>
+      <p>화면의 선 위치는 실제 파장을 쓴 것이고, 막대 그림은 이해를 돕기 위해 단순하게 그렸어요. 별의 흡수선이 굵을수록 그 원소의 질량이 많아요. 우주 전체로 보면 수소가 약 74 %, 헬륨이 약 24 %예요.</p>
+    </div>
+  </details>
+</aside>
+</div>
+<script type="module" src="spectrum.js"></script></body></html>
