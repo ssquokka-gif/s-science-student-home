@@ -162,3 +162,4 @@ body[data-level="중"] .fx,body[data-level="중"] .hi,body:not([data-level="중"
 .by{margin-left:auto;font-size:14px;font-weight:800;color:var(--go);white-space:nowrap}
 @media (min-width:821px){.bar .tabs{margin:0 auto}.by{margin-left:0;min-width:120px;text-align:right}}
 @media (max-width:820px){.by{order:2;font-size:13px}}
+.grade{margin:14px 0 12px;font-weight:800;font-size:15px;color:var(--go)}
