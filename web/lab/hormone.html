@@ -48,7 +48,7 @@ body{background:#fff;color:var(--navy)}
 #finger{position:absolute;font-size:38px;pointer-events:none;z-index:3;animation:bob .5s ease-in-out infinite alternate}
 #finger[hidden]{display:none}
 @keyframes bob{to{transform:translateY(9px)}}
-#fx{position:absolute;left:0;right:0;top:36%;text-align:center;pointer-events:none;font-weight:900;font-size:clamp(30px,9vw,44px);color:var(--navy);text-shadow:2px 2px 0 #fff,-2px -2px 0 #fff,2px -2px 0 #fff,-2px 2px 0 #fff,0 0 12px #fff;opacity:0;transform:scale(.8);transition:opacity .15s,transform .2s cubic-bezier(.2,1.4,.4,1)}
+#fx{position:absolute;left:0;right:0;top:20%;text-align:center;pointer-events:none;font-weight:900;font-size:clamp(30px,9vw,44px);color:var(--navy);text-shadow:2px 2px 0 #fff,-2px -2px 0 #fff,2px -2px 0 #fff,-2px 2px 0 #fff,0 0 12px #fff;opacity:0;transform:scale(.8);transition:opacity .15s,transform .2s cubic-bezier(.2,1.4,.4,1)}
 #fx.on{opacity:1;transform:scale(1)}
 #fx small{display:block;font-size:.45em;color:var(--soft)}
 #end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px 14px;background:rgba(255,255,255,.97);text-align:center;overflow:auto;color:var(--navy)}
@@ -98,19 +98,19 @@ import { makeBeat } from './beat.js';
 const CFG = {
   hearts: 3, zone: [32, 68], dangerT: 2.4, ret: 1.6,
   speed: 300,                 // 키보드로 움직이는 빠르기
-  waveLen: 9, waveFirst: 11, gap: 1.6,
-  bossHp: 18, bossUp: 6, bossT: 28,
-  fire: { ins: .15, glu: .15, adh: .15, trh: .22, tsh: .2, t4: .13 },
-  thyUp: 1.1                  // TRH→TSH, TSH→티록신으로 바뀌는 데 걸리는 시간(초)
+  waveLen: 5, waveFirst: 5.5, gap: .5,
+  bossHp: 11, bossUp: 4, bossT: 10,
+  fire: { ins: .1, glu: .1, adh: .1, trh: .14, tsh: .12, t4: .09 },
+  thyUp: .6                  // TRH→TSH, TSH→티록신으로 바뀌는 데 걸리는 시간(초)
 };
 const STAGES = [
   { btn: ['ins'], ga: ['g'], plan: ['meal', 'meal', 'boss:cake'], intro: '인슐린', say: '밥을 먹으면 혈당이 올라요' },
   { btn: ['ins', 'glu'], ga: ['g'], plan: ['run', 'meal', 'fast', 'boss:cake'], intro: '글루카곤', say: '혈당이 내려가면 글루카곤' },
-  { btn: ['ins', 'glu', 'thy'], ga: ['g', 't'], plan: ['cold', 'meal', 'cold', 'boss:snow'], intro: 'TRH › TSH › 티록신', say: '추우면 티록신까지 키워요' },
-  { btn: ['ins', 'glu', 'thy', 'adh'], ga: ['g', 't', 'o'], plan: ['sweat', 'salt', 'water', 'boss:sun'], intro: 'ADH', say: '물이 빠져나가면 ADH' }
+  { btn: ['ins', 'glu', 'thy'], ga: ['g', 't'], plan: ['cold', 'meal', 'boss:snow'], intro: 'TRH › TSH › 티록신', say: '추우면 티록신까지 키워요' },
+  { btn: ['ins', 'glu', 'thy', 'adh'], ga: ['g', 't', 'o'], plan: ['sweat', 'water', 'salt', 'boss:sun'], intro: 'ADH', say: '물이 빠져나가면 ADH' }
 ];
 const ALLW = ['meal', 'run', 'fast', 'cold', 'sweat', 'salt', 'water'], BOSSES = ['cake', 'snow', 'sun'];
-function stagePlan(n){ if (n <= STAGES.length) return STAGES[n - 1].plan.slice(); const p = []; while (p.length < 4){ const w = ALLW[Math.floor(Math.random() * ALLW.length)]; if (w !== p[p.length - 1]) p.push(w) } p.push('boss:' + BOSSES[Math.floor(Math.random() * 3)]); return p }
+function stagePlan(n){ if (n <= STAGES.length) return STAGES[n - 1].plan.slice(); const p = []; while (p.length < 3){ const w = ALLW[Math.floor(Math.random() * ALLW.length)]; if (w !== p[p.length - 1]) p.push(w) } p.push('boss:' + BOSSES[Math.floor(Math.random() * 3)]); return p }
 const stageInfo = n => STAGES[Math.min(n, STAGES.length) - 1];
 const H = { ins: { name: '인슐린', col: '#2F8FD8' }, glu: { name: '글루카곤', col: '#EE9A2E' }, thy: { name: '티록신', col: '#36A060' }, adh: { name: 'ADH', col: '#8A5FD6' } };
 const WV = {
@@ -180,26 +180,26 @@ function finger(h){ fingerOn = h; placeFinger() }
 
 // ───────── 판 ─────────
 function start(){
-  G = { t: 0, hearts: CFG.hearts, stage: 1, plan: [], wi: -1, cur: null, gap: 1.2, v: { g: 50, t: 50, o: 50 }, dz: { g: 0, t: 0, o: 0 }, wep: 'ins', thyP: 0, fb: 0, shotT: 0,
+  G = { t: 0, hearts: CFG.hearts, stage: 1, plan: [], wi: -1, cur: null, gap: .3, v: { g: 50, t: 50, o: 50 }, dz: { g: 0, t: 0, o: 0 }, wep: 'ins', thyP: 0, fb: 0, shotT: 0,
     en: [], bul: [], fx: [], tags: [], fly: [], liver: { x: 40, y: 0, s: .55 }, kid: { a: 0 }, boss: null, score: 0, combo: 0, comboT: 0, best: 0, saved: 0, seen: {}, shake: 0, flash: 0, over: false, x: 0, y: 0 };
   $('menu').hidden = true; $('game').hidden = false; $('end').hidden = true;
   resize(); G.x = W / 2; G.y = A.y1 - 70; setStage(1, true); ac(); if (!muted){ bgm.level(0); bgm.tempo(112); bgm.start() }
   run = true; last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
 }
 function setStage(n, first){
-  G.stage = n; G.plan = stagePlan(n); G.wi = -1; G.cur = null; G.gap = 2.2; const st = stageInfo(n);
+  G.stage = n; G.plan = stagePlan(n); G.wi = -1; G.cur = null; G.gap = .7; const st = stageInfo(n);
   Object.keys(H).forEach(h => { const show = st.btn.includes(h), b = btn(h); if (show && b.hidden && !first){ b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop') } b.hidden = !show });
   if (!st.btn.includes(G.wep)) G.wep = 'ins'; document.querySelectorAll('#pad button').forEach(b => b.classList.toggle('on', b.dataset.h === G.wep));
   $('stage').textContent = n + '단계'; resize(); hud();
-  if (first) fx(`1단계<small>${st.say}</small>`, 1800);
-  else { SFX.lv(); fx(n <= STAGES.length ? `${n}단계<small>새 무기: ${st.intro}</small>` : `${n}단계<small>다 섞여서 더 빨리 와요!</small>`, 1800); bgm.tempo(112 + n * 8); bgm.level(Math.min(2, n - 2)) }
+  if (first) fx(`1단계<small>${st.say}</small>`, 1300);
+  else { SFX.lv(); fx(n <= STAGES.length ? `${n}단계<small>새 무기: ${st.intro}</small>` : `${n}단계<small>다 섞여서 더 빨리 와요!</small>`, 1200); bgm.tempo(112 + n * 8); bgm.level(Math.min(2, n - 2)) }
 }
 function quit(){ finger(null); run = false; cancelAnimationFrame(raf); bgm.stop(); $('game').hidden = true; $('menu').hidden = false; showBest() }
 function hud(){ $('hearts').textContent = '♥'.repeat(Math.max(0, G.hearts)) + '♡'.repeat(Math.max(0, CFG.hearts - G.hearts)); $('score').textContent = G.score }
 function fx(html, ms = 1100){ const el = $('fx'); el.innerHTML = html; el.classList.add('on'); clearTimeout(fx.t); fx.t = setTimeout(() => el.classList.remove('on'), ms) }
 function tag(x, y, text, col, gap = 1.6){ G.tagT = G.tagT || {}; if (G.tagT[text] && G.t - G.tagT[text] < gap) return; G.tagT[text] = G.t; G.tags.push({ x, y, text, col, life: 1.1 }) }
 function burst(x, y, col, n = 8, sp = 160){ for (let i = 0; i < n; i++){ const a = Math.random() * 7, v = sp * (.4 + Math.random() * .8); G.fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: .35 + Math.random() * .25, col }) } }
-const spd = () => 1 + (G.stage - 1) * .12;
+const spd = () => 1.3 + (G.stage - 1) * .15;   // 단계가 오를수록 계속 빨라져요
 function good(x, y, pts = 10){ G.combo++; G.comboT = 1.4; G.best = Math.max(G.best, G.combo); G.score += pts * Math.min(5, 1 + Math.floor(G.combo / 8)); SFX.pop(G.combo); hud() }
 function wrong(h, x, y, text = '반대로 가요!'){ SFX.bad(); G.shake = .2; G.combo = 0; tag(x, y, text, K.bad, 1); const b = btn(h); b.classList.remove('bad'); void b.offsetWidth; b.classList.add('bad'); navigator.vibrate?.(30) }
 
@@ -211,7 +211,7 @@ function nextWave(){
   if (w.boss){ const hp = CFG.bossHp + (G.stage - 1) * CFG.bossUp; G.boss = { kind: w.boss, x: W / 2, y: A.y0 + 105, hp, max: hp, hitT: 0, t: 0 }; G.shake = .3 }
   if (id === 'water'){ G.v.o -= 12 }
 }
-function endWave(fail){ const cw = G.cur; if (!cw) return; finger(null); G.cur = null; G.gap = Math.max(.8, CFG.gap - (G.stage - 1) * .1);
+function endWave(fail){ const cw = G.cur; if (!cw) return; finger(null); G.cur = null; G.gap = Math.max(.25, CFG.gap - (G.stage - 1) * .05);
   G.en = G.en.filter(e => e.kind === 'food');   // 남은 적은 사라져요(받아먹을 포도당만 남김)
   G.boss = null; if (!fail) G.saved++ }
 
@@ -273,11 +273,11 @@ function fire(){
   if (w === 'thy'){ const lv = thyLv(); rate = [CFG.fire.trh, CFG.fire.tsh, CFG.fire.t4][lv]; from = lv === 0 ? 'hyp' : 'ant'; dmg = lv === 2 ? 1 : 0; if (lv === 2) spread = [-.18, 0, .18]; col = lv === 2 ? H.thy.col : '#8FCB9F' }
   if (w === 'adh') from = 'post';
   G.shotT = rate; const [x, y] = gland(from);
-  for (const a of spread) G.bul.push({ x, y, vx: Math.sin(a) * 520, vy: -Math.cos(a) * 520, w, dmg, col, sh, lv: w === 'thy' ? thyLv() : 0 });
+  for (const a of spread) G.bul.push({ x, y, vx: Math.sin(a) * 700, vy: -Math.cos(a) * 700, w, dmg, col, sh, lv: w === 'thy' ? thyLv() : 0 });
   if (Math.random() < .35) SFX.shot() }
 function spawn(cw, dt, sp){
   if (cw.boss) return; const id = cw.id;
-  const rate = { meal: 3.2, run: 0, fast: 0, cold: 2.2, sweat: 1.8, salt: 1.8, water: 1.6 }[id] * sp * (cw.first ? .75 : 1);
+  const rate = { meal: 3.6, run: 0, fast: 0, cold: 2.6, sweat: 2.4, salt: 2.4, water: 2 }[id] * sp * (cw.first ? .8 : 1);
   cw.acc += rate * dt; while (cw.acc >= 1){ cw.acc--;
     if (id === 'meal'){ const n = Math.random() < .3 ? 3 : 1, x0 = 30 + Math.random() * (W - 60); for (let i = 0; i < n; i++) G.en.push(mk('glc', x0 + (i - (n - 1) / 2) * 30, A.y0 - 10 - i * 8, 0, (70 + Math.random() * 40) * sp, 15, 1)) }
     else if (id === 'cold') G.en.push(mk('snow', 24 + Math.random() * (W - 48), A.y0 - 10, (Math.random() - .5) * 30, (55 + Math.random() * 35) * sp, 14, 2));
@@ -315,7 +315,7 @@ function liverHit(b){ const L = G.liver; b.dead = true;
   else if (b.w === 'ins'){ G.v.g -= 1.2; wrong('ins', L.x, L.y + 50, '혈당이 더 내려가요!') } }
 // 보스
 function bossStep(dt, sp){ const B = G.boss; B.t += dt; B.x = W / 2 + Math.sin(B.t * .9) * (W * .3); B.y = A.y0 + 105 + Math.sin(B.t * 2.1) * 10; if (B.hitT > 0) B.hitT -= dt;
-  B.acc = (B.acc || 0) + dt * (1.1 + (1 - B.hp / B.max)) * sp;
+  B.acc = (B.acc || 0) + dt * (1.4 + (1 - B.hp / B.max)) * sp;
   while (B.acc >= 1){ B.acc--; if (B.kind === 'cake') for (let i = 0; i < 3; i++) G.en.push(mk('glc', B.x + (i - 1) * 26, B.y + 40, (i - 1) * 50, 110 * sp, 15, 1));
     else if (B.kind === 'snow') for (let i = 0; i < 3; i++) G.en.push(mk('snow', B.x + (i - 1) * 30, B.y + 40, (i - 1) * 45, 80 * sp, 14, 2));
     else for (let i = 0; i < 3; i++) G.en.push(mk('drop', B.x + (i - 1) * 26, B.y + 40, (i - 1) * 55, 120 * sp, 11, 1)) } }
@@ -409,7 +409,7 @@ function boss(){ const B = G.boss, x = B.x, y = B.y, f = B.hitT > 0 ? 1.06 : 1; 
   else { c.fillStyle = '#FFE58A'; for (let i = 0; i < 10; i++){ const a = i / 10 * 7 + G.t; c.beginPath(); c.moveTo(Math.cos(a) * 40, Math.sin(a) * 40); c.lineTo(Math.cos(a + .2) * 56, Math.sin(a + .2) * 56); c.lineTo(Math.cos(a - .2) * 56, Math.sin(a - .2) * 56); c.closePath(); c.fill(); c.stroke() } c.beginPath(); c.arc(0, 0, 40, 0, 7); c.fill(); c.stroke(); c.fillStyle = K.line; [-12, 12].forEach(dx => { c.beginPath(); c.arc(dx, -6, 4, 0, 7); c.fill() }); c.lineWidth = 3; c.beginPath(); c.arc(0, 6, 9, .2, Math.PI - .2); c.stroke() }
   c.restore();
   const bw = 120; c.fillStyle = '#fff'; c.strokeStyle = K.line; c.lineWidth = 2.5; c.beginPath(); c.roundRect(x - bw / 2, y - 88, bw, 10, 5); c.fill(); c.stroke(); c.fillStyle = K.bad; c.beginPath(); c.roundRect(x - bw / 2 + 2, y - 86, (bw - 4) * Math.max(0, B.hp / B.max), 6, 3); c.fill() }
-function banner(){ const cw = G.cur; if (!cw) return; const a = Math.max(0, Math.min(1, cw.t * 5, cw.t < 2.4 ? 1 : 1 - (cw.t - 2.4) * 2)); if (a <= 0) return; c.globalAlpha = a;
+function banner(){ const cw = G.cur; if (!cw) return; const a = Math.max(0, Math.min(1, cw.t * 5, cw.t < 1.5 ? 1 : 1 - (cw.t - 1.5) * 3)); if (a <= 0) return; c.globalAlpha = a;
   c.font = '900 22px "Noto Sans KR",sans-serif'; const tw = c.measureText(cw.text).width, bw = tw + 40, x = W / 2 - bw / 2, y = A.y0 + (A.y1 - A.y0) * .42;
   c.fillStyle = '#fff'; c.strokeStyle = K.line; c.lineWidth = 3; c.beginPath(); c.roundRect(x, y - 24, bw, 48, 24); c.fill(); c.stroke(); c.fillStyle = K.line; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(cw.text, W / 2, y + 1); c.textBaseline = 'alphabetic';
   if (cw.first && cw.id === 'water'){ c.font = '800 14px "Noto Sans KR",sans-serif'; c.fillStyle = H.adh.col; c.fillText('ADH는 쉬어요 (다른 무기로)', W / 2, y + 44) }
