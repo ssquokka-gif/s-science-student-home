@@ -11,6 +11,7 @@ function canvasTex(w, h, draw, srgb = true) {
   const t = new T.CanvasTexture(c); if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 export const tex = canvasTex;
+export const scuffT = () => scuff();
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 export const woodTex = (base = '#8a5a3a', dark = '#5e3a22') => canvasTex(512, 512, (x, w, h) => {
   x.fillStyle = base; x.fillRect(0, 0, w, h);
@@ -225,11 +226,11 @@ export function plot(cv, get) { // get() → {x:[0,max,step], y:[min,max,step], 
   const x = cv.getContext('2d'), hits = [];
   const draw = () => {
     const f = fitCv(cv); if (!f) return; const { W, H } = f;
-    const o = get(), L = o.rows ? 74 : 48, B = o.rows ? 52 : 28, Tp = 30, w = W - L - 18, h = H - B - Tp, X = v => L + (v - o.x[0]) / (o.x[1] - o.x[0]) * w, Y = v => Tp + h - (v - o.y[0]) / (o.y[1] - o.y[0]) * h, F = FONT;
+    const o = get(), L = o.rows ? 74 : 48, B = o.rows ? 52 : H > 220 ? 48 : 28, Tp = 30, w = W - L - 18, h = H - B - Tp, X = v => L + (v - o.x[0]) / (o.x[1] - o.x[0]) * w, Y = v => Tp + h - (v - o.y[0]) / (o.y[1] - o.y[0]) * h, F = FONT;
     x.font = F(W < 360 ? 12 : 13); x.lineWidth = 1; x.textBaseline = 'middle';
     x.textAlign = 'right'; for (let v = o.y[0]; v <= o.y[1] + 1e-6; v += o.y[2]) { x.strokeStyle = v === o.y[0] ? 'rgba(200,228,232,.6)' : 'rgba(160,205,215,.16)'; x.beginPath(); x.moveTo(L, Y(v) + .5); x.lineTo(L + w, Y(v) + .5); x.stroke(); x.fillStyle = '#a9c4c9'; x.fillText(v, L - 7, Y(v)); }
     x.textAlign = 'center'; if (o.rows) o.rows.forEach((r, k) => { x.fillStyle = r.color; x.textAlign = 'left'; x.fillText(r.name, 10, H - B + 15 + k * 20); x.textAlign = 'center'; for (const v of o.xt) x.fillText(r.f(v), X(v), H - B + 15 + k * 20); }); else for (let v = o.x[0]; v <= o.x[1] + 1e-6; v += o.x[2]) x.fillText(v, X(v), H - B + 14);
-    x.textAlign = 'right'; x.fillStyle = '#e6f1f2'; x.fillText(o.xl, L + w, Y(o.y[0]) - 11); x.textAlign = 'left'; x.fillText(o.yl, 10, 13);
+    x.textAlign = 'right'; x.fillStyle = '#e6f1f2'; x.fillText(o.xl, L + w, H > 220 ? H - 12 : Y(o.y[0]) - 11); x.textAlign = 'left'; x.fillText(o.yl, 10, 13);
     if (o.vline !== undefined && o.vline !== null) { x.strokeStyle = '#5fe0b8'; x.setLineDash([5, 4]); x.lineWidth = 1.5; x.beginPath(); x.moveTo(X(o.vline), Tp); x.lineTo(X(o.vline), Tp + h); x.stroke(); x.setLineDash([]); x.fillStyle = '#5fe0b8'; x.textAlign = 'center'; x.fillText(o.vname || '', X(o.vline), Tp - 9); }
     for (const s of o.series) { if (!s.pts.length) continue; x.strokeStyle = x.fillStyle = s.color; x.lineWidth = s.w || 2.6; x.lineJoin = 'round'; x.setLineDash(s.dash || []); x.beginPath(); s.pts.forEach((p, i) => i ? x.lineTo(X(p[0]), Y(p[1])) : x.moveTo(X(p[0]), Y(p[1]))); if (s.line !== false) x.stroke(); x.setLineDash([]); (s.dots ? s.pts : s.pts.slice(-1)).forEach(p => { x.beginPath(); x.arc(X(p[0]), Y(p[1]), s.dots ? 5 : 4.2, 0, 7); x.fill(); }); }
     // 선 끝에 이름 (겹치면 아래로 비켜서)
