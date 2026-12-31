@@ -1,73 +1,88 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="robots" content="noindex">
-<meta name="theme-color" content="#091221">
+<meta name="theme-color" content="#FFFFFF">
 <title>호르몬 스위치 · S과학수학학원</title><link rel="stylesheet" href="lab.css">
 <style>
+/* 화학 교재 캐릭터 그림체에 맞춤: 흰 바탕, 고른 남색 선, 파랑 한 가지 색조 */
+:root{--navy:#2B2D6E;--tint:#DCE7F5;--tint2:#9DB7DD;--paper:#FFFFFF;--soft:#5D7BA3}
 html,body{height:100%;overscroll-behavior:none}
+body{background:var(--paper);color:var(--navy)}
 #app{max-width:520px;margin:0 auto;min-height:100%;position:relative}
-#menu{padding:12px 14px 40px}
-#go{width:100%;min-height:62px;margin:14px 0 8px;border:0;border-radius:16px;background:var(--point);color:var(--ink);font:inherit;font-weight:900;font-size:21px;cursor:pointer}
-#go:active{transform:translateY(2px)}
+#menu{padding:12px 14px 40px;color:var(--navy)}
+#menu .back{color:var(--navy);border-color:var(--navy)}
+#menu .brand,#menu .lead,#menu .note{color:var(--soft)}
+#menu h1{color:var(--navy);text-align:center;margin-top:0}
+.hero{display:block;height:200px;width:auto;margin:4px auto 0}
+#go{width:100%;min-height:62px;margin:14px 0 8px;border:3px solid var(--navy);border-radius:16px;background:var(--navy);color:#fff;font:inherit;font-weight:900;font-size:21px;cursor:pointer;box-shadow:0 4px 0 #1b1d4e}
+#go:active{transform:translateY(3px);box-shadow:0 1px 0 #1b1d4e}
 .how{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:8px 0}
-.how div{border:2px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center;font-size:14px;font-weight:700;color:var(--muted)}
-.how b{display:block;font-size:20px;color:var(--cloud)}
-#game{position:fixed;inset:0;max-width:520px;margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden;background:#12101c}
+.how div{border:2.5px solid var(--navy);border-radius:14px;padding:10px 8px;text-align:center;font-size:14px;font-weight:700;color:var(--soft);background:#fff}
+.how b{display:block;font-size:20px;color:var(--navy)}
+#game{position:fixed;inset:0;max-width:520px;margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden;background:var(--paper)}
 #game[hidden]{display:none}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
-.bar{position:absolute;left:8px;right:8px;top:calc(6px + env(safe-area-inset-top));display:flex;align-items:center;gap:10px;font-weight:900;font-size:16px;color:var(--cloud);text-shadow:0 1px 3px #000}
+.bar{position:absolute;left:8px;right:8px;top:calc(6px + env(safe-area-inset-top));display:flex;align-items:center;gap:10px;font-weight:900;font-size:16px;color:var(--navy)}
 .bar .sp{flex:1}
-.bar button{min-width:40px;min-height:40px;border:2px solid var(--line);border-radius:12px;background:rgba(9,18,33,.6);color:var(--cloud);font:inherit;font-size:15px;cursor:pointer}
-#hearts{color:var(--point);font-size:20px;letter-spacing:2px}
-#time{min-width:52px;text-align:right}
-#pad{position:absolute;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#pad button{position:relative;min-height:76px;border:3px solid var(--c);border-radius:16px;background:rgba(9,18,33,.85);color:var(--cloud);font:inherit;cursor:pointer;padding:6px 4px;touch-action:none;-webkit-tap-highlight-color:transparent;transition:transform .06s}
-#pad button b{display:block;font-size:21px;font-weight:900;line-height:1.15;color:var(--c)}
-#pad button small{display:block;font-size:12px;font-weight:700;color:var(--muted);line-height:1.25;margin-top:2px}
-#pad button.on{background:var(--c);transform:scale(.96)}
-#pad button.on b,#pad button.on small{color:var(--ink)}
-#pad button.cue{animation:cue .6s ease-in-out infinite alternate}
-@keyframes cue{to{box-shadow:0 0 0 6px var(--c),0 0 26px var(--c)}}
+.bar button{min-width:40px;min-height:40px;border:2.5px solid var(--navy);border-radius:12px;background:#fff;color:var(--navy);font:inherit;font-size:15px;cursor:pointer}
+#hearts{color:#E0604E;font-size:20px;letter-spacing:2px}
+#stage{background:var(--navy);color:#fff;border-radius:99px;padding:2px 10px;font-size:14px}
+#prog{display:flex;gap:4px}#prog i{width:10px;height:10px;border-radius:50%;border:2px solid var(--navy);background:#fff}#prog i.on{background:var(--navy)}
+#pad{position:absolute;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(auto-fit,minmax(44%,1fr));gap:8px}
+#pad button{position:relative;min-height:76px;border:3px solid var(--navy);border-radius:16px;background:#fff;color:var(--navy);font:inherit;cursor:pointer;padding:6px 4px 6px 22px;touch-action:none;-webkit-tap-highlight-color:transparent;box-shadow:0 4px 0 var(--navy);transition:transform .06s,box-shadow .06s}
+#pad button[hidden]{display:none}
+#pad button::before{content:"";position:absolute;left:10px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:var(--c);border:2px solid var(--navy)}
+#pad button b{display:block;font-size:21px;font-weight:900;line-height:1.15}
+#pad button small{display:block;font-size:12px;font-weight:700;color:var(--soft);line-height:1.25;margin-top:2px}
+#pad button.on{background:var(--c);color:#fff;transform:translateY(3px);box-shadow:0 1px 0 var(--navy)}
+#pad button.on small{color:#fff}
+#pad button.pop{animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.4)}}
 #pad button.bad{animation:bad .3s}
 @keyframes bad{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 #pad .chain b{font-size:17px}
-#pad .chain b span{opacity:.35;transition:opacity .1s}
+#pad .chain b span{opacity:.3;transition:opacity .1s}
 #pad .chain b span.lit{opacity:1}
-#fx{position:absolute;left:0;right:0;top:30%;text-align:center;pointer-events:none;font-weight:900;font-size:clamp(30px,9vw,44px);color:#fff;text-shadow:0 3px 0 var(--ink),0 0 18px rgba(9,18,33,.9);opacity:0;transform:scale(.8);transition:opacity .15s,transform .2s cubic-bezier(.2,1.4,.4,1)}
+#finger{position:absolute;font-size:40px;pointer-events:none;z-index:3;animation:bob .6s ease-in-out infinite alternate}
+#finger[hidden]{display:none}
+@keyframes bob{to{transform:translateY(10px)}}
+#fx{position:absolute;left:0;right:0;top:34%;text-align:center;pointer-events:none;font-weight:900;font-size:clamp(30px,9vw,44px);color:var(--navy);text-shadow:2px 2px 0 #fff,-2px -2px 0 #fff,2px -2px 0 #fff,-2px 2px 0 #fff,0 0 12px #fff;opacity:0;transform:scale(.8);transition:opacity .15s,transform .2s cubic-bezier(.2,1.4,.4,1)}
 #fx.on{opacity:1;transform:scale(1)}
-#fx small{display:block;font-size:.45em;color:var(--peach)}
-#end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px 14px;background:rgba(9,18,33,.96);text-align:center;overflow:auto}
+#fx small{display:block;font-size:.45em;color:var(--soft)}
+#end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px 14px;background:rgba(255,255,255,.97);text-align:center;overflow:auto;color:var(--navy)}
 #end[hidden]{display:none}
-#end h2{margin:0;font-size:28px}
-#end .stat{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;font-weight:800;font-size:13px;color:var(--muted)}#end .stat b{display:block;font-size:22px;color:var(--aqua)}
-#end #pic{width:100%;max-width:460px;height:auto;border:2px solid var(--line);border-radius:14px;background:#0b1626}
-#end .b{min-width:140px;min-height:52px;font-size:17px}
+#end img{height:120px;width:auto}
+#end h2{margin:0;font-size:26px}
+#end .stat{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;font-weight:800;font-size:13px;color:var(--soft)}#end .stat b{display:block;font-size:22px;color:var(--navy)}
+#end #pic{width:100%;max-width:460px;height:auto;border:3px solid var(--navy);border-radius:16px;background:#fff}
+#end .b{min-width:140px;min-height:52px;font-size:17px;border:3px solid var(--navy);color:var(--navy);background:#fff;border-radius:14px}
+#end .b.pri{background:var(--navy);color:#fff}
 </style></head>
 <body><div id="app">
 <div id="menu">
  <div class="top"><a class="back" href="/">← 실험·게임으로</a><span class="brand">S과학수학학원 · 쿼카T</span></div>
- <div class="hd"><canvas class="qk" width="64" height="64"></canvas><h1>호르몬 스위치</h1></div>
- <p class="lead">고2 생명과학 · 항상성. 몸에 일이 생기면 혈당·체온·삼투압 눈금이 움직여요. 맞는 호르몬 버튼을 꾹 눌러 초록 칸 안으로 되돌리세요. 틀린 호르몬은 눈금을 반대로 밀어요!</p>
- <div class="how"><div><b>꾹</b>누르는 동안 호르몬이 나와요</div><div><b>♥♥♥</b>눈금이 밖에 오래 있으면 하나씩 잃어요</div></div>
- <button id="go" type="button">몸 지키기 시작!</button>
+ <img class="hero" src="img/bio-hormone.webp" alt="">
+ <h1>호르몬 스위치</h1>
+ <p class="lead">고2 생명과학 · 항상성. 몸 친구가 밥을 먹고, 뛰고, 추워하고, 땀을 흘려요. 버튼을 꾹 눌러 호르몬을 보내 몸을 원래대로 돌려 주세요. 버튼은 단계마다 하나씩 생겨요.</p>
+ <div class="how"><div><b>꾹</b>누르는 동안 호르몬이 나와요</div><div><b>♥♥♥</b>눈금이 초록 칸 밖에 오래 있으면 하나씩 잃어요</div></div>
+ <button id="go" type="button">시작!</button>
  <p class="note" id="best"></p>
 </div>
 <div id="game" hidden>
- <canvas id="cv" aria-label="몸 그림과 눈금"></canvas>
- <div class="bar"><button id="qx" type="button" aria-label="그만하기">✕</button><span id="hearts"></span><span class="sp"></span><span id="time">0:00</span><button id="mu" type="button" aria-label="소리 켜고 끄기">🔊</button></div>
+ <canvas id="cv" aria-label="몸 친구 그림과 눈금"></canvas>
+ <div class="bar"><button id="qx" type="button" aria-label="그만하기">✕</button><span id="hearts"></span><span id="stage">1단계</span><span id="prog"></span><span class="sp"></span><button id="mu" type="button" aria-label="소리 켜고 끄기">🔊</button></div>
  <div id="pad">
-  <button type="button" data-h="ins" style="--c:#4FA8E0"><b>인슐린</b><small>이자 β세포</small></button>
-  <button type="button" data-h="glu" style="--c:#FFB547"><b>글루카곤</b><small>이자 α세포</small></button>
-  <button type="button" data-h="thy" class="chain" style="--c:#6FD36F"><b><span>TRH</span>›<span>TSH</span>›<span>티록신</span></b><small>시상하부 › 뇌하수체 전엽 › 갑상샘</small></button>
-  <button type="button" data-h="adh" style="--c:#C59BFF"><b>ADH</b><small>뇌하수체 후엽 · 항이뇨호르몬</small></button>
+  <button type="button" data-h="ins" style="--c:#2F8FD8"><b>인슐린</b><small>이자 β세포</small></button>
+  <button type="button" data-h="glu" style="--c:#EE9A2E"><b>글루카곤</b><small>이자 α세포</small></button>
+  <button type="button" data-h="thy" class="chain" style="--c:#36A060"><b><span>TRH</span>›<span>TSH</span>›<span>티록신</span></b><small>시상하부 › 뇌하수체 전엽 › 갑상샘</small></button>
+  <button type="button" data-h="adh" style="--c:#8A5FD6"><b>ADH</b><small>뇌하수체 후엽 · 항이뇨호르몬</small></button>
  </div>
+ <div id="finger" hidden>👇</div>
  <div id="fx" aria-hidden="true"></div>
  <div id="end" hidden></div>
 </div>
 </div>
 <script type="module">
-import { C, avatar } from './qk.js';
 import { makeBeat } from './beat.js';
-avatar();
 // ───────── 과학 내용과 게임 규칙이 맞는지 ─────────
 // 혈당이 높을 때: 이자 β세포 → 인슐린 → 간에서 포도당을 글리코젠으로 저장, 세포가 포도당 흡수 → 혈당 낮춤.
 // 혈당이 낮을 때: 이자 α세포 → 글루카곤 → 간에서 글리코젠을 포도당으로 분해 → 혈당 높임. (둘은 길항 작용: 틀리면 반대로 가요)
@@ -78,29 +93,41 @@ avatar();
 // ───────── 한곳에 모은 값 ─────────
 const CFG = {
   hearts: 3, zone: [32, 68],     // 초록 칸
-  dangerT: 2.2,                  // 초록 칸 밖에 이만큼 있으면 하트 하나 잃음
+  dangerT: 2.4,                  // 초록 칸 밖에 이만큼 있으면 하트 하나 잃음
   ret: 2.2,                      // 아무것도 안 해도 가운데로 조금씩 돌아오는 빠르기(눈금/초)
   push: { ins: 26, glu: 26, t4: 22, adh: 24 },   // 호르몬이 꽉 찼을 때 미는 힘(눈금/초)
   rise: 1.6, fall: 1.4,          // 버튼 누르면 호르몬 농도가 오르는 빠르기, 떼면 줄어드는 빠르기
-  drift0: 11, driftUp: 2.2,      // 일이 생겼을 때 눈금이 밀리는 힘(단계마다 더 세짐)
-  evLen: 4.2, gap0: 1.8, gapMin: .7, lvT: 25
+  drift0: 10, driftUp: 2.4,      // 일이 생겼을 때 눈금이 밀리는 힘(5단계부터 단계마다 더 세짐)
+  evLen: 4.4, gap0: 1.6, gapMin: .8
 };
-const H = { ins: { name: '인슐린', col: '#4FA8E0' }, glu: { name: '글루카곤', col: '#FFB547' }, thy: { name: '티록신', col: '#6FD36F' }, adh: { name: 'ADH', col: '#C59BFF' } };
-// 몸에 생기는 일(한 번에 하나씩). good = 맞는 버튼, null이면 아무것도 누르지 않기
-const EV = [
-  { id: 'meal', emo: '🍚', text: '밥을 많이 먹었다', k: 'g', dir: 1, good: 'ins' },
-  { id: 'run', emo: '🏃', text: '운동 중', k: 'g', dir: -1, good: 'glu' },
-  { id: 'fast', emo: '🕐', text: '오래 굶었다', k: 'g', dir: -1, good: 'glu' },
-  { id: 'cold', emo: '❄️', text: '추워요', k: 't', dir: -1, good: 'thy' },
-  { id: 'sweat', emo: '💦', text: '땀을 많이 흘렸다', k: 'o', dir: 1, good: 'adh' },
-  { id: 'salt', emo: '🧂', text: '짜게 먹었다', k: 'o', dir: 1, good: 'adh' },
-  { id: 'water', emo: '🚰', text: '물을 많이 마셨다', k: 'o', dir: -1, good: null }
+// 단계: 처음엔 버튼 하나만. 다 익히면 섞어요(5단계부터는 더 세게)
+const STAGES = [
+  { btn: ['ins'], ga: ['g'], ev: ['meal'], need: 3, intro: '인슐린', say: '밥 먹으면 혈당이 올라요' },
+  { btn: ['ins', 'glu'], ga: ['g'], ev: ['run', 'meal', 'fast'], need: 4, intro: '글루카곤', say: '혈당이 내려가면 글루카곤' },
+  { btn: ['ins', 'glu', 'thy'], ga: ['g', 't'], ev: ['cold', 'meal', 'run', 'fast'], need: 4, intro: 'TRH › TSH › 티록신', say: '추우면 체온을 올려요' },
+  { btn: ['ins', 'glu', 'thy', 'adh'], ga: ['g', 't', 'o'], ev: ['sweat', 'salt', 'water', 'meal', 'run', 'cold', 'fast'], need: 5, intro: 'ADH', say: '물이 모자라면 ADH' },
+  { btn: ['ins', 'glu', 'thy', 'adh'], ga: ['g', 't', 'o'], ev: ['sweat', 'salt', 'water', 'meal', 'run', 'cold', 'fast'], need: 5 }
 ];
+const stageOf = n => STAGES[Math.min(n, STAGES.length) - 1];
+const H = { ins: { name: '인슐린', col: '#2F8FD8' }, glu: { name: '글루카곤', col: '#EE9A2E' }, thy: { name: '티록신', col: '#36A060' }, adh: { name: 'ADH', col: '#8A5FD6' } };
+// 친구에게 생기는 일(한 번에 하나씩). who = 교재 캐릭터(그림은 원본 그대로), good = 맞는 버튼, null이면 아무것도 누르지 않기
+const EV = {
+  meal: { text: '밥을 많이 먹었다', k: 'g', dir: 1, good: 'ins' },
+  run: { text: '열심히 뛰는 중', k: 'g', dir: -1, good: 'glu' },
+  fast: { text: '오래 굶었다', k: 'g', dir: -1, good: 'glu' },
+  cold: { text: '추워요', k: 't', dir: -1, good: 'thy' },
+  sweat: { text: '땀을 많이 흘렸다', k: 'o', dir: 1, good: 'adh' },
+  salt: { text: '짜게 먹었다', k: 'o', dir: 1, good: 'adh' },
+  water: { text: '물을 많이 마셨다', k: 'o', dir: -1, good: null }
+};
+Object.keys(EV).forEach(k => EV[k].id = k);
+// 그림은 교재 원본 그대로: 몸 캐릭터(이자·콩팥 등이 그려진 것), 동그란 얼굴(포도당 알갱이로)
+const IMG = {}; [['body', 'bio-hormone'], ['face', 'chem-face']].forEach(([k, f]) => { const i = new Image(); i.src = `img/${f}.webp`; IMG[k] = i });
 const GA = { g: { name: '혈당' }, t: { name: '체온' }, o: { name: '삼투압' } };
+const K = { line: '#2B2D6E', navy: '#2B2D6E', tint: '#DCE7F5', tint2: '#9DB7DD', soft: '#5D7BA3', bad: '#E0604E', ok: '#BFE3C6', okLine: '#36A060' };
 const $ = id => document.getElementById(id);
 const LS = { get(k, d){ try { const v = localStorage.getItem('ss-hor-' + k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v){ try { localStorage.setItem('ss-hor-' + k, JSON.stringify(v)) } catch {} } };
-const fmt = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-function showBest(){ const b = LS.get('best', null); $('best').textContent = b ? `최고 ${fmt(b)} 버티기` : '' } showBest();
+function showBest(){ const b = LS.get('stage', 0); $('best').textContent = b ? `최고 ${b}단계까지 갔어요` : '' } showBest();
 
 // ───────── 소리 ─────────
 let AC = null, muted = localStorage.getItem('ss-lab-mute') === '1';
@@ -122,63 +149,85 @@ const SFX = {
 function setMute(){ $('mu').textContent = muted ? '🔇' : '🔊'; if (muted) bgm.stop(); else if (run && !bgm.on) bgm.start() }
 $('mu').onclick = () => { muted = !muted; localStorage.setItem('ss-lab-mute', muted ? '1' : '0'); ac(); setMute() };
 
-// ───────── 화면 ─────────
-const cv = $('cv'), c = cv.getContext('2d'); let W = 360, HH = 640, DPR = 1, BOX = null, GBOX = null;
+// ───────── 화면 나누기: 왼쪽 = 몸 친구(교재 원본 그림), 오른쪽 = 말풍선 + 눈금 ─────────
+const cv = $('cv'), c = cv.getContext('2d'); let W = 360, HH = 640, DPR = 1, BODY = null, BUB = null, GBOX = null;
 function resize(){ const r = $('game').getBoundingClientRect(); W = Math.max(280, r.width); HH = Math.max(480, r.height); DPR = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(W * DPR); cv.height = Math.round(HH * DPR);
-  const padTop = $('pad').getBoundingClientRect().top - r.top, top = $('qx').getBoundingClientRect().bottom - r.top + 86;
-  const bw = W * .62, bh = Math.max(220, padTop - 12 - top); BOX = { x: 4, y: top, w: bw, h: bh, s: Math.min(bw / 240, bh / 450) };
-  GBOX = { x: bw + 2, y: top + 18, w: W - bw - 10, h: bh - 54 } }
+  const top = $('qx').getBoundingClientRect().bottom - r.top + 6, bottom = $('pad').getBoundingClientRect().top - r.top - 8;
+  // 위 = 말풍선 한 줄, 가운데 = 몸 친구, 아래 = 가로 눈금
+  const n = G ? stageOf(G.stage).ga.length : 1, gh = n * 34 + 6, bubH = 54, bh = bottom - top - bubH - gh - 6, s = Math.min((W - 8) / 530, bh / 580);
+  BUB = { x: 10, y: top + 2, w: W - 20, h: bubH - 8 };
+  BODY = { x: (W - 530 * s) / 2, y: top + bubH + (bh - 580 * s) / 2, s };
+  GBOX = { x: 78, y: bottom - gh + 4, w: W - 78 - 18, row: 34 }; placeFinger() }
 addEventListener('resize', () => { if (!$('game').hidden){ resize(); draw() } });
 let G = null, run = false, raf = 0, last = 0;
 setMute();
 $('qx').onclick = quit; $('go').onclick = start;
 document.addEventListener('visibilitychange', () => { if (!G || !run) return; if (document.hidden){ G.hidden = true; bgm.stop() } else if (G.hidden){ G.hidden = false; last = performance.now(); if (!muted) bgm.start() } });
 
-// 몸 그림 위 기관 자리(240×450 칸 기준)
-const ORG = { hyp: [120, 58], ant: [111, 84], post: [129, 84], thy: [120, 124], liver: [94, 212], pan: [142, 262], kid1: [86, 318], kid2: [154, 318] };
-const P = k => { const [x, y] = ORG[k], s = BOX.s, ox = BOX.x + (BOX.w - 240 * s) / 2; return [ox + x * s, BOX.y + y * s] };
-const bodyPt = () => { const s = BOX.s, ox = BOX.x + (BOX.w - 240 * s) / 2; return [ox + (60 + Math.random() * 120) * s, BOX.y + (150 + Math.random() * 270) * s] };
+// 교재 그림(530×580) 위 기관 자리. 간은 원본에 없어서 같은 그림체로 작게 더했어요
+const ORG = { hyp: [262, 48], ant: [255, 76], post: [270, 76], thy: [262, 227], pan: [287, 321], kid1: [185, 368], kid2: [338, 372], liver: [192, 284] };
+const ORGLAB = { hyp: ['시상하부', 150, 40], ant: ['뇌하수체 전엽', 140, 92], post: ['뇌하수체 후엽', 392, 92], thy: ['갑상샘', 352, 228], pan: ['이자', 372, 312], kid1: ['콩팥', 262, 398], liver: ['간', 118, 272] };
+const ORGNEED = { hyp: 'thy', ant: 'thy', thy: 'thy', post: 'adh', kid1: 'adh', kid2: 'adh', liver: 'ins', pan: 'ins' };
+const IP = (x, y) => [BODY.x + x * BODY.s, BODY.y + y * BODY.s];
+const P = k => k === 'kid' ? (Math.random() < .5 ? IP(...ORG.kid1) : IP(...ORG.kid2)) : IP(...ORG[k]);
+const toBody = () => IP(200 + Math.random() * 130, 400 + Math.random() * 90);   // 온몸
 
 // ───────── 버튼(여러 손가락 동시에 가능) ─────────
 const hold = { ins: false, glu: false, thy: false, adh: false };
+const btn = h => document.querySelector(`[data-h=${h}]`);
 document.querySelectorAll('#pad button').forEach(b => {
   const h = b.dataset.h, on = e => { if (!run) return; e.preventDefault(); ac(); hold[h] = true; b.classList.add('on'); SFX.press(h); try { b.setPointerCapture(e.pointerId) } catch {} },
     off = () => { hold[h] = false; b.classList.remove('on') };
   b.addEventListener('pointerdown', on); ['pointerup', 'pointercancel', 'lostpointercapture', 'pointerleave'].forEach(n => b.addEventListener(n, off));
   b.addEventListener('contextmenu', e => e.preventDefault()) });
 const keyMap = { '1': 'ins', '2': 'glu', '3': 'thy', '4': 'adh' };
-addEventListener('keydown', e => { const h = keyMap[e.key]; if (h && run && !hold[h]){ hold[h] = true; document.querySelector(`[data-h=${h}]`).classList.add('on'); SFX.press(h) } });
-addEventListener('keyup', e => { const h = keyMap[e.key]; if (h){ hold[h] = false; document.querySelector(`[data-h=${h}]`).classList.remove('on') } });
-const btn = h => document.querySelector(`[data-h=${h}]`);
+addEventListener('keydown', e => { const h = keyMap[e.key]; if (h && run && !btn(h).hidden && !hold[h]){ hold[h] = true; btn(h).classList.add('on'); SFX.press(h) } });
+addEventListener('keyup', e => { const h = keyMap[e.key]; if (h){ hold[h] = false; btn(h).classList.remove('on') } });
+// 처음 보는 일에는 손가락으로 버튼을 짚어 줘요
+let fingerOn = null;
+function placeFinger(){ const f = $('finger'); if (!fingerOn || !G){ f.hidden = true; return } const b = btn(fingerOn).getBoundingClientRect(), r = $('game').getBoundingClientRect(); f.hidden = false; f.style.left = (b.left - r.left + b.width / 2 - 20) + 'px'; f.style.top = (b.top - r.top - 48) + 'px' }
+function finger(h){ fingerOn = h; placeFinger() }
 
 function start(){
-  G = { t: 0, hearts: CFG.hearts, lv: 1, v: { g: 50, t: 50, o: 50 }, dz: { g: 0, t: 0, o: 0 }, L: { ins: 0, glu: 0, trh: 0, tsh: 0, t4: 0, adh: 0 }, fb: 0,
-    ev: null, gap: 1.4, seen: {}, last: null, par: [], tags: [], over: false, shake: 0, badT: 0, flash: 0, saved: 0 };
-  Object.keys(hold).forEach(h => { hold[h] = false; btn(h).classList.remove('on', 'cue') });
+  G = { t: 0, hearts: CFG.hearts, stage: 1, done: 0, queue: [], v: { g: 50, t: 50, o: 50 }, dz: { g: 0, t: 0, o: 0 }, L: { ins: 0, glu: 0, trh: 0, tsh: 0, t4: 0, adh: 0 }, fb: 0,
+    ev: null, gl: [], gap: 1.8, seen: {}, last: null, par: [], tags: [], fall: [], over: false, shake: 0, badT: 0, flash: 0, saved: 0, joy: 0 };
+  Object.keys(hold).forEach(h => { hold[h] = false; btn(h).classList.remove('on', 'pop', 'bad') });
   $('menu').hidden = true; $('game').hidden = false; $('end').hidden = true;
-  resize(); hud(); ac(); if (!muted){ bgm.level(0); bgm.tempo(108); bgm.start() }
+  setStage(1, true); hud(); ac(); if (!muted){ bgm.level(0); bgm.tempo(104); bgm.start() }
   run = true; last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
 }
-function quit(){ run = false; cancelAnimationFrame(raf); bgm.stop(); $('game').hidden = true; $('menu').hidden = false; showBest() }
-function hud(){ $('hearts').textContent = '♥'.repeat(Math.max(0, G.hearts)) + '♡'.repeat(Math.max(0, CFG.hearts - G.hearts)); $('time').textContent = fmt(G.t) }
+function setStage(n, first){
+  G.stage = n; G.done = 0; const st = stageOf(n);
+  Object.keys(hold).forEach(h => { const show = st.btn.includes(h), b = btn(h); if (show && b.hidden && !first){ b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop') } b.hidden = !show; if (!show){ hold[h] = false; b.classList.remove('on') } });
+  $('stage').textContent = n + '단계';
+  // 새 단계 첫 일은 새 버튼을 쓰는 일로
+  G.queue = st.intro ? st.ev.filter(id => !G.seen[id] && EV[id].good && st.btn.includes(EV[id].good)).slice(0, 1) : [];
+  if (n === 4) G.queue.push('water');
+  resize(); hud();
+  if (first) fx(`1단계<small>${st.say}</small>`, 1700);
+  else { SFX.lv(); fx(st.intro ? `${n}단계<small>새 버튼: ${st.intro}</small>` : `${n}단계<small>이제 다 섞여요! 더 세게 와요</small>`, 1700); bgm.tempo(104 + n * 8); bgm.level(Math.min(2, n - 2)) }
+}
+function quit(){ finger(null); run = false; cancelAnimationFrame(raf); bgm.stop(); $('game').hidden = true; $('menu').hidden = false; showBest() }
+function hud(){ $('hearts').textContent = '♥'.repeat(Math.max(0, G.hearts)) + '♡'.repeat(Math.max(0, CFG.hearts - G.hearts)); const need = stageOf(G.stage).need; $('prog').innerHTML = Array.from({ length: need }, (_, i) => `<i class="${i < G.done ? 'on' : ''}"></i>`).join('') }
 function fx(html, ms = 1100){ const el = $('fx'); el.innerHTML = html; el.classList.add('on'); clearTimeout(fx.t); fx.t = setTimeout(() => el.classList.remove('on'), ms) }
 // 기관 옆 짧은 낱말(같은 낱말은 잠깐 쉬었다가)
-function tag(k, text, col, gap = 2.6){ G.tagT = G.tagT || {}; if (G.tagT[text] && G.t - G.tagT[text] < gap) return; G.tagT[text] = G.t; const [x, y] = typeof k === 'string' ? P(k) : k; G.tags.push({ x, y: y - 16, text, col, life: 1.3 }) }
+function tag(k, text, col, gap = 2.6){ G.tagT = G.tagT || {}; if (G.tagT[text] && G.t - G.tagT[text] < gap) return; G.tagT[text] = G.t; const [x, y] = typeof k === 'string' ? P(k) : k; G.tags.push({ x, y: y - 34, text, col, life: 1.3 }) }
 
 function newEvent(){
-  let pool = EV.filter(e => e.id !== G.last);
-  if (G.t < 40) pool = pool.filter(e => e.id !== 'water' || G.seen.sweat);   // 물 마시기는 땀 다음에
-  const e = pool[Math.floor(Math.random() * pool.length)], first = !G.seen[e.id]; G.seen[e.id] = true; G.last = e.id;
-  G.ev = { ...e, t: 0, len: CFG.evLen + (first ? 1 : 0), first, drift: (CFG.drift0 + (G.lv - 1) * CFG.driftUp) * (first ? .75 : 1) * (e.id === 'water' ? .8 : 1), wrong: false };
-  SFX.ev(); if (first && e.good) btn(e.good).classList.add('cue');
+  const st = stageOf(G.stage); let id = G.queue.shift();
+  if (!id){ let pool = st.ev.filter(x => x !== G.last && (x !== 'water' || G.seen.sweat || G.seen.salt)); if (!pool.length) pool = st.ev; id = pool[Math.floor(Math.random() * pool.length)] }
+  const e = EV[id], first = !G.seen[id]; G.seen[id] = true; G.last = id;
+  const drift = (CFG.drift0 + Math.max(0, G.stage - 4) * CFG.driftUp) * (first ? .7 : 1) * (id === 'water' ? .55 : 1);
+  G.ev = { ...e, t: 0, len: CFG.evLen + (first ? 1.5 : 0), first, drift, wrong: false };
+  SFX.ev(); if (first && e.good) finger(e.good);
+  if (first && e.good === 'thy') tag('ant', '꾹 누르고 기다려요', H.thy.col, 1);
 }
-function endEvent(){ const e = G.ev; if (!e) return; if (e.good) btn(e.good).classList.remove('cue'); if (!e.wrong && Math.abs(G.v[e.k] - 50) < 20){ G.saved++; SFX.ok() } G.ev = null; G.gap = Math.max(CFG.gapMin, CFG.gap0 - (G.lv - 1) * .25) }
+function endEvent(failed){ const e = G.ev; if (!e) return; finger(null); G.ev = null; G.gap = Math.max(CFG.gapMin, CFG.gap0 - Math.max(0, G.stage - 4) * .2);
+  if (!failed && !e.wrong && Math.abs(G.v[e.k] - 50) < 20){ G.saved++; G.done++; G.joy = 1.2; SFX.ok(); hud(); if (G.done >= stageOf(G.stage).need) setStage(G.stage + 1) } }
 
 function loop(now){ if (!run) return; raf = requestAnimationFrame(loop); const dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now; if (G.hidden) return; update(dt); draw() }
 function update(dt){
   if (G.over) return; G.t += dt;
-  const lv = 1 + Math.floor(G.t / CFG.lvT); if (lv > G.lv){ G.lv = lv; SFX.lv(); fx(`${lv}단계<small>몸에 일이 더 세게 생겨요</small>`, 1200); bgm.tempo(108 + lv * 10); bgm.level(Math.min(2, lv - 1)) }
-  // 일 생기기
   if (G.ev){ G.ev.t += dt; if (G.ev.t >= G.ev.len) endEvent() } else { G.gap -= dt; if (G.gap <= 0) newEvent() }
   // 호르몬 농도
   const L = G.L, up = (k, on) => { L[k] = on ? Math.min(1, L[k] + CFG.rise * dt) : Math.max(0, L[k] - CFG.fall * dt * Math.max(.3, L[k])) };
@@ -190,143 +239,181 @@ function update(dt){
   L.t4 += ((L.tsh > .25 ? L.tsh * 1.1 : 0) - L.t4) * Math.min(1, (L.tsh > L.t4 ? 1.1 : .55) * dt); L.t4 = Math.max(0, Math.min(1, L.t4));
   if (G.fb > .35 && hold.thy) tag('hyp', '음성 피드백', H.thy.col, 4);
   // 눈금 움직이기
-  const v = G.v, e = G.ev;
+  const v = G.v, e = G.ev, ga = stageOf(G.stage).ga;
   if (e) v[e.k] += e.dir * e.drift * dt;
   v.g += (-L.ins * CFG.push.ins + L.glu * CFG.push.glu) * dt;
   v.t += L.t4 * CFG.push.t4 * dt;
   v.o += -L.adh * CFG.push.adh * dt;
-  for (const k of 'gto'){ const d = 50 - v[k]; if (Math.abs(d) > .5) v[k] += Math.sign(d) * Math.min(Math.abs(d), CFG.ret * dt); v[k] = Math.max(0, Math.min(100, v[k])) }
+  for (const k of 'gto'){ const d = 50 - v[k]; if (Math.abs(d) > .5) v[k] += Math.sign(d) * Math.min(Math.abs(d), CFG.ret * dt); v[k] = Math.max(0, Math.min(100, v[k])); if (!ga.includes(k)) v[k] = 50 }
   // 틀린 호르몬: 지금 일과 반대로 미는 버튼
   const push = { ins: ['g', -1], glu: ['g', 1], thy: ['t', 1], adh: ['o', -1] };
-  if (e){ for (const h in hold){ if (!hold[h]) continue; const [k, d] = push[h]; if (k === e.k && d === e.dir){ if (G.badT <= 0){ G.badT = 1.2; e.wrong = true; SFX.bad(); G.shake = .2; const b = btn(h); b.classList.remove('bad'); void b.offsetWidth; b.classList.add('bad'); tag(gPos(k), '반대로 가요!', C.point, 1.2); navigator.vibrate?.(40) } } } }
+  if (e){ for (const h in hold){ if (!hold[h]) continue; const [k, d] = push[h]; if (k === e.k && d === e.dir){ if (G.badT <= 0){ G.badT = 1.2; e.wrong = true; SFX.bad(); G.shake = .2; const b = btn(h); b.classList.remove('bad'); void b.offsetWidth; b.classList.add('bad'); tag(gPos(k), '반대로 가요!', K.bad, 1.2); navigator.vibrate?.(40) } } } }
   if (G.badT > 0) G.badT -= dt;
   // 짧은 낱말: 호르몬이 어디서 무슨 일을 하는지
   if (L.ins > .45) tag('liver', '포도당 → 글리코젠', H.ins.col, 3.2);
   if (L.glu > .45) tag('liver', '글리코젠 → 포도당', H.glu.col, 3.2);
-  if (L.t4 > .45) tag([P('liver')[0] + 20, P('pan')[1] + 30], '열 발생', H.thy.col, 3.4);
-  if (L.adh > .45) tag('kid1', '물 재흡수', H.adh.col, 3.2);
-  if (e && e.id === 'water' && e.t > 1.2 && !hold.adh) tag('kid2', 'ADH ↓ 오줌 많이', H.adh.col, 3.5);
+  if (L.t4 > .45) tag(IP(265, 470), '열 발생', H.thy.col, 3.4);
+  if (L.adh > .45) tag('kid', '물 재흡수', H.adh.col, 3.2);
+  if (e && e.id === 'water' && e.t > 1.2 && !hold.adh) tag('kid', 'ADH ↓ 오줌 많이', H.adh.col, 3.5);
   // 호르몬 알갱이: 나오는 곳 → 일하는 곳
-  const emit = (lev, from, to, col, sh) => { if (Math.random() < lev * 14 * dt){ const [x, y] = P(from), [tx, ty] = typeof to === 'function' ? to() : P(to); G.par.push({ x, y, x0: x, y0: y, tx: tx + (Math.random() - .5) * 18, ty: ty + (Math.random() - .5) * 12, t: 0, d: .7 + Math.random() * .3, col, sh }) } };
-  emit(L.ins, 'pan', 'liver', H.ins.col, 0); emit(L.ins * .5, 'pan', bodyPt, H.ins.col, 0); emit(L.glu, 'pan', 'liver', H.glu.col, 1);
-  emit(L.trh, 'hyp', 'ant', '#B8F0B8', 2); emit(L.tsh, 'ant', 'thy', '#8FE08F', 2); emit(L.t4, 'thy', bodyPt, H.thy.col, 2);
-  emit(L.adh, 'post', Math.random() < .5 ? 'kid1' : 'kid2', H.adh.col, 3);
+  const emit = (lev, from, to, col, sh) => { if (Math.random() < lev * 14 * dt){ const [x, y] = P(from), [tx, ty] = typeof to === 'function' ? to() : P(to); G.par.push({ x0: x, y0: y, tx: tx + (Math.random() - .5) * 14, ty: ty + (Math.random() - .5) * 10, t: 0, d: .7 + Math.random() * .3, col, sh }) } };
+  emit(L.ins, 'pan', 'liver', H.ins.col, 0); emit(L.ins * .4, 'pan', toBody, H.ins.col, 0); emit(L.glu, 'pan', 'liver', H.glu.col, 1);
+  emit(L.trh, 'hyp', 'ant', H.thy.col, 2); emit(L.tsh, 'ant', 'thy', H.thy.col, 2); emit(L.t4, 'thy', toBody, H.thy.col, 2);
+  emit(L.adh, 'post', 'kid', H.adh.col, 3);
   G.par.forEach(p => p.t += dt / p.d); G.par = G.par.filter(p => p.t < 1); if (G.par.length > 160) G.par.splice(0, G.par.length - 160);
+  // 친구 옆 효과(눈송이·땀방울)
+  if (e && e.id === 'cold' && Math.random() < 5 * dt) G.fall.push({ x: BODY.x + Math.random() * 530 * BODY.s, y: BODY.y, vy: 30 + Math.random() * 30, kind: 's', life: 5 });
+  if (e && (e.id === 'sweat' || e.id === 'run') && Math.random() < 5 * dt){ const [x, y] = IP(Math.random() < .5 ? 150 : 380, 110); G.fall.push({ x, y, vy: 80, kind: 'd', life: 1 }) }
+  stepGlucose(dt);
+  G.fall.forEach(f => { f.y += f.vy * dt; f.life -= dt }); G.fall = G.fall.filter(f => f.life > 0 && f.y < BODY.y + 580 * BODY.s && (f.kind !== 's' || (e && e.id === 'cold')));
   // 초록 칸 밖에 오래 있으면 하트 잃기
-  for (const k of 'gto'){ const out = v[k] < CFG.zone[0] || v[k] > CFG.zone[1]; G.dz[k] = out ? G.dz[k] + dt : Math.max(0, G.dz[k] - dt * 2);
+  for (const k of ga){ const out = v[k] < CFG.zone[0] || v[k] > CFG.zone[1]; G.dz[k] = out ? G.dz[k] + dt : Math.max(0, G.dz[k] - dt * 2);
     if (G.dz[k] >= CFG.dangerT || v[k] <= 0 || v[k] >= 100){ G.hearts--; G.dz[k] = 0; v[k] = 50; G.flash = .5; G.shake = .4; SFX.lose(); navigator.vibrate?.([40, 40, 80]);
-      fx(`${GA[k].name} 위험!<small>${k === 'g' ? '인슐린 ↓ 글루카곤 ↑' : k === 't' ? 'TRH › TSH › 티록신' : 'ADH'}</small>`, 1200); if (G.ev && G.ev.k === k) endEvent(); hud(); if (G.hearts <= 0){ end(); return } } }
-  if (G.shake > 0) G.shake -= dt; if (G.flash > 0) G.flash -= dt;
-  G.tags.forEach(t => { t.y -= 20 * dt; t.life -= dt }); G.tags = G.tags.filter(t => t.life > 0);
-  if (Math.floor(G.t * 4) !== Math.floor((G.t - dt) * 4)){ hud(); const ch = btn('thy').querySelectorAll('span'); [L.trh, L.tsh, L.t4].forEach((x, i) => ch[i].classList.toggle('lit', x > .2)) }
+      fx(`${GA[k].name} 위험!<small>${k === 'g' ? '높으면 인슐린, 낮으면 글루카곤' : k === 't' ? '추우면 TRH › TSH › 티록신' : '물이 모자라면 ADH'}</small>`, 1600); if (G.ev && G.ev.k === k) endEvent(true); hud(); if (G.hearts <= 0){ end(); return } } }
+  if (G.shake > 0) G.shake -= dt; if (G.flash > 0) G.flash -= dt; if (G.joy > 0) G.joy -= dt;
+  G.tags.forEach(t => { t.y -= 18 * dt; t.life -= dt }); G.tags = G.tags.filter(t => t.life > 0);
+  if (Math.floor(G.t * 4) !== Math.floor((G.t - dt) * 4)){ const ch = btn('thy').querySelectorAll('span'); [L.trh, L.tsh, L.t4].forEach((x, i) => ch[i].classList.toggle('lit', x > .2)) }
 }
 function end(){
-  if (G.over) return; G.over = true; run = false; bgm.stop(); SFX.over(); Object.keys(hold).forEach(h => { hold[h] = false; btn(h).classList.remove('on', 'cue') });
-  const b = LS.get('best', 0), better = G.t > b; if (better) LS.set('best', G.t);
-  $('end').innerHTML = `<h2>${better && b ? '새 기록!' : '항상성이 무너졌어요'}</h2>`
-    + `<div class="stat"><span>버틴 시간<b>${fmt(G.t)}</b></span><span>단계<b>${G.lv}</b></span><span>지켜 낸 일<b>${G.saved}</b></span></div>`
+  if (G.over) return; G.over = true; run = false; bgm.stop(); SFX.over(); finger(null); Object.keys(hold).forEach(h => { hold[h] = false; btn(h).classList.remove('on') });
+  const b = LS.get('stage', 0), better = G.stage > b; if (better) LS.set('stage', G.stage);
+  $('end').innerHTML = `<img src="img/bio-hormone.webp" alt=""><h2>${better && b ? '새 기록!' : '몸이 지쳤어요'}</h2>`
+    + `<div class="stat"><span>간 단계<b>${G.stage}</b></span><span>도와준 일<b>${G.saved}</b></span></div>`
     + `<canvas id="pic" width="920" height="760" aria-label="호르몬이 나오는 곳과 하는 일 그림"></canvas>`
     + `<div class="row"><button class="b pri" id="e1" type="button">다시 하기</button><button class="b" id="e3" type="button">처음으로</button></div>`;
   $('end').hidden = false; picture($('pic'));
   $('e1').onclick = start; $('e3').onclick = quit; $('e1').focus(); draw();
 }
-// 판이 끝나면 그림 한 장: 무슨 일 → 어디서 → 무슨 호르몬 → 어디에 → 결과
+// 판이 끝나면 그림 한 장: 무슨 일 → 어디서 → 무슨 호르몬 → 어디에 → 결과 (배운 단계만 진하게)
 function picture(cvs){
-  const x = cvs.getContext('2d'), F = (s, w = 900) => `${w} ${s}px "Noto Sans KR",sans-serif`;
-  x.fillStyle = '#0b1626'; x.fillRect(0, 0, 920, 760);
-  x.fillStyle = C.cloud; x.font = F(30); x.textAlign = 'left'; x.fillText('항상성: 호르몬이 나오는 곳과 하는 일', 30, 50);
-  const chip = (cx, cy, text, col, fill) => { x.font = F(24, 800); const w = x.measureText(text).width + 26; x.fillStyle = fill ? col : 'rgba(9,18,33,.9)'; x.strokeStyle = col; x.lineWidth = 3; x.beginPath(); x.roundRect(cx, cy - 22, w, 44, 22); x.fill(); x.stroke(); x.fillStyle = fill ? C.ink : col; x.textBaseline = 'middle'; x.fillText(text, cx + 13, cy + 1); x.textBaseline = 'alphabetic'; return cx + w };
-  const arr = (x0, y) => { x.strokeStyle = 'rgba(240,238,233,.6)'; x.lineWidth = 3; x.beginPath(); x.moveTo(x0 + 6, y); x.lineTo(x0 + 28, y); x.lineTo(x0 + 21, y - 6); x.moveTo(x0 + 28, y); x.lineTo(x0 + 21, y + 6); x.stroke(); return x0 + 34 };
-  const row = (y, items) => { let cx = 30; items.forEach((it, i) => { if (i) cx = arr(cx, y); cx = chip(cx, y, it[0], it[1], it[2]) }) };
-  const cl = C.cloud;
-  row(110, [['혈당 ↑', cl], ['이자 β세포', H.ins.col], ['인슐린', H.ins.col, 1], ['간: 포도당→글리코젠', H.ins.col]]);
-  row(180, [['혈당 ↓', cl], ['이자 α세포', H.glu.col], ['글루카곤', H.glu.col, 1], ['간: 글리코젠→포도당', H.glu.col]]);
-  x.fillStyle = '#A9B6C6'; x.font = F(20, 700); x.fillText('인슐린과 글루카곤은 서로 반대로 일해요(길항 작용).', 30, 232);
-  row(300, [['추위', cl], ['시상하부', H.thy.col], ['TRH', H.thy.col, 1], ['뇌하수체 전엽', H.thy.col], ['TSH', H.thy.col, 1]]);
-  row(370, [['갑상샘', H.thy.col], ['티록신', H.thy.col, 1], ['물질대사↑ 열 발생 → 체온 ↑', H.thy.col]]);
-  // 음성 피드백 고리
-  x.strokeStyle = H.thy.col; x.setLineDash([10, 8]); x.lineWidth = 3; x.beginPath(); x.moveTo(250, 394); x.bezierCurveTo(250, 440, 440, 440, 440, 324); x.stroke(); x.setLineDash([]);
+  const x = cvs.getContext('2d'), F = (s, w = 900) => `${w} ${s}px "Noto Sans KR",sans-serif`, learned = G.stage;
+  x.fillStyle = '#fff'; x.fillRect(0, 0, 920, 760);
+  x.fillStyle = K.navy; x.font = F(30); x.textAlign = 'left'; x.fillText('몸을 지킨 호르몬들', 30, 50);
+  const chip = (cx, cy, text, col, fill) => { x.font = F(24, 800); const w = x.measureText(text).width + 26; x.fillStyle = fill ? col : '#fff'; x.strokeStyle = fill ? K.navy : col; x.lineWidth = 3; x.beginPath(); x.roundRect(cx, cy - 22, w, 44, 22); x.fill(); x.stroke(); x.fillStyle = fill ? '#fff' : K.navy; x.textBaseline = 'middle'; x.fillText(text, cx + 13, cy + 1); x.textBaseline = 'alphabetic'; return cx + w };
+  const arr = (x0, y) => { x.strokeStyle = K.soft; x.lineWidth = 3; x.beginPath(); x.moveTo(x0 + 6, y); x.lineTo(x0 + 28, y); x.lineTo(x0 + 21, y - 6); x.moveTo(x0 + 28, y); x.lineTo(x0 + 21, y + 6); x.stroke(); return x0 + 34 };
+  const row = (y, items, lv) => { x.globalAlpha = learned >= lv ? 1 : .25; let cx = 30; items.forEach((it, i) => { if (i) cx = arr(cx, y); cx = chip(cx, y, it[0], it[1], it[2]) }); x.globalAlpha = 1 };
+  const cl = K.navy;
+  row(110, [['혈당 ↑', cl], ['이자 β세포', H.ins.col], ['인슐린', H.ins.col, 1], ['간: 포도당→글리코젠', H.ins.col]], 1);
+  row(180, [['혈당 ↓', cl], ['이자 α세포', H.glu.col], ['글루카곤', H.glu.col, 1], ['간: 글리코젠→포도당', H.glu.col]], 2);
+  x.globalAlpha = learned >= 2 ? 1 : .25; x.fillStyle = K.soft; x.font = F(20, 700); x.fillText('인슐린과 글루카곤은 서로 반대로 일해요(길항 작용).', 30, 232); x.globalAlpha = 1;
+  row(300, [['추위', cl], ['시상하부', H.thy.col], ['TRH', H.thy.col, 1], ['뇌하수체 전엽', H.thy.col], ['TSH', H.thy.col, 1]], 3);
+  row(370, [['갑상샘', H.thy.col], ['티록신', H.thy.col, 1], ['열 발생 → 체온 ↑', H.thy.col]], 3);
+  x.globalAlpha = learned >= 3 ? 1 : .25; x.strokeStyle = H.thy.col; x.setLineDash([10, 8]); x.lineWidth = 3; x.beginPath(); x.moveTo(250, 394); x.bezierCurveTo(250, 440, 440, 440, 440, 324); x.stroke(); x.setLineDash([]);
   x.fillStyle = H.thy.col; x.beginPath(); x.moveTo(440, 322); x.lineTo(432, 338); x.lineTo(448, 338); x.fill();
-  x.font = F(22, 800); x.fillText('티록신이 많으면 TRH·TSH ↓ (음성 피드백)', 150, 462);
-  row(540, [['땀·짠 음식: 삼투압 ↑', cl], ['뇌하수체 후엽', H.adh.col], ['ADH', H.adh.col, 1], ['콩팥: 물 재흡수↑', H.adh.col]]);
-  row(610, [['물 많이 마심: 삼투압 ↓', cl], ['ADH ↓', H.adh.col], ['오줌 많이', H.adh.col]]);
-  x.fillStyle = '#A9B6C6'; x.font = F(20, 700); x.fillText('ADH는 시상하부에서 만들어져 뇌하수체 후엽에서 나와요.', 30, 680);
-  x.fillText('틀린 호르몬을 쓰면 눈금이 반대로 갔죠? 그게 항상성이 무너지는 거예요.', 30, 716);
+  x.font = F(22, 800); x.fillText('티록신이 많으면 TRH·TSH ↓ (음성 피드백)', 150, 462); x.globalAlpha = 1;
+  row(540, [['땀·짠 음식: 삼투압 ↑', cl], ['뇌하수체 후엽', H.adh.col], ['ADH', H.adh.col, 1], ['콩팥: 물 재흡수↑', H.adh.col]], 4);
+  row(610, [['물 많이: 삼투압 ↓', cl], ['ADH ↓', H.adh.col], ['오줌 많이', H.adh.col]], 4);
+  x.globalAlpha = learned >= 4 ? 1 : .25; x.fillStyle = K.soft; x.font = F(20, 700); x.fillText('ADH는 시상하부에서 만들어져 뇌하수체 후엽에서 나와요.', 30, 680); x.globalAlpha = 1;
+  if (learned < 4){ x.fillStyle = K.navy; x.font = F(20, 800); x.fillText('흐린 줄은 다음 단계에서 만나요!', 30, 726) }
 }
 
 // ───────── 그리기 ─────────
-function gPos(k){ const i = 'gto'.indexOf(k), cw = GBOX.w / 3; return [GBOX.x + cw * (i + .5), GBOX.y + GBOX.h * (1 - G.v[k] / 100)] }
-function pill(x, y, text, col, big, alpha = 1){ c.globalAlpha = alpha; c.font = `900 ${big ? 18 : 11}px "Noto Sans KR",sans-serif`; const w = c.measureText(text).width + (big ? 18 : 10), h = big ? 30 : 18; c.fillStyle = 'rgba(9,18,33,.9)'; c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, h / 2); c.fill(); c.strokeStyle = col; c.lineWidth = big ? 2.5 : 1.2; c.stroke(); c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, x, y + 1); c.textBaseline = 'alphabetic'; c.globalAlpha = 1 }
+function gPos(k){ const ga = stageOf(G.stage).ga, i = Math.max(0, ga.indexOf(k)); return [GBOX.x + GBOX.w * G.v[k] / 100, GBOX.y + i * GBOX.row - 2] }
+function pill(x, y, text, col, big, alpha = 1){ c.globalAlpha = alpha; c.font = `900 ${big ? 18 : 12}px "Noto Sans KR",sans-serif`; const w = c.measureText(text).width + (big ? 20 : 12), h = big ? 30 : 20; c.fillStyle = '#fff'; c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, h / 2); c.fill(); c.strokeStyle = col; c.lineWidth = big ? 3 : 2; c.stroke(); c.fillStyle = K.navy; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, x, y + 1); c.textBaseline = 'alphabetic'; c.globalAlpha = 1 }
 function draw(){
   c.setTransform(DPR, 0, 0, DPR, 0, 0);
   const sh = G.shake > 0 ? G.shake * 10 : 0; c.save(); if (sh) c.translate((Math.random() - .5) * sh, (Math.random() - .5) * sh);
-  c.fillStyle = '#12101c'; c.fillRect(-20, -20, W + 40, HH + 40);
-  banner(); body(); gauges();
-  // 알갱이
-  for (const p of G.par){ const k = p.t, e = k * k * (3 - 2 * k), x = p.x0 + (p.tx - p.x0) * e, y = p.y0 + (p.ty - p.y0) * e - Math.sin(k * Math.PI) * 14; c.globalAlpha = k > .85 ? (1 - k) / .15 : 1; c.fillStyle = p.col;
-    c.beginPath(); if (p.sh === 1) c.rect(x - 3, y - 3, 6, 6); else if (p.sh === 2){ c.moveTo(x, y - 4); c.lineTo(x + 4, y + 3); c.lineTo(x - 4, y + 3) } else if (p.sh === 3){ c.moveTo(x, y - 4); c.lineTo(x + 4, y); c.lineTo(x, y + 4); c.lineTo(x - 4, y) } else c.arc(x, y, 3.2, 0, 7); c.fill() } c.globalAlpha = 1;
+  c.fillStyle = '#fff'; c.fillRect(-20, -20, W + 40, HH + 40);
+  c.strokeStyle = '#EEF3FB'; c.lineWidth = 1; for (let x = 0; x < W; x += 24){ c.beginPath(); c.moveTo(x, 0); c.lineTo(x, HH); c.stroke() } for (let y = 0; y < HH; y += 24){ c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke() }
+  scene(); gauges();
+  for (const p of G.par){ const k = p.t, e = k * k * (3 - 2 * k), x = p.x0 + (p.tx - p.x0) * e, y = p.y0 + (p.ty - p.y0) * e - Math.sin(k * Math.PI) * 14; c.globalAlpha = k > .85 ? (1 - k) / .15 : 1; c.fillStyle = p.col; c.strokeStyle = '#fff'; c.lineWidth = 1.5;
+    c.beginPath(); if (p.sh === 1) c.rect(x - 3.5, y - 3.5, 7, 7); else if (p.sh === 2){ c.moveTo(x, y - 5); c.lineTo(x + 5, y + 4); c.lineTo(x - 5, y + 4); c.closePath() } else if (p.sh === 3){ c.moveTo(x, y - 5); c.lineTo(x + 5, y); c.lineTo(x, y + 5); c.lineTo(x - 5, y); c.closePath() } else c.arc(x, y, 4, 0, 7); c.fill(); c.stroke() } c.globalAlpha = 1;
   G.tags.forEach(t => pill(t.x, t.y, t.text, t.col, false, Math.min(1, t.life * 2.5)));
-  if (G.flash > 0){ c.fillStyle = `rgba(255,76,43,${G.flash * .5})`; c.fillRect(0, 0, W, HH) }
+  if (G.flash > 0){ c.fillStyle = `rgba(224,96,78,${G.flash * .4})`; c.fillRect(0, 0, W, HH) }
   c.restore();
 }
-function banner(){
-  const y = BOX.y - 50, e = G.ev;
-  if (!e){ c.fillStyle = 'rgba(240,238,233,.35)'; c.font = '800 15px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.fillText(G.t < 1.5 ? '몸에 무슨 일이 생기나 봐요' : '…', W / 2, y + 6); return }
-  const a = Math.min(1, e.t * 5, (e.len - e.t) * 3); c.globalAlpha = Math.max(0, a);
-  c.font = '900 22px "Noto Sans KR",sans-serif'; const tw = c.measureText(e.text).width, w = tw + 74, x = W / 2 - w / 2;
-  c.fillStyle = 'rgba(9,18,33,.92)'; c.strokeStyle = C.cloud; c.lineWidth = 2.5; c.beginPath(); c.roundRect(x, y - 26, w, 52, 26); c.fill(); c.stroke();
-  c.font = '30px sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(e.emo, x + 12, y + 1);
-  c.font = '900 22px "Noto Sans KR",sans-serif'; c.fillStyle = C.cloud; c.fillText(e.text, x + 58, y + 1); c.textBaseline = 'alphabetic';
-  // 남은 시간 줄
-  c.fillStyle = 'rgba(240,238,233,.5)'; c.fillRect(x + 20, y + 30, (w - 40) * (1 - e.t / e.len), 3);
-  if (e.first && !e.good){ c.font = '800 14px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.fillStyle = H.adh.col; c.fillText('이번엔 ADH를 누르지 말고 기다려요', W / 2, y + 48) }
-  c.globalAlpha = 1;
+// 몸 친구: 교재 원본 그림 그대로 + 옆 효과·움직임(얼굴은 바꾸지 않아요)
+function bodyMove(){ const e = G.ev, t = G.t; let dx = 0, dy = 0;
+  if (e && e.id === 'cold') dx = Math.sin(t * 55) * 2.4 * Math.max(0, 1 - G.L.t4 * 1.2);
+  if (e && e.id === 'run') dy = -Math.abs(Math.sin(t * 10)) * 7;
+  if (G.joy > 0) dy = -Math.abs(Math.sin(G.joy * 9)) * 10;
+  return [dx, dy] }
+function scene(){
+  const e = G.ev, t = G.t, s = BODY.s, im = IMG.body, danger = stageOf(G.stage).ga.some(k => G.dz[k] > .6), [dx, dy] = bodyMove();
+  if (e && e.id === 'cold'){ c.fillStyle = 'rgba(157,183,221,.16)'; c.fillRect(0, BODY.y - 10, W, 600 * s) }
+  c.fillStyle = 'rgba(43,45,110,.08)'; c.beginPath(); c.ellipse(...IP(265, 548), 150 * s, 14 * s, 0, 0, 7); c.fill();
+  c.save(); c.translate(dx, dy);
+  if (im.complete && im.naturalWidth) c.drawImage(im, BODY.x, BODY.y, 530 * s, 580 * s);
+  organs();
+  glucose();
+  c.restore();
+  c.lineWidth = 2.5; c.strokeStyle = K.line; c.lineCap = 'round'; c.lineJoin = 'round';
+  const [rx, ry] = IP(470, 318), [lx, ly] = IP(64, 318);   // 두 손 끝
+  if (e){
+    if (e.id === 'meal'){ bowl(rx + dx, ry + dy - 10); puff(...IP(110, 140), '배불러~') }
+    if (e.id === 'run'){ for (let i = 0; i < 4; i++){ const [x0, yy] = IP(40, 180 + i * 90), off = (t * 260 + i * 37) % 40; c.beginPath(); c.moveTo(x0 - off, yy); c.lineTo(x0 - off + 26, yy); c.stroke() } }
+    if (e.id === 'fast') puff(...IP(430, 470), '꼬르륵~');
+    if (e.id === 'cold') puff(...IP(100, 150), '덜덜');
+    if (e.id === 'sweat') sun(...IP(80, 40));
+    if (e.id === 'salt'){ shaker(rx + dx, ry + dy - 12); puff(...IP(100, 150), '짜!') }
+    if (e.id === 'water'){ glass(rx + dx, ry + dy - 12); puff(...IP(100, 150), '꿀꺽') }
+  }
+  G.fall.forEach(f => { if (f.kind === 's') snow(f.x, f.y, 6); else drop(f.x, f.y) });
+  if (danger){ c.globalAlpha = .6 + Math.sin(t * 14) * .4; c.fillStyle = K.bad; c.font = '900 34px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.fillText('!', ...IP(420, 70)); c.globalAlpha = 1 }
+  if (G.joy > 0){ c.fillStyle = '#F2C230'; for (let i = 0; i < 6; i++){ const a = i / 6 * 7 + G.joy * 3, r = (150 + (1.2 - G.joy) * 60) * s, [hx, hy] = IP(265, 120); star(hx + Math.cos(a) * r, hy + Math.sin(a) * r * .7, 7) } }
+  bubble();
 }
-function body(){
-  const s = BOX.s, ox = BOX.x + (BOX.w - 240 * s) / 2, oy = BOX.y, X = v => ox + v * s, Y = v => oy + v * s, L = G.L;
-  // 몸 윤곽
-  c.fillStyle = '#221e33'; c.strokeStyle = '#4a4262'; c.lineWidth = 3;
-  c.beginPath(); c.arc(X(120), Y(64), 50 * s, 0, 7); c.fill(); c.stroke();
-  c.beginPath(); c.roundRect(X(102), Y(108), 36 * s, 34 * s, 6 * s); c.fill();
-  c.beginPath(); c.roundRect(X(40), Y(138), 160 * s, 304 * s, 44 * s); c.fill(); c.stroke();
-  c.beginPath(); c.roundRect(X(102), Y(108), 36 * s, 34 * s, 6 * s); c.fill();
-  const glow = (k, lev, col, r = 26) => { if (lev < .05) return; const [x, y] = P(k), g = c.createRadialGradient(x, y, 2, x, y, r * s * 1.4); g.addColorStop(0, col + 'AA'); g.addColorStop(1, col + '00'); c.globalAlpha = Math.min(1, lev * 1.3); c.fillStyle = g; c.beginPath(); c.arc(x, y, r * s * 1.4, 0, 7); c.fill(); c.globalAlpha = 1 };
-  glow('hyp', L.trh, H.thy.col, 16); glow('ant', L.tsh, H.thy.col, 14); glow('post', L.adh, H.adh.col, 14); glow('thy', L.t4, H.thy.col, 20); glow('pan', Math.max(L.ins, L.glu), L.ins > L.glu ? H.ins.col : H.glu.col, 26);
-  // 간
-  c.fillStyle = '#8E3B33'; c.strokeStyle = C.ink; c.lineWidth = 2; c.beginPath(); c.ellipse(X(94), Y(212), 48 * s, 26 * s, -.15, 0, 7); c.fill(); c.stroke();
-  // 이자
-  c.fillStyle = '#E8B36A'; c.beginPath(); c.ellipse(X(142), Y(262), 40 * s, 10 * s, -.2, 0, 7); c.fill(); c.stroke();
-  // 콩팥
-  c.fillStyle = '#B5546A'; ['kid1', 'kid2'].forEach(k => { const [x, y] = P(k); c.beginPath(); c.ellipse(x, y, 13 * s, 22 * s, 0, 0, 7); c.fill(); c.stroke() });
-  glow('kid1', L.adh * .7, H.adh.col, 16); glow('kid2', L.adh * .7, H.adh.col, 16); glow('liver', Math.max(L.ins, L.glu) * .6, L.ins > L.glu ? H.ins.col : H.glu.col, 34);
-  // 갑상샘(나비 모양)
-  c.fillStyle = '#6FAF7A'; [-1, 1].forEach(d => { const [x, y] = P('thy'); c.beginPath(); c.ellipse(x + d * 8 * s, y, 8 * s, 11 * s, d * .3, 0, 7); c.fill(); c.stroke() });
-  // 시상하부·뇌하수체
-  c.fillStyle = '#9FD89F'; { const [x, y] = P('hyp'); c.beginPath(); c.ellipse(x, y, 16 * s, 9 * s, 0, 0, 7); c.fill(); c.stroke() }
-  c.fillStyle = '#7FCB7F'; { const [x, y] = P('ant'); c.beginPath(); c.arc(x, y, 7 * s, 0, 7); c.fill(); c.stroke() }
-  c.fillStyle = '#B79BE6'; { const [x, y] = P('post'); c.beginPath(); c.arc(x, y, 7 * s, 0, 7); c.fill(); c.stroke() }
-  // 이름표(항상, 작게) + 지금 일하는 곳은 진하게
-  const lab = (k, dx, dy, text, col, lev) => { const [x, y] = P(k); pill(x + dx * s, y + dy * s, text, col, false, .55 + Math.min(1, lev) * .45) };
-  lab('hyp', -62, -30, '시상하부', H.thy.col, L.trh); lab('ant', -52, 22, '뇌하수체 전엽', H.thy.col, L.tsh); lab('post', 52, 22, '뇌하수체 후엽', H.adh.col, L.adh);
-  lab('thy', 74, 2, '갑상샘', H.thy.col, L.t4); lab('liver', 0, 38, '간', '#E8A79E', Math.max(L.ins, L.glu)); lab('pan', 30, 26, '이자', '#E8B36A', Math.max(L.ins, L.glu)); lab('kid1', 34, 40, '콩팥', '#E89AAE', L.adh);
+// 오른쪽 위 말풍선: 지금 무슨 일
+function bubble(){ const e = G.ev; if (!e) return;
+  const a = Math.max(0, Math.min(1, e.t * 5, (e.len - e.t) * 3)); c.globalAlpha = a;
+  c.font = '900 20px "Noto Sans KR",sans-serif'; const tw = c.measureText(e.text).width, bw = Math.min(BUB.w, tw + 40), bx = W / 2 - bw / 2, by = BUB.y, bh = BUB.h;
+  c.fillStyle = '#fff'; c.strokeStyle = K.line; c.lineWidth = 3; c.beginPath(); c.roundRect(bx, by, bw, bh, bh / 2); c.fill(); c.stroke();
+  c.beginPath(); c.moveTo(W / 2 - 10, by + bh - 1); c.lineTo(W / 2 - 4, by + bh + 12); c.lineTo(W / 2 + 8, by + bh - 1); c.fill(); c.stroke(); c.fillRect(W / 2 - 12, by + bh - 4, 22, 4);
+  c.fillStyle = K.line; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(e.text, W / 2, by + bh / 2 - 1); c.textBaseline = 'alphabetic';
+  c.fillStyle = 'rgba(43,45,110,.3)'; c.fillRect(bx + 20, by + bh - 7, (bw - 40) * (1 - e.t / e.len), 3);
+  if (e.first && !e.good){ c.font = '800 14px "Noto Sans KR",sans-serif'; c.fillStyle = H.adh.col; c.fillText('이번엔 누르지 말고 기다려요', W / 2, by + bh + 26) }
+  c.globalAlpha = 1 }
+function wrap(text, w){ const words = text.split(' '), out = []; let cur = ''; for (const wd of words){ const tryS = cur ? cur + ' ' + wd : wd; if (c.measureText(tryS).width > w && cur){ out.push(cur); cur = wd } else cur = tryS } if (cur) out.push(cur); return out }
+// 옆 효과 소품(같은 남색 선 그림)
+function bowl(x, y){ c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y - 6, 13, Math.PI, 0); c.fill(); c.stroke(); c.fillStyle = '#FFE58A'; c.beginPath(); c.moveTo(x - 17, y - 6); c.lineTo(x + 17, y - 6); c.quadraticCurveTo(x + 15, y + 12, x, y + 12); c.quadraticCurveTo(x - 15, y + 12, x - 17, y - 6); c.fill(); c.stroke() }
+function glass(x, y){ c.fillStyle = 'rgba(124,170,230,.45)'; c.beginPath(); c.moveTo(x - 10, y - 16); c.lineTo(x + 10, y - 16); c.lineTo(x + 7, y + 12); c.lineTo(x - 7, y + 12); c.closePath(); c.fill(); c.stroke() }
+function shaker(x, y){ c.fillStyle = '#fff'; c.beginPath(); c.roundRect(x - 9, y - 10, 18, 24, 5); c.fill(); c.stroke(); c.fillStyle = '#FFE58A'; c.beginPath(); c.roundRect(x - 9, y - 16, 18, 8, 4); c.fill(); c.stroke() }
+function sun(x, y){ c.fillStyle = '#FFE58A'; c.beginPath(); c.arc(x, y, 13, 0, 7); c.fill(); c.stroke(); for (let i = 0; i < 8; i++){ const a = i / 8 * 7 + G.t; c.beginPath(); c.moveTo(x + Math.cos(a) * 18, y + Math.sin(a) * 18); c.lineTo(x + Math.cos(a) * 24, y + Math.sin(a) * 24); c.stroke() } }
+function snow(x, y, r){ c.strokeStyle = '#8FA8D6'; c.lineWidth = 2; for (let i = 0; i < 3; i++){ const a = i / 3 * Math.PI; c.beginPath(); c.moveTo(x - Math.cos(a) * r, y - Math.sin(a) * r); c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); c.stroke() } c.strokeStyle = K.line }
+function drop(x, y){ c.fillStyle = '#9CC7F0'; c.strokeStyle = K.line; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y - 8); c.quadraticCurveTo(x + 6, y + 2, x, y + 5); c.quadraticCurveTo(x - 6, y + 2, x, y - 8); c.fill(); c.stroke() }
+function star(x, y, r){ c.beginPath(); for (let i = 0; i < 8; i++){ const a = i / 8 * Math.PI * 2, rr = i % 2 ? r * .4 : r; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) } c.closePath(); c.fill() }
+function puff(x, y, text){ c.font = '900 15px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.fillStyle = K.line; c.fillText(text, x, y + Math.sin(G.t * 6) * 2) }
+// 기관: 원본에 있는 이자·콩팥 등은 그대로, 지금 일하는 곳만 빛나게. 간은 같은 그림체로 작게 더함
+function organs(){
+  const s = BODY.s, sb = stageOf(G.stage).btn, L = G.L, has = k => sb.includes(ORGNEED[k]) || ORGNEED[k] === 'ins';
+  const lev = { hyp: L.trh, ant: L.tsh, thy: L.t4, post: L.adh, kid1: L.adh, kid2: L.adh, liver: Math.max(L.ins, L.glu), pan: Math.max(L.ins, L.glu) };
+  const col = { hyp: H.thy.col, ant: H.thy.col, thy: H.thy.col, post: H.adh.col, kid1: H.adh.col, kid2: H.adh.col, liver: L.ins >= L.glu ? H.ins.col : H.glu.col, pan: L.ins >= L.glu ? H.ins.col : H.glu.col };
+  const rad = { hyp: 34, ant: 16, post: 16, thy: 40, kid1: 34, kid2: 34, liver: 40, pan: 44 };
+  for (const k in ORG){ const lv = lev[k]; if (lv < .05) continue; const [x, y] = IP(...ORG[k]), r = rad[k] * s * 1.6, g = c.createRadialGradient(x, y, r * .2, x, y, r); g.addColorStop(0, col[k] + 'AA'); g.addColorStop(1, col[k] + '00'); c.globalAlpha = Math.min(1, lv * 1.4); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.globalAlpha = 1 }
+  // 간(원본 그림체: 굵은 남색 선, 연한 색, 작은 얼굴)
+  const [lx, ly] = IP(...ORG.liver); c.save(); c.translate(lx, ly); c.scale(s, s); c.fillStyle = '#F8C4B4'; c.strokeStyle = K.line; c.lineWidth = 5; c.lineJoin = 'round';
+  c.beginPath(); c.moveTo(-34, -6); c.quadraticCurveTo(-30, -24, 0, -22); c.quadraticCurveTo(30, -22, 38, -14); c.quadraticCurveTo(30, 10, 4, 18); c.quadraticCurveTo(-26, 22, -34, -6); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = K.line; [-8, 6].forEach(x => { c.beginPath(); c.arc(x, -6, 3.2, 0, 7); c.fill() }); c.lineWidth = 3; c.beginPath(); c.arc(-1, 1, 5, .2, Math.PI - .2); c.stroke(); c.restore();
+  // 이름표(배운 것만 작게, 지금 일하는 곳은 진하게)
+  for (const k in ORGLAB){ if (!has(k)) continue; const [t, x, y] = ORGLAB[k], [px, py] = IP(x, y); pill(px, py, t, col[k] || K.line, false, .65 + Math.min(1, lev[k]) * .35) }
 }
+// 포도당 = 동그란 얼굴 알갱이. 혈당이 높으면 몸속에 많아지고, 인슐린을 보내면 간으로 들어가요
+function glucose(){ const im = IMG.face, sz = Math.max(22, 38 * BODY.s); if (!im.complete || !im.naturalWidth) return;
+  for (const g of G.gl){ const [x, y] = IP(g.x, g.y); c.globalAlpha = g.a; c.drawImage(im, x - sz / 2, y - sz / 2, sz, sz * im.naturalHeight / im.naturalWidth) } c.globalAlpha = 1 }
+function stepGlucose(dt){
+  const want = Math.round(Math.max(0, Math.min(7, (G.v.g - 26) / 7))), live = G.gl.filter(g => g.st === 'f');
+  if (live.length < want && Math.random() < 6 * dt){ const fromLiver = G.L.glu > .2, [sx, sy] = fromLiver ? ORG.liver : [265, 150]; G.gl.push({ x: sx, y: sy, tx: 200 + Math.random() * 130, ty: 380 + Math.random() * 110, st: 'f', a: 0, w: Math.random() * 7 }) }
+  if (live.length > want && Math.random() < 6 * dt){ const g = live[Math.floor(Math.random() * live.length)]; g.st = G.L.ins > .2 ? 'in' : 'out' }
+  for (const g of G.gl){ g.w += dt;
+    if (g.st === 'f'){ g.a = Math.min(1, g.a + dt * 3); g.x += (g.tx - g.x) * Math.min(1, dt * 2) + Math.sin(g.w * 2) * .3; g.y += (g.ty - g.y) * Math.min(1, dt * 2) + Math.cos(g.w * 1.7) * .3 }
+    else if (g.st === 'in'){ g.x += (ORG.liver[0] - g.x) * Math.min(1, dt * 4); g.y += (ORG.liver[1] - g.y) * Math.min(1, dt * 4); if (Math.hypot(g.x - ORG.liver[0], g.y - ORG.liver[1]) < 10) g.a -= dt * 5 }
+    else g.a -= dt * 2 }
+  G.gl = G.gl.filter(g => g.a > 0 || g.st === 'f') }
+// 가로 눈금: 왼쪽이 낮음, 오른쪽이 높음, 가운데 초록 칸이 알맞음
 function gauges(){
-  const cw = GBOX.w / 3, gy = GBOX.y, gh = GBOX.h, e = G.ev;
-  'gto'.split('').forEach((k, i) => {
-    const cx = GBOX.x + cw * (i + .5), bw = Math.min(30, cw * .55), x0 = cx - bw / 2, val = G.v[k], yv = gy + gh * (1 - val / 100);
-    const z0 = gy + gh * (1 - CFG.zone[1] / 100), z1 = gy + gh * (1 - CFG.zone[0] / 100), danger = G.dz[k] > 0;
-    c.fillStyle = 'rgba(255,76,43,.18)'; c.beginPath(); c.roundRect(x0, gy, bw, gh, bw / 2); c.fill();
-    c.fillStyle = 'rgba(111,211,111,.35)'; c.fillRect(x0, z0, bw, z1 - z0);
-    c.strokeStyle = danger ? `rgba(255,76,43,${.6 + Math.sin(G.t * 20) * .4})` : '#4a4262'; c.lineWidth = danger ? 4 : 2.5; c.beginPath(); c.roundRect(x0, gy, bw, gh, bw / 2); c.stroke();
-    // 지금 값
-    c.fillStyle = '#fff'; c.strokeStyle = C.ink; c.lineWidth = 2; c.beginPath(); c.roundRect(x0 - 6, yv - 5, bw + 12, 10, 5); c.fill(); c.stroke();
-    // 위험 시간 고리
-    if (danger){ c.strokeStyle = C.point; c.lineWidth = 4; c.beginPath(); c.arc(cx, gy + gh + 44, 11, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, G.dz[k] / CFG.dangerT)); c.stroke() }
-    // 지금 일이 미는 쪽 화살표
-    if (e && e.k === k){ const ay = e.dir > 0 ? gy - 12 : gy + gh + 12, b = Math.sin(G.t * 10) * 3; c.fillStyle = C.cloud; c.beginPath(); if (e.dir > 0){ c.moveTo(cx, ay - 8 + b); c.lineTo(cx + 9, ay + 4 + b); c.lineTo(cx - 9, ay + 4 + b) } else { c.moveTo(cx, ay + 8 - b); c.lineTo(cx + 9, ay - 4 - b); c.lineTo(cx - 9, ay - 4 - b) } c.fill() }
-    c.fillStyle = C.cloud; c.font = '900 14px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.fillText(GA[k].name, cx, gy + gh + 28);
+  const ga = stageOf(G.stage).ga, e = G.ev, bx = GBOX.x, bw = GBOX.w;
+  ga.forEach((k, i) => {
+    const cy = GBOX.y + i * GBOX.row + 14, hgt = 18, val = G.v[k], xv = bx + bw * val / 100, z0 = bx + bw * CFG.zone[0] / 100, z1 = bx + bw * CFG.zone[1] / 100, danger = G.dz[k] > 0;
+    c.fillStyle = '#FBE3DE'; c.beginPath(); c.roundRect(bx, cy - hgt / 2, bw, hgt, hgt / 2); c.fill();
+    c.fillStyle = K.ok; c.fillRect(z0, cy - hgt / 2, z1 - z0, hgt);
+    c.strokeStyle = danger ? `rgba(224,96,78,${.6 + Math.sin(G.t * 20) * .4})` : K.line; c.lineWidth = danger ? 4 : 3; c.beginPath(); c.roundRect(bx, cy - hgt / 2, bw, hgt, hgt / 2); c.stroke();
+    c.fillStyle = '#fff'; c.strokeStyle = K.line; c.lineWidth = 3; c.beginPath(); c.roundRect(xv - 6, cy - hgt / 2 - 6, 12, hgt + 12, 6); c.fill(); c.stroke();
+    c.fillStyle = K.line; c.font = '900 15px "Noto Sans KR",sans-serif'; c.textAlign = 'right'; c.textBaseline = 'middle'; c.fillText(GA[k].name, bx - 12, cy);
+    c.font = '800 10px "Noto Sans KR",sans-serif'; c.fillStyle = K.soft; c.textAlign = 'left'; c.fillText('낮음', bx + 6, cy + 1); c.textAlign = 'right'; c.fillText('높음', bx + bw - 6, cy + 1); c.textBaseline = 'alphabetic';
+    if (danger){ c.strokeStyle = K.bad; c.lineWidth = 3; c.beginPath(); c.arc(bx - 64, cy, 7, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, G.dz[k] / CFG.dangerT)); c.stroke() }
+    if (e && e.k === k){ const b = Math.sin(G.t * 10) * 3, ax = e.dir > 0 ? Math.min(bx + bw - 8, xv + 22 + b) : Math.max(bx + 8, xv - 22 - b); c.fillStyle = K.bad; c.strokeStyle = K.line; c.lineWidth = 2; c.beginPath(); c.moveTo(ax + e.dir * 9, cy); c.lineTo(ax - e.dir * 5, cy - 9); c.lineTo(ax - e.dir * 5, cy + 9); c.closePath(); c.fill(); c.stroke() }
   });
 }
-window.__hor = { get G(){ return G }, start, CFG, hold, EV };   // 시험용
+window.__hor = { get G(){ return G }, start, CFG, hold, EV, STAGES };   // 시험용
 </script>
 </body></html>
