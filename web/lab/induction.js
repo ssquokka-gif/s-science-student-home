@@ -2,7 +2,7 @@
 import { merge, T, $, V, clamp, mat, mesh, rbox, cyl, curve, tube, tex, createBench, onPlane, wireMat, current, bigArrow, arrow3, scope, formula, level, fitCv, FONT, seg, html, chrome, todo, snd, CURC } from './bench.js';
 const app = $('app'), bench = createBench(app), N_ = '#cf2f22', S_ = '#1f55b5', GOLD = '#ffdf94', COP = '#ff9a5c';
 const X = V(1, 0, 0), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
-const sc = scope($('scope'), [{ name: '자기 선속', color: GOLD }, { name: '유도 전류', color: CURC }]), scM = scope($('scope'), [{ name: '유도 전류', color: CURC }]);
+const sc = scope($('scope'), [{ name: '통과하는 자기장', color: GOLD }, { name: '유도 전류', color: CURC }]), scM = scope($('scope'), [{ name: '유도 전류', color: CURC }]);
 const hint = t => { $('hint').textContent = t; $('hint').classList.toggle('off', !t); };
 const fx = formula($('fx'), [{ k: 'V', sym: '|V|', name: '전압의 크기', color: CURC }, '=', { k: 'N', sym: 'N', name: '감은 수', color: COP }, '×', { top: [{ k: 'd', sym: 'Δ', name: '변한 양', color: '#ffffff' }, { k: 'B', sym: 'B', name: '자기장', color: GOLD }, '×', { k: 'S', sym: 'S', name: '넓이', color: '#8dffb0' }], bot: [{ k: 't', sym: 'Δt', name: '걸린 시간', color: '#dfe9eb' }] }, { k: 'm', sym: '−', name: '전류의 방향', color: '#c79bff' }]);
 const mid = () => document.body.dataset.level === '중';
@@ -39,7 +39,7 @@ const carr = mesh(rbox(.9, .1, .56, .03), mat.dark(), [0, 1.66, 0]); S1.scene.ad
 function setMag() { bars[1].visible = c.mg > 1; if (c.mg > 1) { bars[0].scale.set(1, .62, 1); bars[1].scale.set(1, .62, 1); bars[0].position.y = MW * .31 + .012; bars[1].position.y = -MW * .31 - .012; } else { bars[0].scale.set(1, 1, 1); bars[0].position.y = 0; } }
 setMag();
 
-/* 자기력선: 두 극에서 나오는 선을 계산해 세로 단면에 몇 줄만 그려요. 자석에 붙어 함께 움직이고, 코일을 지나는 줄만 밝아져요. */
+/* 자기력선: 두 극에서 나오는 선을 계산해 세로 단면에 몇 줄만 그려요. 자석에 붙어 함께 움직이고, 코일을 통과하는 줄만 밝아져요. */
 const PL = ML / 2 - .12, lines = [];
 {
   const step = .07, B = (x, r) => { const a = x - PL, b = x + PL, A = Math.pow(a * a + r * r, 1.5), D = Math.pow(b * b + r * r, 1.5), bx = a / A - b / D, br = r / A - r / D, m = Math.hypot(bx, br) || 1; return [bx / m, br / m]; };
@@ -105,7 +105,7 @@ const RH = new T.Group(), hand = new T.Group(); S1.scene.add(RH); RH.add(hand); 
   fetch('img/hand.bin').then(r => r.arrayBuffer()).then(b => { const [n, m] = new Uint32Array(b, 0, 2); let o = 8; const g = new T.BufferGeometry(), p = new Int16Array(b, o, n * 3); o += n * 6; const ix = new Uint16Array(b, o, m); o += m * 2; g.setAttribute('position', new T.BufferAttribute(Float32Array.from(p, v => v / 8000), 3)); g.setAttribute('normal', new T.BufferAttribute(new Int8Array(b, o, n * 3), 3, true)); o += n * 3; g.setAttribute('color', new T.BufferAttribute(new Uint8Array(b, o, n * 3), 3, true)); g.setIndex(new T.BufferAttribute(ix, 1)); hand.add(mesh(g, new T.MeshPhysicalMaterial({ vertexColors: true, roughness: .52, sheen: .5, sheenColor: new T.Color('#ffc9b0'), envMapIntensity: .7 }))); });
   hand.add(mesh(cyl(.52, .5, 40, .47), mat.paint('#0f8f70', .6), [-.02, -2.2, -1.06]).rotateX(.04)); handA = new T.Group(); [-1.25].forEach(x => { const a = bigArrow([-.9, -.3, .3, .9, 1.5, 2.1].map(q => P(x, q, .78)), .085, .23, CURC, .04); handA.add(a); }); handA.set = (i, dt) => handA.children.forEach(a => a.set(i, dt)); hand.add(handA); }
 const lT = S1.label('N', 'n'), lG = S1.label('', '');
-const showH = () => { RH.visible = mid(); const up = mid() && bench.view.clientWidth < 520; S1.view.target.y = up ? 3.05 : 2; if (bench.stage === S1) bench.home(); };
+const showH = () => { RH.visible = mid(); const up = mid() && bench.view.clientWidth < 520; S1.view.target.y = up ? 3.05 : bench.view.clientWidth < 520 ? 1.75 : 2; if (bench.stage === S1) bench.home(); };
 // 코일 양 끝에 생긴 극을 빛으로 물들여요
 const glowTex = tex(256, 256, x => { const g = x.createRadialGradient(128, 128, 20, 128, 128, 128); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(.6, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 256, 256); });
 const poles = [-1, 1].map(k => { const m = new T.MeshBasicMaterial({ map: glowTex, transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide }), o = new T.Mesh(new T.PlaneGeometry(3.4, 3.4), m); o.rotation.y = Math.PI / 2; o.position.set(k * 1.46, Y, 0); o.renderOrder = 4; S1.scene.add(o); return o; });
@@ -119,14 +119,14 @@ $('auto').onclick = () => { if (c.auto) { stopAuto(); c.tx = c.x; return; } c.au
 $('spd').oninput = () => $('spdv').textContent = ['', '아주 느리게', '아주 느리게', '느리게', '보통', '보통', '보통', '빠르게', '빠르게', '아주 빠르게', '아주 빠르게'][+$('spd').value]; $('spd').oninput();
 $('flip').onclick = () => { demo = null; hint(''); c.rotT += Math.PI; c.flipping = true; };
 seg('turns', v => { c.turns = +v; buildCoil(); }); seg('wind', v => { c.wind = +v; buildCoil(); }); seg('mg', v => { c.mg = +v; setMag(); });
-$('fl').onchange = showL;
+$('fl').onchange = showL; $('fxv').onchange = () => $('app').classList.toggle('fxon', $('fxv').checked); // 책에 없는 공식은 누를 때만 보여요
 const tdC = todo($('todoC')), saw = {};
 const dirW = s => s > 0 ? '오른쪽' : '왼쪽';
 function sayC(rate, i) {
   const ax = Math.abs(c.x), side = c.x < 0 ? -1 : 1, near = (side < 0 ? c.pol > 0 : c.pol < 0) ? 'N' : 'S', cls = near.toLowerCase();
   if (Math.abs(i) < .05) {
     c.still += 1; if (c.still < 24) return; const inside = ax < 1.3;
-    if (inside && c.last) { html($('say'), '자석이 코일 속에 멈춰 있어요. 바늘은 0이에요.'); html($('why'), `<li>코일을 지나는 <b class="f">자기력선은 많지만 수가 변하지 않아요.</b></li><li>변하지 않으면 유도 전류는 <b class="c">흐르지 않아요.</b></li>`); }
+    if (inside && c.last) { html($('say'), '자석이 코일 속에 멈춰 있어요. 바늘은 0이에요.'); html($('why'), `<li>코일을 통과하는 <b class="f">자기력선은 많지만 수가 변하지 않아요.</b></li><li>변하지 않으면 유도 전류는 <b class="c">흐르지 않아요.</b></li>`); }
     else if (!c.last) { html($('say'), '자석을 잡고 코일 속으로 밀어 넣어 보세요.'); html($('why'), '<li>바늘이 언제 움직이고 언제 0으로 돌아오는지 보세요.</li>'); }
     return; // 멈춘 뒤에는 방금 일어난 일을 그대로 남겨 읽을 수 있게
   }
@@ -134,9 +134,9 @@ function sayC(rate, i) {
   const up = rate > 0, key = near + up + side + Math.sign(i) + mid(); if (key === c.key) return; c.key = key; c.last = 1;
   const nd = i * c.wind; // + 면 전류가 오른쪽 단자로 나와 검류계로
   if (up) { const sm = near === 'N' ? 'N' : 'S'; html($('say'), `자석의 <span class="${cls}">${near}극</span>이 코일에 다가가요.`);
-    html($('why'), `<li><span class="mid">코일을 지나는 <b class="f">자기장이 세져요.</b></span><span class="hi">코일을 지나는 <b class="f">자기 선속(Φ)이 늘어나요.</b></span></li><li>코일은 다가오는 것을 막으려고 ${M ? '' : '자석과 <b class="v">반대 방향 자기장</b>을 만들어요. '}${side < 0 ? '왼쪽' : '오른쪽'} 끝이 <b class="${cls}">${sm}극</b>이 돼요. 그래서 다가오는 자석을 <b>밀어내요.</b></li><li>${M ? '오른손 엄지를 N극 쪽에 두면 네 손가락이 가리키는 쪽으로 ' : '이렇게 되도록 '}<b class="c">유도 전류</b>가 흘러 바늘이 <b>${dirW(nd)}</b>으로 움직여요.</li>`); }
+    html($('why'), `<li>코일을 통과하는 <b class="f">자기장이 세져요.</b></li><li>${side < 0 ? '왼쪽' : '오른쪽'} 끝이 <b class="${cls}">${sm}극</b>이 돼요. 그래서 자석을 <b>밀어내요.</b></li><li>${M ? '오른손 엄지를 N극 쪽에 두면 네 손가락이 가리키는 쪽으로 ' : '이렇게 되도록 '}<b class="c">유도 전류</b>가 흘러 바늘이 <b>${dirW(nd)}</b>으로 움직여요.</li>`); }
   else { const op = near === 'N' ? 'S' : 'N'; html($('say'), `자석의 <span class="${cls}">${near}극</span>이 코일에서 멀어져요.`);
-    html($('why'), `<li><span class="mid">코일을 지나는 <b class="f">자기장이 약해져요.</b></span><span class="hi">코일을 지나는 <b class="f">자기 선속(Φ)이 줄어들어요.</b></span></li><li>코일은 멀어지는 것을 막으려고 ${M ? '' : '자석과 <b class="v">같은 방향 자기장</b>을 만들어요. '}${side < 0 ? '왼쪽' : '오른쪽'} 끝이 <b class="${op.toLowerCase()}">${op}극</b>이 돼요. 그래서 멀어지는 자석을 <b>끌어당겨요.</b></li><li>${M ? '오른손 엄지를 N극 쪽에 두면 네 손가락이 가리키는 쪽으로 ' : '이렇게 되도록 '}<b class="c">유도 전류</b>가 흘러 바늘이 <b>${dirW(nd)}</b>으로 움직여요.</li>`); }
+    html($('why'), `<li>코일을 통과하는 <b class="f">자기장이 약해져요.</b></li><li>${side < 0 ? '왼쪽' : '오른쪽'} 끝이 <b class="${op.toLowerCase()}">${op}극</b>이 돼요. 그래서 자석을 <b>끌어당겨요.</b></li><li>${M ? '오른손 엄지를 N극 쪽에 두면 네 손가락이 가리키는 쪽으로 ' : '이렇게 되도록 '}<b class="c">유도 전류</b>가 흘러 바늘이 <b>${dirW(nd)}</b>으로 움직여요.</li>`); }
 }
 const f1 = { k: 0, rep: true, p: 0, s: 1, ph: 0 }, bi = { v: 0, d: 1 };
 let demo = null; // 첫 장면에서 자석이 한 번 저절로 들어가요
@@ -162,14 +162,14 @@ S1.tick = (dt, now) => {
   // 자석 하나의 자기 선속을 0.5 mWb로 놓은 모형
   fxSet(c.turns, c.i === 0 ? 0 : c.vF / FMAX * .5, dt, 130, 24, F(c.x) / FMAX * .5, 10, F(c.x) / FMAX / c.mg, .55, c.mo > 0 ? '다가오면 밀어냄' : c.mo ? '멀어지면 당김' : ''); chgT('B');
   const nw = bench.view.clientWidth < 520, pole = !!c.mo; lN.on = lS.on = pole; if (pole) { const nr = Math.sign(c.x) || 1, xN = c.i > 0 ? 1 : -1; lN.pos.set(xN * 1.45, Y + 1.8, 0); lS.pos.set(-xN * 1.45, Y + 1.8, 0); lN.e.className = 'lb n big' + (xN === nr ? ' huge' : ''); lS.e.className = 'lb s big' + (xN === nr ? '' : ' huge'); }
-  lP.on = pole && !mid(); lP.set(c.mo > 0 ? '자기 선속 ▲ 늘어나요' : '자기 선속 ▼ 줄어들어요'); lP.pos.set(0, Y + (nw ? 2.75 : 2.5), 0);
-  if (RH.visible) { const s = pole ? Math.sign(c.i) : c.hs || 1; c.hs = s; hz = damp(hz, s > 0 ? 0 : Math.PI, 11, dt); hand.rotation.z = hz; handA.set(pole ? 1 : 0, dt); } const hl = RH.visible; lT.on = hl && pole; { const k = nw ? .98 : .8; RH.scale.setScalar(k); RH.position.set(nw ? 1.95 - .5 * (1 - hz / Math.PI) : 2.75 + .7 * hz / Math.PI, nw ? 5.25 : 4.25, 0); } lT.pos.set(RH.position.x + c.hs * 2.45 * RH.scale.x, RH.position.y + .1 * c.hs + .42, RH.position.z); lG.on = hl; lG.set(bench.view.clientWidth < 520 ? '오른손' : pole ? '엄지는 N극, 네 손가락은 전류' : '오른손으로 코일 감아쥐기'); lG.pos.set(RH.position.x + (nw ? 1.5 : 0), RH.position.y + (nw ? -1.05 : c.hs > 0 ? 1.35 : -1.4) * RH.scale.x, RH.position.z + .4);
+  lP.on = pole && !mid() && !nw; lP.set(c.mo > 0 ? '통과하는 자기장 ▲ 세져요' : '통과하는 자기장 ▼ 약해져요'); lP.pos.set(0, Y + (nw ? 2.75 : 2.5), 0);
+  if (RH.visible) { const s = pole ? Math.sign(c.i) : c.hs || 1; c.hs = s; hz = damp(hz, s > 0 ? 0 : Math.PI, 11, dt); hand.rotation.z = hz; handA.set(pole ? 1 : 0, dt); } const hl = RH.visible; lT.on = hl && pole; { const k = nw ? .98 : .8; RH.scale.setScalar(k); RH.position.set(nw ? 1.95 - 1.05 * (1 - hz / Math.PI) : 2.75 + .7 * hz / Math.PI, nw ? 5.25 : 4.25, 0); } lT.pos.set(RH.position.x + c.hs * 2.45 * RH.scale.x, RH.position.y + .1 * c.hs + .42, RH.position.z); lG.on = hl && (!nw || c.hs > 0); lG.set(bench.view.clientWidth < 520 ? '오른손' : pole ? '엄지는 N극, 네 손가락은 전류' : '오른손으로 코일 감아쥐기'); lG.pos.set(RH.position.x + (nw ? 1.5 : 0), RH.position.y + (nw ? -1.05 : c.hs > 0 ? 1.35 : -1.4) * RH.scale.x, RH.position.z + .4);
   poles.forEach((o, k) => { const isN = (k ? 1 : -1) * c.i > 0; if (pole) o.material.color.set(isN ? '#ff4a38' : '#3f86ff'); o.material.opacity = damp(o.material.opacity, pole ? .75 : 0, 24, dt); });
   // 힘은 멈춘 뒤에도 잠깐 남겨서 읽을 수 있게 해요
   const sd = Math.sign(c.x) || 1; if (c.mo) { f1.k = 1; f1.rep = c.mo > 0; f1.p = damp(f1.p, Math.min(1, a), 10, dt); f1.s = sd; } else f1.k = Math.max(0, f1.k - dt / .6);
   { const on = f1.k > .02, L = 1.5 + f1.p * 1.1, fy = Y + 1.06; f1.ph = (f1.ph + dt * 1.6) % 1; const mx = clamp(Math.abs(c.x), 2.5, 4.4) * f1.s; fRep.forEach((o, k) => { if (!on || !f1.rep || k) { o.visible = false; return; } k ? o.set(V(f1.s * 1.15, fy, .75), V(-f1.s, 0, 0), L * .8) : o.set(V(mx - f1.s * .55, fy, .3), V(f1.s, 0, 0), L); });
     fAtt.forEach((o, k) => { o.visible = on && !f1.rep && !k; if (!o.visible) return; o.position.set(k ? f1.s * -.5 : mx + f1.s * .9, fy, k ? .75 : .3); o.rotation.y = (k ? f1.s : -f1.s) > 0 ? 0 : Math.PI; const n = 2 + Math.round(f1.p * 2); o.children.forEach((c0, i) => { c0.visible = i < n; c0.position.x = i * .42 + f1.ph * .18; }); });
-    lF.on = on; lF.set(f1.rep ? '밀어내는 힘(척력)' : '끌어당기는 힘(인력)'); lF.e.className = 'lb ' + (f1.rep ? 'rep' : 'att'); lF.pos.set(clamp(mx + f1.s * .5, -4, 4), nw ? Y - 1.85 : fy + .72, 0); }
+    lF.on = on; lF.set(f1.rep ? '밀어내는 힘(척력)' : '끌어당기는 힘(인력)'); lF.e.className = 'lb ' + (f1.rep ? 'rep' : 'att'); { const q = clamp(mx + f1.s * .5, -4, 4); lF.px = nw ? q : Math.sign(mx || 1) * Math.max(3.2, Math.abs(q)); } lF.pos.set(lF.px, nw ? Y - 1.85 : fy + .72, 0); }
   // 두 자기장의 방향 비교
   const bs = $('bi').checked && !mid(), bd = Math.sign(c.i); bi.v = damp(bi.v, bs && a > .1 ? Math.min(1, .45 + a * .6) : 0, a > .1 ? 22 : 4, dt); if (bd && a > .1) bi.d = bd; bInd.rotation.y = bi.d > 0 ? 0 : Math.PI; bMat.opacity = bi.v * .9; bInd.visible = bi.v > .02;
   const see = bs && bi.v > .05; cmp.classList.toggle('off', !see); if (see) { const same = bi.d === c.pol; cmp.style.cssText = `--a:${c.pol};--al:${(.35 + .65 * Math.min(1, F(c.x) / FMAX)).toFixed(2)};--b:${bi.d};--bl:${(.35 + .65 * bi.v).toFixed(2)}`; html($('cmpt'), same ? '같은 방향: 줄어드는 것을 막아요' : '반대 방향: 늘어나는 것을 막아요'); }
@@ -230,9 +230,9 @@ const stp = () => { g.used = 1; if (g.mode !== 'step') setMode('step'); }; $('ne
 const tdG = todo($('todoG'));
 // 가로축이 코일 각도인 그래프: 자기 선속과 전류가 함께
 function angScope(amp) {
-  const f = fitCv($('scope')); if (!f) return; const { x, W, H } = f, L = W < 520 ? 96 : 150, w = W - L - 24, B = 20, h = H - B, cy = h / 2 + 2, A = h / 2 - 6, dg = ((g.a / Math.PI / 2) % 1 + 1) % 1;
+  const f = fitCv($('scope')); if (!f) return; const { x, W, H } = f, L = W < 520 ? 118 : 150, w = W - L - 24, B = 20, h = H - B, cy = h / 2 + 2, A = h / 2 - 6, dg = ((g.a / Math.PI / 2) % 1 + 1) % 1;
   x.strokeStyle = 'rgba(160,205,215,.22)'; x.lineWidth = 1; x.beginPath(); x.moveTo(L, cy); x.lineTo(L + w, cy); x.stroke(); x.font = FONT(12); x.textAlign = 'center'; x.textBaseline = 'middle'; [90, 180, 270, 360, 90].forEach((d, k) => { const X = L + w * k / 4; x.beginPath(); x.moveTo(X, 4); x.lineTo(X, h); x.stroke(); x.fillStyle = '#a9c4c9'; x.fillText(d + '°', X, H - 9); });
-  [[GOLD, a => Math.cos(a) * .92, '자기 선속'], [CURC, a => Math.sin(a) * amp, '유도 전류']].forEach(([col, fn, nm], k) => { x.strokeStyle = x.fillStyle = col; x.lineWidth = 2.4; x.beginPath(); for (let i = 0; i <= 90; i++) { const X = L + w * i / 90, Y = cy - fn(i / 90 * Math.PI * 2) * A; i ? x.lineTo(X, Y) : x.moveTo(X, Y); } x.stroke(); x.beginPath(); x.arc(L + w * dg, cy - fn(dg * Math.PI * 2) * A, 5.5, 0, 7); x.fill(); x.textAlign = 'left'; x.font = FONT(W < 520 ? 12.5 : 14); x.fillText(nm, 16, cy + (k ? 13 : -13)); });
+  [[GOLD, a => Math.cos(a) * .92, '통과하는 자기장'], [CURC, a => Math.sin(a) * amp, '유도 전류']].forEach(([col, fn, nm], k) => { x.strokeStyle = x.fillStyle = col; x.lineWidth = 2.4; x.beginPath(); for (let i = 0; i <= 90; i++) { const X = L + w * i / 90, Y = cy - fn(i / 90 * Math.PI * 2) * A; i ? x.lineTo(X, Y) : x.moveTo(X, Y); } x.stroke(); x.beginPath(); x.arc(L + w * dg, cy - fn(dg * Math.PI * 2) * A, 5.5, 0, 7); x.fill(); x.textAlign = 'left'; x.font = FONT(W < 520 ? 12.5 : 14); x.fillText(nm, 16, cy + (k ? 13 : -13)); });
   x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(L + w * dg, 2); x.lineTo(L + w * dg, h); x.stroke();
 }
 const cw = t => `<b class="${t.toLowerCase()}">${t}극</b>`;
@@ -255,15 +255,15 @@ S2.tick = dt => {
   const pn = s => !g.pole ? '극이 없음' : cw(s * g.pole > 0 ? 'N' : 'S'); html($('g_a'), pn(1)); html($('g_bb'), pn(-1));
   html($('g_w'), g.mode === 'step' ? '멈춘 순간' : Math.abs(g.w) < .12 ? '멈춤' : Math.abs(g.w) < 3 ? '천천히' : Math.abs(g.w) < 5 ? '보통' : '빠르게'); html($('g_b'), Bt < .02 ? '꺼짐' : Bt < .25 ? '희미해요' : Bt < .8 ? '밝아요' : '아주 밝아요');
   const r0 = Math.round(((g.a / W1) % 1 + 1) % 1 * 360) % 360, r1 = Math.round(r0 / 45) * 45, raw = (Math.abs(r0 - r1) < 4 ? r1 : r0) % 360, deg = (raw + 90) % 360 || 360, mv = g.still < .6, dirn = g.dir, q = ((dirn > 0 ? raw : 360 - raw) % 360), SQ = '네모 면', CI = '동그라미 면';
-  if (!mv) { html($('say'), '초록 손잡이를 잡고 천천히 돌려 보세요.'); html($('why'), '<li>코일이 돌면 코일을 지나는 <b class="f">자기력선 수가 변해요.</b></li><li>코일의 한쪽은 네모, 반대쪽은 동그라미예요. 어느 극이 되는지 보세요.</li>'); }
+  if (!mv) { html($('say'), '초록 손잡이를 잡고 천천히 돌려 보세요.'); html($('why'), '<li>코일이 돌면 코일을 통과하는 <b class="f">자기력선 수가 변해요.</b></li><li>코일의 한쪽은 네모, 반대쪽은 동그라미예요. 어느 극이 되는지 보세요.</li>'); }
   else {
     const slow = g.mode === 'step' || Math.abs(g.w) < 5, up = q > 0 && q < 180 ? (dirn > 0 ? SQ : CI) : (dirn > 0 ? CI : SQ);
     if (!slow) { html($('say'), '반 바퀴마다 코일의 N극과 S극이 뒤바뀌고 있어요.'); html($('why'), `<li>극이 바뀌면 <b class="c">전류 방향</b>도 바뀌어요. 이런 전류를 <b>교류</b>라고 해요.</li><li>빨리 돌릴수록 자기력선이 빨리 변해 전구가 밝아져요.</li><li>천천히 보려면 <b>45° 돌리기</b> 버튼을 눌러 보세요.</li>`); }
-    else if (Math.min(q % 180, 180 - q % 180) < 10) { html($('say'), `${deg}°: 전류가 0이라 극이 없어요. 여기서 극이 뒤바뀌어요.`); html($('why'), `<li>코일을 지나는 <b class="f">자기력선이 가장 많아요.</b> 이 순간에는 늘지도 줄지도 않아요.</li><li>그래서 <b class="c">전류는 0</b>이고, 코일에는 극이 없어요.</li><li>여기를 지나면 네모와 동그라미의 극이 서로 바뀌어요.</li>`); }
-    else if (Math.abs(q % 180 - 90) < 9) { html($('say'), `${deg}°: 전류가 가장 센 순간이에요.`); html($('why'), `<li>코일을 지나는 <b class="f">자기력선은 0</b>이지만, <b>가장 빨리 변하는</b> 순간이에요.</li><li>위를 보는 ${up}이 ${cw('N')}, 아래를 보는 면이 ${cw('S')}이에요.</li>`); }
-    else { const inc = q % 180 > 90; html($('say'), `${deg}°: 위를 보는 ${up}이 <span class="n">N극</span>이 됐어요.`); html($('why'), inc ? `<li>코일을 지나는 <b class="f">자기력선이 늘고 있어요.</b></li><li>${up}은 자석의 ${cw('N')}에 다가가는 중이라 <b>같은 극이 되어 밀어내요.</b></li><li>도는 것을 막는 쪽으로 <b class="c">전류</b>가 흘러요. 그래서 돌리려면 힘이 들어요.</li>` : `<li>코일을 지나는 <b class="f">자기력선이 줄고 있어요.</b></li><li>${up}은 자석의 ${cw('S')}에서 멀어지는 중이라 <b>다른 극이 되어 끌어당겨요.</b></li><li>도는 것을 막는 쪽으로 <b class="c">전류</b>가 흘러요. 그래서 돌리려면 힘이 들어요.</li>`); }
+    else if (Math.min(q % 180, 180 - q % 180) < 10) { html($('say'), `${deg}°: 전류가 0이라 극이 없어요. 여기서 극이 뒤바뀌어요.`); html($('why'), `<li>코일을 통과하는 <b class="f">자기력선이 가장 많아요.</b> 이 순간에는 늘지도 줄지도 않아요.</li><li>그래서 <b class="c">전류는 0</b>이고, 코일에는 극이 없어요.</li><li>여기를 지나면 네모와 동그라미의 극이 서로 바뀌어요.</li>`); }
+    else if (Math.abs(q % 180 - 90) < 9) { html($('say'), `${deg}°: 전류가 가장 센 순간이에요.`); html($('why'), `<li>코일을 통과하는 <b class="f">자기력선은 0</b>이지만, <b>가장 빨리 변하는</b> 순간이에요.</li><li>위를 보는 ${up}이 ${cw('N')}, 아래를 보는 면이 ${cw('S')}이에요.</li>`); }
+    else { const inc = q % 180 > 90; html($('say'), `${deg}°: 위를 보는 ${up}이 <span class="n">N극</span>이 됐어요.`); html($('why'), inc ? `<li>코일을 통과하는 <b class="f">자기력선이 늘고 있어요.</b></li><li>${up}은 자석의 ${cw('N')}에 다가가는 중이라 <b>같은 극이 되어 밀어내요.</b></li><li>도는 것을 막는 쪽으로 <b class="c">전류</b>가 흘러요. 그래서 돌리려면 힘이 들어요.</li>` : `<li>코일을 통과하는 <b class="f">자기력선이 줄고 있어요.</b></li><li>${up}은 자석의 ${cw('S')}에서 멀어지는 중이라 <b>다른 극이 되어 끌어당겨요.</b></li><li>도는 것을 막는 쪽으로 <b class="c">전류</b>가 흘러요. 그래서 돌리려면 힘이 들어요.</li>`); }
   }
-  // 코일을 지나는 최대 자기 선속을 2 mWb로 놓은 모형. V = N·Φmax·ω·sinθ
+  // 코일을 통과하는 최대 자기 선속을 2 mWb로 놓은 모형. V = N·Φmax·ω·sinθ
   fxSet(g.N, g.i === 0 ? 0 : -2 * g.mg * sn * g.w, dt, 520, 40, .5 * g.mg, 40 * Math.abs(ph), .55, Math.abs(ph), g.pole ? '도는 것을 막음' : ''); chgT('S'); angScope(clamp(amp, -1, 1));
   if (Bt > .25) tdG.ok('on'); if (g.i && g.pi && Math.sign(g.pi) !== Math.sign(g.i) && mv) { g.fl = (g.fl || 0) + 1; if (g.fl >= 1) tdG.ok('ac'); } if (g.i) g.pi = g.i;
 };
