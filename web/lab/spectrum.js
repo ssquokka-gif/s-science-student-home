@@ -1,9 +1,10 @@
 // 스펙트럼 탐정 실험실: 연속·방출·흡수 스펙트럼, 별의 흡수선으로 원소 찾기 (통합과학1 II-1-01 A·B)
+import { finQ } from './cosmos-q.js';
 import { T, $, V, clamp, mat, mesh, rbox, cyl, createBench, chrome, todo, html, snd, FONT, fitCv } from './bench.js';
 const app = $('app'), bench = createBench(app);
 const W0 = 380, W1 = 780, sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const EL = { H: { n: '수소', c: '#ff5c8a', L: [410.2, 434.0, 486.1, 656.3], g: '#ff4d79' }, He: { n: '헬륨', c: '#ffd24a', L: [447.1, 501.6, 667.8, 706.5], g: '#ffe08a' }, Na: { n: '나트륨', c: '#ff9f1a', L: [568.8, 589.0], g: '#ffc21a' }, Ca: { n: '칼슘', c: '#4dd0a8', L: [393.4, 396.8, 422.7, 616.2], g: '#ff9a5c' } };
-const STAR = { A: { n: '별 A', el: { H: 1, He: .55, Na: .65 }, col: '#ffe9a8' }, B: { n: '별 B', el: { H: .8, Ca: 1 }, col: '#ffc48a' } };
+const EL = { H: { n: '수소', c: '#ff5c8a', L: [410.2, 434.0, 486.1, 656.3], g: '#ff4d79' }, He: { n: '헬륨', c: '#ffd24a', L: [447.1, 501.6, 587.6, 667.8, 706.5], g: '#ffe08a' }, Na: { n: '나트륨', c: '#ff9f1a', L: [568.8, 589.0], g: '#ffc21a' }, Ca: { n: '칼슘', c: '#4dd0a8', L: [393.4, 396.8, 422.7, 616.2], g: '#ff9a5c' } };
+const STAR = { A: { n: '별 A', el: { H: 1, He: .55, Ca: .65 }, col: '#ffe9a8' }, B: { n: '별 B', el: { H: .8, Na: 1 }, col: '#ffc48a' } };
 const starLines = k => Object.entries(STAR[k].el).flatMap(([e, m]) => EL[e].L.map(l => ({ l, w: m * (l === 656.3 ? 1 : .86), e })));
 function wl2rgb(w) { let r = 0, g = 0, b = 0; if (w < 440) { r = -(w - 440) / 60; b = 1; } else if (w < 490) { g = (w - 440) / 50; b = 1; } else if (w < 510) { g = 1; b = -(w - 510) / 20; } else if (w < 580) { r = (w - 510) / 70; g = 1; } else if (w < 645) { r = 1; g = -(w - 645) / 65; } else r = 1; const f = w < 420 ? .3 + .7 * (w - 380) / 40 : w > 700 ? .3 + .7 * (780 - w) / 80 : 1; return [r, g, b].map(v => Math.round(255 * Math.pow(clamp(v * f, 0, 1), .8))); }
 const LUT = Array.from({ length: 401 }, (_, i) => wl2rgb(W0 + i));
@@ -22,8 +23,8 @@ sc.add(mesh(rbox(10.6, .3, 3, .1), mat.dark(), [0, .55, 0]));
 sc.add(mesh(cyl(.18, .5, 24), mat.steel(), [PX, .95, 0]));
 // 스크린(스펙트럼이 그려져요)
 const scrC = document.createElement('canvas'); scrC.width = 64; scrC.height = 400; const scrT = new T.CanvasTexture(scrC); scrT.colorSpace = T.SRGBColorSpace;
-const scr = new T.Mesh(new T.PlaneGeometry(.9, 2.6), new T.MeshBasicMaterial({ map: scrT, toneMapped: false })); scr.position.set(EX + .45, PY, 0); scr.rotation.y = -.35; sc.add(scr);
-sc.add(mesh(rbox(1.1, 2.8, .12, .04), mat.dark(), [EX + .45, PY, -.1]).rotateY(-.35));
+const SCR_H = 1.6, SCR_Y = PY - .75, scr = new T.Mesh(new T.PlaneGeometry(.9, SCR_H), new T.MeshBasicMaterial({ map: scrT, toneMapped: false })); scr.position.set(EX + .45, SCR_Y, 0); scr.rotation.y = -.35; sc.add(scr);
+sc.add(mesh(rbox(1.1, SCR_H + .2, .12, .04), mat.dark(), [EX + .45, SCR_Y, -.1]).rotateY(-.35));
 // 광원 3종
 const src = { bulb: new T.Group(), tube: new T.Group(), star: new T.Group() }; Object.values(src).forEach(g => { g.position.set(SX, PY, 0); sc.add(g); });
 const fil = new T.MeshStandardMaterial({ color: '#ffd9a0', emissive: '#ffb347', emissiveIntensity: 3.2 });
@@ -36,11 +37,11 @@ const lamp = new T.PointLight('#ffd9a0', 14, 12, 1.6); lamp.position.set(SX, PY,
 // 빛줄기: 들어오는 빛 + 프리즘 뒤로 퍼지는 빛 (파장마다 한 줄)
 const rm = (c, o = 1) => new T.MeshBasicMaterial({ color: c, transparent: true, opacity: o, toneMapped: false, depthWrite: false, blending: T.AdditiveBlending });
 const beamIn = new T.Mesh(new T.BoxGeometry(1, .07, .07), rm('#ffffff', .9)); sc.add(beamIn);
-const POOL = 36, rays = Array.from({ length: POOL }, () => { const m = new T.Mesh(new T.BoxGeometry(1, .05, .05), rm('#ffffff', 0)); m.visible = false; sc.add(m); return m; });
-const exitP = V(PX + .55, PY - .35, 0), yOf = l => PY - .1 - 1.2 * (1 - (l - W0) / 400) + .75 * 0;
+const POOL = 64, rays = Array.from({ length: POOL }, () => { const m = new T.Mesh(new T.BoxGeometry(1, .05, .05), rm('#ffffff', 0)); m.visible = false; sc.add(m); return m; });
+const exitP = V(PX + .55, PY - .6, 0), yOf = l => SCR_Y - SCR_H / 2 + SCR_H * (l - W0) / 400; // 스크린 그림의 같은 파장 위치(보라 아래, 빨강 위)
 function seg3(m, a, b) { const d = b.clone().sub(a), L = d.length(); m.position.copy(a).addScaledVector(d, .5); m.scale.x = L; m.rotation.z = Math.atan2(d.y, d.x); }
 seg3(beamIn, V(SX + .8, PY, 0), V(PX - .3, PY - .05, 0));
-const lbSrc = S.label('', ''), lbPr = S.label('프리즘', ''), lbSc = S.label('스펙트럼', ''); lbSrc.pos.set(SX, PY + 1.25, 0); lbPr.pos.set(PX, PY + 1.35, 0); lbSc.pos.set(EX + .45, PY + 1.55, 0);
+const lbSrc = S.label('', ''), lbPr = S.label('프리즘', ''), lbSc = S.label('스펙트럼', ''); lbSrc.pos.set(SX, PY + 1.25, 0); lbPr.pos.set(PX, PY + 1.35, 0); lbSc.pos.set(EX + .45, SCR_Y + 1.15, 0);
 let portrait = false; const fit = () => { const r = bench.view.getBoundingClientRect(), p = r.width / Math.max(1, r.height) < 1.1; S.view.size = p ? [9.4, 5.6] : [9.8, 5.4]; S.view.target.set(0, p ? .15 : 1.0, 0); if (p !== portrait) { portrait = p; if (bench.stage) bench.home(); } }; fit(); new ResizeObserver(fit).observe(bench.view);
 
 /* ---------- 스펙트럼 값 ---------- */
@@ -90,7 +91,7 @@ cv.addEventListener('click', e => {
 });
 
 /* ---------- 조작 ---------- */
-const td = todo($('todoA')), qh = $('qh'); qh.onclick = () => { const o = $('qbox').classList.toggle('open'); qh.setAttribute('aria-expanded', o); };
+const td = todo($('todoA')), fin = finQ($('todoA'), td, 'fin', '1'), qh = $('qh'); qh.onclick = () => { const o = $('qbox').classList.toggle('open'); qh.setAttribute('aria-expanded', o); };
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#qbox')) { $('qbox').classList.remove('open'); qh.setAttribute('aria-expanded', false); } });
 $('chips').innerHTML = Object.entries(EL).map(([k, v]) => `<button type="button" data-e="${k}" style="--c:${v.c}">${k}<small>${v.n}</small></button>`).join('');
 $('modes').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.mode = b.dataset.v; st.pick = null; st.res = null; if (st.mode === 'tube') st.tubes.add(st.el); sync(); };
@@ -120,12 +121,12 @@ function scene3d() {
   // 프리즘 뒤의 빛줄기와 스크린 줄무늬
   const lines = linesNow(), kind = st.mode === 'tube' ? 'emit' : st.mode === 'bulb' ? 'cont' : 'abs'; let k = 0;
   beamIn.material.color.set(st.mode === 'tube' ? EL[st.el].g : '#fff6e0'); beamIn.material.opacity = .9;
-  const put = (l, o) => { const r = rays[k++]; if (!r) return; r.visible = o > .03; r.material.color.setRGB(...col(l).map(v => v / 255)); r.material.opacity = o; seg3(r, exitP, V(EX, yOf(l), 0)); };
-  if (kind === 'emit') lines.forEach(q => put(q.l, 1)); else for (let l = 384; l <= 776 && k < POOL; l += 11) { let d = 0; if (kind === 'abs') lines.forEach(q => d = Math.max(d, q.w * gauss(l, q.l, 9))); put(l, kind === 'abs' ? clamp(1 - d * 1.3, 0, 1) * .85 : .85); }
+  const put = (l, o) => { const r = rays[k++]; if (!r) return; r.userData.l = l; r.visible = o > .03; r.material.color.setRGB(...col(l).map(v => v / 255)); r.material.opacity = o; seg3(r, exitP, V(EX, yOf(l), 0)); };
+  if (kind === 'emit') lines.forEach(q => put(q.l, 1)); else for (let l = 384; l <= 778 && k < POOL; l += 7) { if (kind === 'abs' && lines.some(q => Math.abs(l - q.l) < 5.5)) continue; put(l, .85); } // 흡수선 자리는 빛줄기를 빼요
   for (; k < POOL; k++) rays[k].visible = false;
   const x = scrC.getContext('2d'), im = x.createImageData(64, 400); for (let y = 0; y < 400; y++) { const l = W0 + (1 - y / 399) * 400, c = rgb(kind, l, lines); for (let i = 0; i < 64; i++) { const o = (y * 64 + i) * 4; im.data[o] = c[0]; im.data[o + 1] = c[1]; im.data[o + 2] = c[2]; im.data[o + 3] = 255; } } x.putImageData(im, 0, 0); scrT.needsUpdate = true;
 }
-S.tick = (dt, t) => { if (st.dirty) draw(); lamp.intensity += Math.sin(t * 3) * .004; };
+S.tick = (dt, t) => { window.__rays = rays; if (st.dirty) draw(); lamp.intensity += Math.sin(t * 3) * .004; };
 chrome(app, bench); sync(); bench.show(S);
 if (!matchMedia('(prefers-reduced-motion:reduce)').matches) bench.intro([-1.5, 2.6, 5.5], [0, 2.1, 0], 2.6);
-window.__lab = { bench, st, S, sync };
+window.__lab = { bench, st, S, sync, scrC, geo: () => geo, SCR_H, SCR_Y };

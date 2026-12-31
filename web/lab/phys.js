@@ -10,6 +10,7 @@ export function gplot(cv, get) {
   return () => {
     const f = fitCv(cv); if (!f) return; const { x, W, H } = f, o = get(), sm = W < 420;
     const L = sm ? 40 : 50, R = sm ? 12 : 18, Tp = sm ? 17 : 22, B = sm ? 33 : 40, w = W - L - R, h = H - Tp - B;
+    cv._g = { L, w, x0: o.x[0], x1: o.x[1] };
     const X = v => L + (v - o.x[0]) / (o.x[1] - o.x[0]) * w, Y = v => Tp + h - (v - o.y[0]) / (o.y[1] - o.y[0]) * h;
     const fx = o.x[3] || (v => num(v, o.x[2] < 1 ? 1 : 0)), fy = o.y[3] || (v => num(v, o.y[2] % 1 ? 1 : 0)), fs = sm ? 10.5 : 12.5;
     x.font = FONT(fs).replace('700', '700'); x.textBaseline = 'middle';
@@ -28,9 +29,19 @@ export function gplot(cv, get) {
     }
     x.restore();
     for (const s of o.series) { if (s.dot !== false && s.pts.length) { const p = s.pts[s.pts.length - 1]; x.fillStyle = s.color; x.beginPath(); x.arc(X(p[0]), Y(p[1]), sm ? 4 : 5, 0, 7); x.fill(); } }
+    if (o.vline != null) { const vx = X(clamp(o.vline, o.x[0], o.x[1])) + .5; x.strokeStyle = '#ffffff'; x.lineWidth = 2; x.setLineDash([]); x.beginPath(); x.moveTo(vx, Tp); x.lineTo(vx, Tp + h); x.stroke(); x.fillStyle = '#fff'; x.beginPath(); x.arc(vx, Tp + 1, sm ? 5 : 6, 0, 7); x.fill(); }
     for (const m of o.marks || []) { x.fillStyle = m.color; x.beginPath(); x.arc(X(m.x), Y(m.y), sm ? 3.5 : 4.5, 0, 7); x.fill(); }
     for (const t of o.texts || []) { x.font = FONT(t.size || (sm ? 11.5 : 13.5)); x.fillStyle = t.color || '#fff'; x.textAlign = t.align || 'center'; x.fillText(t.t, clamp(X(t.x), L + 4, L + w - 4), Y(t.y)); }
   };
+}
+
+/* 그래프를 누르거나 끌면 그 가로축 값(시간)으로 가요: cb(값) */
+export function pick(cv, cb) {
+  cv.style.touchAction = 'none'; cv.style.cursor = 'pointer'; let down = false;
+  const at = e => { const g = cv._g; if (!g) return; const r = cv.getBoundingClientRect(); cb(clamp(g.x0 + (e.clientX - r.left - g.L) / g.w * (g.x1 - g.x0), g.x0, g.x1)); };
+  cv.addEventListener('pointerdown', e => { down = true; cv.setPointerCapture(e.pointerId); at(e); });
+  cv.addEventListener('pointermove', e => { if (down) at(e); });
+  const up = () => { down = false; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 }
 
 /* '자세히' 버튼: 휴대폰에서는 아래에서 올라오는 판, 컴퓨터에서는 오른쪽 칸 안에서 펼쳐져요 */

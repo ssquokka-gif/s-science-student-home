@@ -65,7 +65,7 @@ body.ph{overflow:hidden;background:#0b1d24;--vh:100dvh}
 .ph .nogl{padding:20px;color:#fff}
 body[data-level="중"] .fx{display:none!important}
 @media (min-width:900px){
- .ph .app{grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:auto minmax(0,1fr) 230px auto;grid-template-areas:"bar bar" "view side" "graph side" "fx side"}
+ .ph .app{grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:auto minmax(0,1fr) minmax(150px,32dvh) auto;grid-template-areas:"bar bar" "view side" "graph side" "fx side"}
  .ph .bar{padding:6px 16px;gap:0 14px}
  .ph .bar h1{flex:none;font-size:19px}
  .ph .tabs{order:0;width:auto;margin:0 auto;overflow:visible}
@@ -111,9 +111,10 @@ body[data-level="중"] .fx{display:none!important}
 .ph .side .l.keep{display:block!important}
 .ph .rgs .seg button{padding:0 3px}
 @media (min-width:900px){.ph .rg{font-size:14.5px}}
-.ph .rg.v{flex-direction:column;align-items:stretch;gap:0;flex:1}
+.ph .rg.v{flex-direction:column;align-items:stretch;gap:6px;flex:1;font-size:15px}
 .ph .rg.v span{min-width:0}
-.ph .rg.v input{height:26px}
+.ph .rg.v input{height:36px;margin:0}
+.ph .rg.v output{font-size:16px;margin-left:6px}
 .ph .nums3{gap:3px}.ph .nums3 div{padding:2px 4px}
 @media (max-width:899px){.ph .gr{height:clamp(100px,17dvh,140px)}}
 /* 고정 폭 식 */
@@ -139,3 +140,7 @@ body[data-level="중"] .ph .tabs .hi2,body[data-level="중"].ph .tabs .hi2{visib
 .ph .nums3 dd{white-space:nowrap}
 .ph .nums3 dt{white-space:nowrap}
 .ph .nums3 dd small{display:block;font-size:10.5px;font-weight:700;color:var(--sub);line-height:1.1}
+
+.ph .say:empty{display:none}
+@media (max-width:899px) and (max-height:700px){.ph .nums3{display:none}}
+@media (max-width:440px){.ph[data-level] .bar h1{display:none}}

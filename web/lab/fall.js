@@ -1,7 +1,7 @@
 // 자유 낙하 실험실: 1 자유 낙하(질량·공기 저항) · 2 수평으로 던진 물체와 비교(고등학교)
 // 식은 책(완자 통합과학1, 오투 중3)에 나온 것만 써요: 가속도 = 속도 변화량 ÷ 걸린 시간, 중력 가속도 g = 9.8 m/s²
 import { T, $, V, clamp, mat, mesh, rbox, cyl, tex, arrow3, createBench, seg, html, chrome, todo, level, snd } from './bench.js';
-import { gplot, sheet, num, G, eq } from './phys.js';
+import { gplot, sheet, num, G, eq, pick } from './phys.js';
 const app = $('app'), bench = createBench(app);
 const hint = t => { $('hint').textContent = t; $('hint').classList.toggle('off', !t); };
 const K1 = .1, H1 = 78.4, K2 = .3, H2 = 19.6;
@@ -52,9 +52,9 @@ function build() {
   f.ob.forEach(o => { o.s = 0; o.v = 0; o.land = null; o.pts = [[0, 0]]; o.sp = [[0, 0]]; });
   lbO.forEach((l, i) => { const o = f.ob[i]; l.on = !!o; if (o) l.set(o.n); });
   dL.concat(dR).forEach(l => l.on = false); lbS.on = false;
-  f.t = 0; f.run = false; f.done = false; f.rec = [{ t: 0, s: 0, v: 0, y: yOf(f.ob[0], 0) }]; place();
+  f.t = 0; f.run = false; f.done = false; f.hold = false; f.rec = [{ t: 0, s: 0, v: 0, y: yOf(f.ob[0], 0) }]; place();
 }
-function place() { f.ob.forEach((o, i) => { o.m.position.set(o.x, yOf(o, o.s), 0); lbO[i].pos.set(o.x, H1 * K1 + 1.0, 0); lbO[i].on = !(f.run || f.done); }); }
+function place() { f.ob.forEach((o, i) => { o.m.position.set(o.x, yOf(o, o.s), 0); lbO[i].pos.set(o.x, H1 * K1 + 1.0, 0); lbO[i].on = !(f.run || f.done || f.t > 0); }); }
 function ghost(k) {
   f.ob.forEach(o => { const g = sph(o.r, flat(o.c, .38), [o.x, yOf(o, o.s), 0]); if (o.n === '깃털') { g.geometry = new T.SphereGeometry(o.r * 1.2, 16, 10); g.scale.set(.5, 1.2, .2); } GH1.add(g); });
   const o = f.ob[0], y = yOf(o, o.s), ln = new T.Mesh(new T.BoxGeometry(5.6, .018, .02), flat('#ffffff', .5)); ln.position.set(0, y, 0); GH1.add(ln);
@@ -70,7 +70,7 @@ function advance(dt) {
   let rem = dt;
   while (rem > 1e-9) {
     const nxt = Math.floor(f.t + 1e-9) + 1, h = Math.min(rem, 1 / 240, nxt - f.t);
-    f.ob.forEach(o => { if (o.land !== null) return; const a = f.air ? G - G / (o.vt * o.vt) * o.v * Math.abs(o.v) : G; o.s += o.v * h + .5 * a * h * h; o.v += a * h; if (o.s >= H1 - 1e-7) { o.s = H1; o.land = f.t + h; snd.plop(); } });
+    f.ob.forEach(o => { if (o.land !== null) return; const a = f.air ? G - G / (o.vt * o.vt) * o.v * Math.abs(o.v) : G; o.s += o.v * h + .5 * a * h * h; o.v += a * h; if (o.s >= H1 - 1e-7) { o.s = H1; o.land = f.t + h; if (!f.q) snd.plop(); } });
     f.t += h; rem -= h;
     f.ob.forEach(o => { if (o.land === null || f.t - o.land < 1e-6) { o.pts.push([f.t, o.v]); o.sp.push([f.t, o.s]); } });
     if (Math.abs(f.t - Math.round(f.t)) < 1e-7 && f.t <= 4.0001) { f.t = Math.round(f.t); ghost(f.t); }
@@ -83,9 +83,9 @@ let eqF;
 S1.tick = dt => {
   if (f.run) advance(dt * (slow ? .5 : 1)); place();
   const o = f.ob[0], v = o.v, t = f.t, s = o.s;
-  html($('cap'), f.run || f.done ? `시간 <b>${pad(t)}</b> s · 속력 <b>${pad(v)}</b> m/s` : '');
+  html($('cap'), f.t > 0 ? `시간 <b>${pad(t)}</b> s · 속력 <b>${pad(v)}</b> m/s` : '');
   // 아래쪽 요약: 이동 거리와 평균 속력(= 이동 거리 ÷ 걸린 시간)
-  lbS.on = (f.run || f.done) && t > 0; html(lbS.e, `<span class="d">이동 거리 <b>${pad(s)}</b> m</span> · <span class="a">평균 속력 <b>${pad(t > 0 ? s / t : 0)}</b> m/s</span>`);
+  lbS.on = t > 0; html(lbS.e, `<span class="d">이동 거리 <b>${pad(s)}</b> m</span> · <span class="a">평균 속력 <b>${pad(t > 0 ? s / t : 0)}</b> m/s</span>`);
   eqF.set({ a: t > .05 ? pad(v / t) : '9.8', dv: pad(v), dt: pad(t) });
   // 칸이 좁아 겹치는 표시는 위쪽(작은 구간)부터 숨겨요
   const pxu = bench.view.clientHeight / 10.6; let last = -1e9;
@@ -95,7 +95,7 @@ S1.tick = dt => {
 // 글은 한 줄만
 function msg() {
   const two = f.mode === 'feather'; let m = '';
-  if (!f.run && !f.done) m = two ? '같은 높이에서 동시에 놓아요.' : '1 kg, 5 kg, 10 kg 공을 같은 높이에서 놓아요.';
+  if (f.t === 0) m = two ? '같은 높이에서 동시에 놓아요.' : '1 kg, 5 kg, 10 kg 공을 같은 높이에서 놓아요.';
   else if (f.done) m = !two ? '세 공이 동시에 닿았어요.' : !f.air ? '둘이 함께 닿았어요.' : '깃털은 공기 저항 때문에 천천히 떨어져요.';
   html($('msg'), m);
 }
@@ -103,7 +103,7 @@ let g1 = 'v';
 const GR1 = gplot($('graph'), () => {
   const s = g1 === 's', top = s ? 80 : 49, p = i => (s ? f.ob[i].sp : f.ob[i].pts);
   return { x: [0, 4, .5], y: s ? [0, 80, 10] : [0, 49, 9.8], xl: '시간(s)', yl: s ? '이동 거리(m)' : '속력(m/s)',
-    series: f.ob.map((o, i) => ({ pts: p(i), color: o.c, w: o.w })),
+    vline: f.t > 0 ? Math.min(f.t, 4) : null, series: f.ob.map((o, i) => ({ pts: p(i), color: o.c, w: o.w })),
     texts: f.ob.map((o, i) => ({ x: .12 + i * (f.mode === 'balls' ? .95 : 1.1), y: top * .92, t: '● ' + o.n, color: o.c, align: 'left' })) };
 });
 function tb1() {
@@ -147,17 +147,17 @@ const pos2 = () => {
   const t = q.t, y = (H2 - .5 * G * t * t) * K2 + R2, vy = G * t, x = q.v0 * t * K2;
   A.position.set(0, y, .72); B.position.set(x, y, -.2);
   arA.set(A.position, V(0, -1, 0), vy * .09); arB.set(B.position, V(0, -1, 0), vy * .09);
-  if (q.run || q.done) arBx.set(B.position, V(1, 0, 0), q.v0 * .09); else arBx.visible = false;
-  l2a.on = l2b.on = !(q.run || q.done);
+  if (q.t > 0) arBx.set(B.position, V(1, 0, 0), q.v0 * .09); else arBx.visible = false;
+  l2a.on = l2b.on = !(q.t > 0);
   shG.position.set(x, .06, -.2); shV.position.set(X0, y, -.2);
-  lnH.visible = lnV.visible = q.run || q.done;
+  lnH.visible = lnV.visible = q.t > 0;
   lnH.scale.x = Math.max(.001, x - X0); lnH.position.set((x + X0) / 2, y, -.2); lnV.scale.y = Math.max(.001, y - .06); lnV.position.set(x, (y + .06) / 2, -.2);
 };
 function ghost2(t) {
   const y = (H2 - .5 * G * t * t) * K2 + R2, x = q.v0 * t * K2, dot = (c, p) => { const m = new T.Mesh(new T.CylinderGeometry(.1, .1, .05, 16), flat(c)); m.rotation.x = Math.PI / 2; m.position.set(...p); return m; };
   GH2.add(sph(R2, flat('#ff6b5a', .4), [0, y, .72]), sph(R2, flat('#4da3ff', .4), [x, y, -.2]), dot('#4de39a', [x, .06, -.2]), dot('#ff9f5a', [X0, y, -.2])); q.rec.push(t);
 }
-function reset2() { while (GH2.children.length) GH2.remove(GH2.children[0]); q.t = 0; q.run = false; q.done = false; q.gh = 0; q.rec = []; $('run').textContent = '던지기'; pos2(); }
+function reset2() { while (GH2.children.length) GH2.remove(GH2.children[0]); q.t = 0; q.run = false; q.done = false; q.hold = false; q.gh = 0; q.rec = []; $('run').textContent = '던지기'; pos2(); }
 S2.tick = dt => {
   if (q.run) {
     let rem = dt * (slow ? .5 : 1);
@@ -167,14 +167,14 @@ S2.tick = dt => {
     }
   }
   pos2(); GR2();
-  html($('cap'), q.run || q.done ? `시간 <b>${pad(q.t)}</b> s · 연직 <b>${pad(G * q.t)}</b> m/s` : '');
-  html($('msg'), q.done ? '같은 높이라서 A, B가 동시에 닿았어요.' : q.run ? '' : `A는 놓고, B는 수평으로 ${q.v0} m/s로 던져요.`);
+  html($('cap'), q.t > 0 ? `시간 <b>${pad(q.t)}</b> s · 연직 <b>${pad(G * q.t)}</b> m/s` : '');
+  html($('msg'), q.done ? '같은 높이라서 A, B가 동시에 닿았어요.' : q.t > 0 ? '' : `A는 놓고, B는 수평으로 ${q.v0} m/s로 던져요.`);
 };
 let g2 = 'vy';
 const GR2 = gplot($('graph'), () => {
   const vx = g2 === 'vx', pts = (fn, t1) => { const r = []; for (let t = 0; t <= t1 + 1e-9; t += .05) r.push([t, fn(t)]); return r; }, t1 = q.t;
   const A_ = vx ? pts(() => 0, t1) : pts(t => G * t, t1), B_ = vx ? pts(() => q.v0, t1) : pts(t => G * t, t1);
-  return { x: [0, 2, .2], y: vx ? [0, 15, 3] : [0, 19.6, 4.9], xl: '시간(s)', yl: vx ? '수평 속력(m/s)' : '연직 속력(m/s)',
+  return { x: [0, 2, .2], vline: q.t > 0 ? q.t : null, y: vx ? [0, 15, 3] : [0, 19.6, 4.9], xl: '시간(s)', yl: vx ? '수평 속력(m/s)' : '연직 속력(m/s)',
     series: [{ pts: A_, color: '#ff6b5a', w: 7 }, { pts: B_, color: '#4da3ff', w: 3, dash: vx ? [] : [7, 6] }],
     texts: [{ x: .06, y: vx ? 13.6 : 18, t: '● A', color: '#ff6b5a', align: 'left' }, { x: .42, y: vx ? 13.6 : 18, t: '● B', color: '#4da3ff', align: 'left' }, ...(vx ? [] : [{ x: .5, y: 11, t: '두 선이 겹쳐요', color: '#fff', align: 'left', size: 12 }])] };
 });
@@ -203,7 +203,13 @@ function go(t) {
     : '<li>B는 수평 방향으로 힘을 받지 않아 <b>등속 직선 운동</b>을 해요(바닥 그림자 간격이 같아요).</li><li>연직 방향으로는 중력만 받아 A와 같은 <b>자유 낙하 운동</b>을 해요(옆 띠 그림자가 A와 같아요).</li><li>그래서 A와 B는 동시에 닿아요.</li>';
 }
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.t); };
-$('run').onclick = () => { snd.wake(); if (tab === 'free') { if (f.run) return; if (f.done) build(); f.run = true; hint(''); } else { if (q.run) return; if (q.done) reset2(); q.run = true; } };
+$('run').onclick = () => { snd.wake();
+  if (tab === 'free') { if (f.run) return; if (f.hold && !f.done) { f.hold = false; f.run = true; $('run').textContent = '떨어뜨리기'; return; } if (f.done || f.hold) build(); f.run = true; hint(''); }
+  else { if (q.run) return; if (q.hold && !q.done) { q.hold = false; q.run = true; $('run').textContent = '던지기'; return; } if (q.done || q.hold) reset2(); q.run = true; } };
+// 그래프를 누르거나 끌면 그 시간의 장면으로 가서 멈춰요
+pick($('graph'), x => { snd.wake();
+  if (tab === 'free') { build(); if (x > .02) { f.q = true; advance(Math.min(x, 4)); f.q = false; } f.run = false; f.hold = x > .02; if (f.hold) $('run').textContent = f.done ? '다시 떨어뜨리기' : '계속'; place(); }
+  else { reset2(); const n = Math.floor(x / .2 + 1e-9); for (let i = 1; i <= n; i++) ghost2(+(i * .2).toFixed(1)); q.gh = n; q.t = x; q.hold = x > .02; q.done = x >= 2 - 1e-6; if (q.hold) $('run').textContent = q.done ? '다시 던지기' : '계속'; } });
 $('reset').onclick = () => { if (tab === 'free') { build(); $('run').textContent = '떨어뜨리기'; } else reset2(); };
 $('slow').onclick = () => { slow = !slow; $('slow').setAttribute('aria-pressed', slow); $('slow').textContent = slow ? '보통 속도' : '천천히'; };
 seg('mode', v => { f.mode = v; $('rAir').hidden = v !== 'feather' || tab !== 'free'; build(); $('run').textContent = '떨어뜨리기'; });
