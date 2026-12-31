@@ -1,5 +1,6 @@
 // 학부모 화면: 주소의 ?k= 열쇠로 한 학생의 도착·숙제 결과·다음 숙제·수업 요약을 보여 줘요.
 import { DEMO, sb, esc } from './api.js';
+import { wtReport } from './wtest.js';
 
 const $ = s => document.querySelector(s);
 // 학부모 열쇠: 주소 ?k= → /p/열쇠 → 이 휴대폰에 저장해 둔 것. 아이폰 홈 화면 앱이 주소 뒤쪽을 잃어도 다시 찾게 해요.
@@ -38,14 +39,19 @@ const SAMPLE = { me: { name: '김민준', class: '통합과학1' }, today: '2026
   extra: { pages: '오투 통합과학 36~41쪽', next_lesson: { day: '2026-12-15', start: '17:00' }, redo: { all: 4, done: 3, last: { done: true } },
     exams: [{ name: '2학기 기말고사', day: '2026-12-22', range: '오투 통합과학 120~180쪽, 학교 프린트 3~5' }] },
   sibs: [{ name: '김민준', class: '통합과학1', key: 'demo', me: true }, { name: '김서연', class: '중등 과학', key: 'demo', me: false }],
+  tests: [
+    { name: '1주차 주간 TEST', day: '2026-11-21', score: 100, avg: 86, rank: 1, n: 37, top: 100, dist: [3, 5, 12, 16, 1] },
+    { name: '2주차 주간 TEST', day: '2026-11-28', score: 93, avg: 76, rank: 3, n: 37, top: 100, dist: [4, 7, 12, 13, 1] },
+    { name: '3주차 주간 TEST', day: '2026-12-05', score: 100, avg: 91.5, rank: 1, n: 36, top: 100, dist: [1, 3, 10, 18, 4] },
+    { name: '4주차 주간 TEST', day: '2026-12-12', score: 90, avg: 66.8, rank: 2, n: 37, top: 95, dist: [6, 10, 12, 9, 0] }],
   notices: [{ title: '12월 24~26일 휴원', body: '크리스마스 연휴로 24~26일은 수업이 없어요. 27일부터 평소대로 해요.', at: '2026-12-11T09:00:00+09:00' }] };
 
 async function load(){
   if (DEMO || K === 'demo') return { ...SAMPLE, sample: true };
   if (!/^[0-9a-f-]{36}$/i.test(K)) throw new Error('no_key');
-  const [a, b, c, f] = await Promise.all([sb.rpc('parent_report', { p_key: K }), sb.rpc('parent_extra', { p_key: K }), sb.rpc('parent_notices', { p_key: K }), sb.rpc('parent_siblings', { p_key: K })]);
+  const [a, b, c, f, wt] = await Promise.all([sb.rpc('parent_report', { p_key: K }), sb.rpc('parent_extra', { p_key: K }), sb.rpc('parent_notices', { p_key: K }), sb.rpc('parent_siblings', { p_key: K }), sb.rpc('parent_tests', { p_key: K })]);
   if (a.error) throw a.error; sb.rpc('parent_seen', { p_key: K }).then(() => {}, () => {});   // 선생님 화면에 '리포트 봄' (16_plan_alerts.sql)
-  a.data.extra = b.error ? null : b.data; a.data.notices = c.error ? [] : c.data || []; a.data.sibs = f.error ? [] : f.data || []; return a.data;
+  a.data.extra = b.error ? null : b.data; a.data.notices = c.error ? [] : c.data || []; a.data.sibs = f.error ? [] : f.data || []; a.data.tests = wt.error ? [] : wt.data || []; return a.data;
 }
 
 let R;
@@ -94,9 +100,14 @@ function nextLesson(big){
 
 // 학원 공지 (최근 2주, 15_wrong_notice.sql)
 const notices = () => (R.notices || []).map(n => `<section class="blk notice"><span class="day-tag">학원 공지 · ${new Date(n.at).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', timeZone: 'Asia/Seoul' })}</span><h2 class="h2">${esc(n.title)}</h2><p class="sub" style="white-space:pre-line">${esc(n.body)}</p></section>`).join('');
+// 최근 열흘 안에 공개된 주간 테스트가 있으면 '이번 달' 탭으로 안내
+function testBanner(){
+  const t = R.tests?.[R.tests.length - 1]; if (!t || ddays(t.day) < -10) return '';
+  return `<a class="blk notice" href="#month" style="display:block;color:inherit;text-decoration:none"><span class="day-tag">${esc(t.name)}</span><h2 class="h2">${t.score}점 · 반 ${t.n}명 중 ${t.rank}등</h2><p class="sub">반 평균 ${t.avg}점 · 점수 분포와 성적 추이는 눌러서 보세요</p></a>`;
+}
 function today(){
   const r = R.report;
-  let h = notices() + arrival();
+  let h = notices() + arrival() + testBanner();
   if (!r) return h + `<div class="empty"><b>아직 보낸 리포트가 없어요</b>수업이 끝나고 선생님이 확인한 뒤 숙제 결과와 다음 숙제를 보내 드려요.</div>`;
   const sc = r.hw?.score, n = sc?.n, ok = n != null ? n - sc.w : null;
   const tag = r.day !== R.today ? `<span class="day-tag">${mdw(r.day)} 리포트</span><br>` : '';
@@ -128,7 +139,7 @@ function today(){
 function month(){
   const m = R.month, t = R.trend || [];
   const avg = t.length ? Math.round(t.reduce((a, x) => a + x.rate, 0) / t.length) : null;
-  let h = '';
+  let h = R.tests?.length ? `<section class="blk rv" style="border-top:0"><span class="lbl-s">주간 테스트</span>${wtReport(R.tests, { who: '우리 아이' })}</section>` : '';
   if (t.length >= 2) h += `<div class="chart" id="trend"><svg aria-label="숙제 정답률 추이"></svg><div class="tip"></div></div>`;
   const first = t[0]?.rate, last = t[t.length - 1]?.rate;
   const head = t.length >= 2 ? (last > first ? `숙제 정답률이<br>${first}%에서 ${last}%로 올랐어요` : last < first ? `숙제 정답률이<br>${first}%에서 ${last}%로 내려갔어요` : `숙제 정답률이<br>${last}%로 꾸준해요`) : '이번 달 기록';

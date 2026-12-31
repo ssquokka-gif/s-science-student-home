@@ -102,7 +102,7 @@ function tabs(){
     ['hw', '숙제', notDone || '', notDone > 0, '숙제', 'note'],
     ['qa', '질문게시판', H.questions.length || '', false, '질문', 'ask'],
     ['lb', '자료실', H.materials.length || '', false, '자료', 'folder'],
-    ['gr', '내 성적', H.scores.length ? H.scores.length + '회' : '', false, '성적', 'chart']];
+    ['gr', '내 성적', (H.tests?.length || H.scores.length) ? (H.tests?.length || H.scores.length) + '회' : '', false, '성적', 'chart']];
 }
 function render(){
   $('whoName').textContent = `${H.me.class} ${H.me.name}`;
@@ -245,6 +245,7 @@ const V = {
   lb: () => `<h2>수강생 자료실</h2>${H.materials.length ? `<div class="scroll"><table><thead><tr><th>자료</th><th>종류</th><th>올린 날</th><th></th></tr></thead><tbody>${H.materials.map(m => { const url = student.fileUrl(m.path); return `<tr><td>${esc(m.title)}</td><td>${esc(m.kind)}</td><td>${kdate(m.date)}</td><td>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">받기</a>` : '<span class="meta">시안</span>'}</td></tr>`; }).join('')}</tbody></table></div>` : empty('아직 올라온 자료가 없어요.')}`,
   gr: () => { const s = H.scores, u = H.hw?.units || [];
     const units = u.length ? `<h2 style="margin-top:32px">단원별 숙제 정답률</h2><div class="bars">${u.map(x => `<div class="br"><span>${esc(x.unit)}</span><div class="track"><i style="width:${Math.max(0,Math.min(100,+x.rate))}%"></i></div><b>${esc(x.rate)}%</b></div>`).join('')}</div><p class="note">틀린 번호를 적은 숙제로 계산해요. 맨 위가 가장 약한 단원이에요.</p>` : '';
+    if (H.tests?.length) return `<h2>내 성적</h2>${wtReport(H.tests)}${units}`;
     if (!s.length) return `<h2>내 성적</h2>${empty('아직 기록된 시험이 없어요.')}${units}`;
     const d = s[s.length-1].score - s[0].score;
     return `<h2>내 성적</h2><div class="split"><div class="bars">${s.map(x => `<div class="br"><span>${esc(x.test)}</span><div class="track"><i style="width:${Math.max(0,Math.min(100,+x.score))}%"></i></div><b>${esc(x.score)}</b></div>`).join('')}</div><div class="panel"><h3>${s.length > 1 ? (d >= 0 ? `첫 시험보다 ${d}점 올랐어요` : `첫 시험보다 ${-d}점 내려갔어요`) : '첫 시험 기록이에요'}</h3><p class="meta">가장 최근 ${esc(s[s.length-1].test)} 반 평균 ${esc(s[s.length-1].avg ?? '-')}점</p></div></div>${units}`; }
