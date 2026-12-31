@@ -56,7 +56,8 @@ function ui() {
     bk.forEach((b, i) => { if (b.n !== s.n[i]) setN(i, s.n[i]); const m = model(s.n[i]); b.info.set(s.done ? `pH ${fp(m.pH)}` : `A⁻ ${s.n[i]}개`); b.lq.tint(new T.Color(s.done ? '#f4d8b8' : '#d9eef4'), .32); b.lab.set(`(${GR[i]})`); });
     $('ions').innerHTML = colName.map(([k, t]) => `<button type="button" style="--k:${KD[k][0]}"><i></i><span>${t}</span><b>${GR.map((g, i) => `(${g}) ${k === 'HA' ? N0 - s.n[i] : s.n[i]}`).join('  ')}</b></button>`).join('');
     if (!s.done) { html($('say'), s.pick.length ? `${s.pick.length}개 골랐어요. 다음으로 강한 산을 누르세요.` : '세 비커 속 이온(A⁻)을 세어 보세요. 가장 강한 산은 어느 것일까요?'); html($('why'), '<li><b>1단계</b> 세 비커는 농도(0.1 M)와 부피가 같아요.</li><li><b>2단계</b> 이온화한 비율은 (이온 수) ÷ 24예요. 이온이 많을수록 많이 이온화했어요.</li><li><b>3단계</b> 같은 농도에서 많이 이온화한 쪽이 <b>강산</b>이에요.</li>'); }
-    else { const good = s.pick.every((v, i) => v === o[i]), m = o.map(i => model(s.n[i])); html($('say'), good ? '맞아요! 이온이 가장 많은 쪽이 강산이에요.' : `아쉬워요. 강산부터 (${o.map(i => GR[i]).join(') > (')})예요.`);
+    else { if (!qDone[s.n.join()]) { qDone[s.n.join()] = 1; setTimeout(() => { if (s.tab === 'p' && s.done) mini('Q. pH가 가장 작은 용액은?', GR.map(g => `(${g})`), o[0], '이온이 가장 많은 (' + GR[o[0]] + ')이 pH가 가장 작아요.'); }, 900); }
+      const good = s.pick.every((v, i) => v === o[i]), m = o.map(i => model(s.n[i])); html($('say'), good ? '맞아요! 이온이 가장 많은 쪽이 강산이에요.' : `아쉬워요. 강산부터 (${o.map(i => GR[i]).join(') > (')})예요.`);
       html($('why'), `<li>이온화한 비율: ${o.map(i => `(${GR[i]}) ${(s.n[i] / N0 * 100).toFixed(0)} %`).join(' > ')}</li><li>이온이 많을수록 <b>Ka가 크고 [H₃O⁺]가 크고 pH는 작아요</b>. (${GR[o[0]]})의 pH ${fp(m[0].pH)}, (${GR[o[2]]})의 pH ${fp(m[2].pH)}예요.</li><li>짝염기의 세기는 반대로 약산일수록 강해요. 기포 발생도 강산이 더 활발하고 전기 전도도도 더 커요.</li>`); }
     fx.set({ g0: { t: `${s.n[0]}개`, n: s.n[0] / N0, v: s.n[0], q: .1 }, g1: { t: `${s.n[1]}개`, n: s.n[1] / N0, v: s.n[1], q: .1 }, g2: { t: `${s.n[2]}개`, n: s.n[2] / N0, v: s.n[2], q: .1 } }, 1);
   } else if (s.tab === 'b') {
@@ -82,7 +83,7 @@ function ui() {
   }
 }
 function dilute() {
-  const d = dState(); if (!d.ok) return; s.dil = 1; const w0 = solve(d.K, d.C), w = solve(d.K, d.C / 100), st = solve(1e9, d.C), st2 = solve(1e9, d.C / 100); tdD.ok('dil'); ui();
+  const d = dState(); if (!d.ok) return; if (!qDone.d) { qDone.d = 1; setTimeout(() => mini('Q. 100배 묽힐 때 pH가 더 많이 오르는 쪽은?', ['강산', '약산'], 0, '강산은 pH가 2 올라가고 약산은 1쯤 올라가요.'), 900); } s.dil = 1; const w0 = solve(d.K, d.C), w = solve(d.K, d.C / 100), st = solve(1e9, d.C), st2 = solve(1e9, d.C / 100); tdD.ok('dil'); ui();
   html($('say'), '100배 묽혔어요. pH는 얼마나 커졌을까요?'); html($('why'), `<li><b>약산 HA</b>: pH ${fp(w0.pH)} → ${fp(w.pH)} (<b>${(w.pH - w0.pH).toFixed(1)}</b> 커져요)</li><li><b>강산</b>: pH ${fp(st.pH)} → ${fp(st2.pH)} (<b>${(st2.pH - st.pH).toFixed(1)}</b> 커져요)</li><li>Ka는 온도가 같으면 그대로예요. 약산은 묽을수록 더 많이 이온화해 [H₃O⁺]가 덜 줄어요.</li>`);
 }
 
@@ -94,16 +95,27 @@ function bars(vals, names, max, step, unit, title) {
   x.fillStyle = '#e6f1f2'; x.textAlign = 'left'; x.fillText(title, 8, 12);
   const n = vals.length, bw = Math.min(110, w / (n + 1)); vals.forEach((v, i) => { const cx = L + w * (i + .5) / n, top = Y(v); x.fillStyle = '#55d494'; x.fillRect(cx - bw / 2, top, bw, Y(0) - top); x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = FONT(sm ? 13 : 17); x.fillText(unit(v), cx, top - (sm ? 9 : 13)); x.font = FONT(sm ? 12 : 15); x.fillStyle = '#9fe6c0'; x.fillText(names[i], cx, Y(0) + (sm ? 13 : 20)); });
 }
+
+/* ---------- 실험 끝 한 문제 ---------- */
+let mqT = 0, qDone = {};
+function mini(q, opts, right, note) {
+  const m = $('mq'); m.hidden = false; clearTimeout(mqT);
+  m.innerHTML = `<b>${q}</b><div class="o">${opts.map((o, i) => `<button type="button" data-i="${i}">${o}</button>`).join('')}</div><small hidden></small>`;
+  m.querySelectorAll('button').forEach(b => b.onclick = () => { const i = +b.dataset.i; m.querySelectorAll('button').forEach(x => { x.disabled = true; }); b.classList.add(i === right ? 'ok' : 'no'); m.querySelectorAll('button')[right].classList.add('ok'); const sm = m.querySelector('small'); sm.hidden = false; sm.textContent = (i === right ? '맞아요! ' : '아쉬워요. ') + note; mqT = setTimeout(() => { m.hidden = true; }, 3800); });
+}
+let xbT = 0;
+let gm = { L: 46, w: 300 };
 function dilGraph() {
-  const f = fitCv($('graph')); if (!f) return; const { x, W, H } = f, sm = H < 170, L = sm ? 30 : 46, B = sm ? 36 : 48, Tp = sm ? 12 : 24, w = W - L - 56, h = H - B - Tp, d = dState(); if (!d.ok) return;
+  const f = fitCv($('graph')); if (!f) return; const { x, W, H } = f, sm = H < 170, L = sm ? 30 : 46, B = sm ? 36 : 48, Tp = sm ? 12 : 24, h = Math.min(H - B - Tp, Math.round((W - L - 56) / 1.05)), w = Math.min(W - L - 56, Math.round(h * 1.4)), d = dState(); if (!d.ok) return;
+  gm = { L, w };
   const X = v => L + v / 3 * w, Y = v => Tp + h - v / 8 * h; x.font = FONT(sm ? 11 : 13); x.textBaseline = 'middle'; x.textAlign = 'right';
   for (let v = 0; v <= 8; v++) { x.strokeStyle = v ? 'rgba(160,205,215,.14)' : 'rgba(200,228,232,.6)'; x.beginPath(); x.moveTo(L, Y(v) + .5); x.lineTo(L + w, Y(v) + .5); x.stroke(); if (!sm || v % 2 === 0) { x.fillStyle = '#a9c4c9'; x.fillText(v, L - 6, Y(v)); } }
   x.textAlign = 'center'; ['처음', '10배', '100배', '1000배'].forEach((t, i) => { x.fillStyle = '#a9c4c9'; x.fillText(t, X(i), Tp + h + 13); x.strokeStyle = 'rgba(160,205,215,.14)'; x.beginPath(); x.moveTo(X(i) + .5, Tp); x.lineTo(X(i) + .5, Tp + h); x.stroke(); });
   x.fillStyle = '#e6f1f2'; x.textAlign = 'left'; x.fillText('pH', 6, 8); x.textAlign = 'right'; x.fillText(sm ? '묽힐수록 →' : '묽힌 배수 (오른쪽일수록 묽어요)', L + w + 50, Tp + h + (sm ? 29 : 32));
-  const line = (K, col, nm) => { x.strokeStyle = col; x.lineWidth = 3; x.beginPath(); for (let t = 0; t <= 3.001; t += .1) { const p = solve(K, d.C / 10 ** t).pH; t ? x.lineTo(X(t), Y(p)) : x.moveTo(X(t), Y(p)); } x.stroke(); const e = solve(K, d.C / 1000).pH; x.fillStyle = col; x.textAlign = 'left'; x.font = FONT(sm ? 12 : 14); x.fillText(nm, X(3) + 6, Y(e)); };
+  const line = (K, col, nm) => { x.strokeStyle = col; x.lineWidth = 3; x.beginPath(); for (let t = 0; t <= 3.001; t += .1) { const p = solve(K, d.C / 10 ** t).pH; t ? x.lineTo(X(t), Y(p)) : x.moveTo(X(t), Y(p)); } x.stroke(); const e = solve(K, d.C / 1000).pH; x.fillStyle = col; x.textAlign = 'left'; x.font = FONT(sm ? 12 : 14); x.fillText(nm, X(0) + 10, Y(solve(K, d.C).pH) - 12); };
   line(1e9, '#ffc552', '강산'); line(d.K, '#6aa8ff', '약산');
   [[0, 1e9], [0, d.K]].forEach(([t, K]) => { x.fillStyle = '#fff'; x.beginPath(); x.arc(X(t), Y(solve(K, d.C).pH), 5, 0, 7); x.fill(); });
-  if (s.dil) [['#ffc552', 1e9], ['#6aa8ff', d.K]].forEach(([c, K]) => { x.fillStyle = c; x.beginPath(); x.arc(X(2), Y(solve(K, d.C / 100).pH), 7, 0, 7); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke(); });
+  const dt = s.dil ? (s.dt ?? 2) : s.dt; if (dt != null) { x.strokeStyle = 'rgba(255,255,255,.55)'; x.setLineDash([4, 4]); x.beginPath(); x.moveTo(X(dt), Tp); x.lineTo(X(dt), Tp + h); x.stroke(); x.setLineDash([]); [['#ffc552', 1e9], ['#6aa8ff', d.K]].forEach(([c, K], i) => { const p = solve(K, d.C / 10 ** dt).pH; x.fillStyle = c; x.beginPath(); x.arc(X(dt), Y(p), 7, 0, 7); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke(); x.font = FONT(sm ? 12 : 14); x.fillStyle = '#fff'; x.textAlign = dt > 2.2 ? 'right' : 'left'; x.fillText(p.toFixed(1), X(dt) + (dt > 2.2 ? -11 : 11), Y(p) + (i ? 12 : -12)); }); x.textAlign = dt > 2.2 ? 'right' : 'left'; x.fillStyle = '#fff'; x.fillText(`${Math.round(10 ** dt)}배`, X(dt) + (dt > 2.2 ? -6 : 6), Tp + 9); }
 }
 
 S1.tick = dt => {
@@ -120,11 +132,12 @@ S1.tick = dt => {
 
 $('rank').onclick = e => { const b = e.target.closest('button'); if (!b || s.done) return; s.act = 1; s.pick.push(+b.dataset.i); if (s.pick.length === 3) { const good = order().every((v, i) => v === s.pick[i]); s.done = true; if (good) { s.ok++; tdP.ok('one'); if (s.ok >= 3) tdP.ok('three'); } } ui(); };
 $('newq').onclick = () => { s.n = []; ui(); }; $('clr').onclick = () => { s.pick = []; s.done = false; ui(); };
-$('xb').oninput = () => { s.act = 1; s.xb = +$('xb').value; ui(); };
-$('cc').oninput = () => { s.act = s.acs = 1; s.ci = +$('cc').value; s.dil = 0; ui(); }; $('ph').oninput = () => { s.act = s.acs = 1; s.ph = +$('ph').value; s.dil = 0; ui(); };
-$('dil').onclick = () => { s.act = 1; dilute(); }; $('und').onclick = () => { s.dil = 0; ui(); };
+$('xb').oninput = () => { s.act = 1; s.xb = +$('xb').value; ui(); clearTimeout(xbT); xbT = setTimeout(() => { const r = s.xb / 2; if (qDone.b || s.tab !== 'b' || r === 1 || r === 2) return; qDone.b = 1; mini(`Q. (나)의 [B⁻]가 (가)의 ${r}배예요. Ka는 약 몇 배?`, [`${r}배`, `${+(r * r).toFixed(2)}배`, `${r * 3}배`], 1, 'Ka ≈ x² ÷ 0.1 이라서 [B⁻]의 제곱에 비례해요.'); }, 1500); };
+$('cc').oninput = () => { s.act = s.acs = 1; s.ci = +$('cc').value; s.dil = 0; s.dt = null; ui(); }; $('ph').oninput = () => { s.act = s.acs = 1; s.ph = +$('ph').value; s.dil = 0; s.dt = null; ui(); };
+$('dil').onclick = () => { s.act = 1; s.dt = 2; dilute(); };
+$('graph').addEventListener('pointerdown', e => { if (s.tab !== 'd' || !dState().ok) return; const r = $('graph').getBoundingClientRect(); s.dt = clamp(Math.round((e.clientX - r.left - gm.L) / gm.w * 30) / 10, 0, 3); s.act = 1; s.gtap = 1; dilGraph(); }); $('und').onclick = () => { s.dil = 0; ui(); };
 const ST = { p: '세 비커의 이온 수를 세어 보세요', b: '막대가 높을수록 이온이 많이 생긴 거예요', d: 'pH와 농도로 Ka를 구하고, 100배 묽혀 보세요' };
-function go(t) { s.tab = t; s.dil = 0; fxTab = ''; document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t)); document.querySelectorAll('[data-p]').forEach(p => p.hidden = !p.dataset.p.split(' ').includes(t)); $('say')._h = $('why')._h = null; S1.view.size = t === 'p' ? [10.4, 4.6] : t === 'b' ? [7.4, 4.6] : [5.2, 4.6]; ui(); bench.home(); hint(ST[t]); history.replaceState(null, '', '#t-' + t); setTimeout(() => hint(''), 5500); }
+function go(t) { $('mq').hidden = true; s.tab = t; s.dil = 0; fxTab = ''; document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t)); document.querySelectorAll('[data-p]').forEach(p => p.hidden = !p.dataset.p.split(' ').includes(t)); $('say')._h = $('why')._h = null; S1.view.size = t === 'p' ? [10.4, 4.6] : t === 'b' ? [7.4, 4.6] : [5.2, 4.6]; ui(); bench.home(); hint(ST[t]); history.replaceState(null, '', '#t-' + t); setTimeout(() => hint(''), 5500); }
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.t); };
 const mq = matchMedia('(max-width:820px)'), fxP = $('fx').parentNode, place2 = () => { if (!mq.matches) $('more').open = true; (mq.matches ? $('fxslot') : fxP).appendChild($('fx')); if (!mq.matches) fxP.insertBefore($('fx'), fxP.querySelector('.scope')); };
 mq.addEventListener('change', place2); place2();
