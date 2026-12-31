@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>별의 일생 실험실 · S과학수학학원</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="bench.css"><link rel="stylesheet" href="cosmos.css"><link rel="modulepreload" href="../vendor/three.js">
+</head>
+<body class="cx"><div class="app" id="app">
+<header class="bar">
+  <a class="icb" href="/" aria-label="실험·게임 목록으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <h1>별의 일생 실험실</h1>
+</header>
+<section class="stage" aria-label="별의 진화">
+  <div class="view"><canvas class="gl" tabindex="0" aria-label="입체 우주 화면. 아래에서 별의 질량과 진화 단계를 골라요."></canvas><div class="lbs" aria-hidden="true"></div>
+    <div class="vbtn"><button id="mute" type="button" aria-label="소리 끄기" aria-pressed="false"><svg class="on" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg><svg class="off" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/></svg></button><button id="home" type="button" aria-label="처음 시점으로"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg></button><button id="wide" type="button" aria-label="크게 보기" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+    <div class="cx-hud"><div><small>별의 질량</small><b id="hm">-</b></div><div class="t"><small>지금 단계</small><b id="hs">-</b></div></div>
+    <div class="cx-star">
+      <canvas id="sec" role="img" aria-label="별의 단면. 층마다 만들어지는 원소와 힘의 방향을 보여 줘요."></canvas>
+      <div class="cx-mass"><span>질량</span><b id="mv">-</b><input id="ms" type="range" min="1" max="30" step="0.5" value="1" aria-label="별의 질량(태양의 몇 배)" style="grid-column:1/3"><div class="cx-ticks" id="ticks"></div></div>
+      <div class="cx-stg" id="stg"></div>
+    </div>
+  </div>
+</section>
+<aside class="cx-panel">
+  <p class="cx-say" id="say"></p>
+  <section class="quest cx-q" id="qbox">
+    <button class="cx-qh" id="qh" type="button" aria-expanded="false"><span>직접 해 보기 <output id="qn"></output></span><em id="qnow"></em><i></i></button>
+    <ul class="todo" id="todoA">
+      <li data-k="bal"><span>주계열성에서 중력과 내부 압력이 같은지 보기<small>힘이 평형이라 별의 크기가 일정해요</small></span></li>
+      <li data-k="sun"><span>질량을 태양 정도로 두고 끝까지 진화시키기<small>적색 거성 → 행성상 성운 → 백색 왜성이에요</small></span></li>
+      <li data-k="fe"><span>질량을 10배 이상으로 올려 철이 생기는 단계 찾기<small>초거성에서 중심부에 철까지 만들어져요</small></span></li>
+      <li data-k="heavy"><span>철보다 무거운 원소가 만들어지는 때 찾기<small>초신성 폭발 때 금, 구리, 납, 우라늄 등이 생겨요</small></span></li>
+      <li data-k="end"><span>질량을 25배 이상으로 올려 끝 모습 바꾸기<small>중성자별 대신 블랙홀이 돼요</small></span></li>
+    </ul>
+  </section>
+  <details class="cx-more" id="more"><summary>표로 정리 보기</summary>
+    <div class="cx-sheet">
+      <h3>핵융합 반응과 만들어지는 원소</h3>
+      <table><thead><tr><th>핵융합</th><th>생성 원소</th></tr></thead><tbody>
+        <tr><td>수소 핵융합</td><td>헬륨</td></tr><tr><td>헬륨 핵융합</td><td>탄소, 산소</td></tr>
+        <tr><td>탄소 핵융합</td><td>산소, 네온, 마그네슘</td></tr><tr><td>산소 핵융합</td><td>황, 규소</td></tr><tr><td>규소 핵융합</td><td>철</td></tr></tbody></table>
+      <h3>질량에 따른 진화</h3>
+      <table><thead><tr><th>태양 정도</th><th>태양의 10배 이상</th></tr></thead><tbody>
+        <tr><td>성운 → 원시별 → 주계열성 → 적색 거성 → 행성상 성운 → 백색 왜성</td><td>성운 → 원시별 → 주계열성 → 초거성 → 초신성 폭발 → 중성자별 또는 블랙홀</td></tr>
+        <tr><td>탄소·산소까지 생성</td><td>철까지 생성, 철보다 무거운 원소는 초신성 폭발 때</td></tr></tbody></table>
+      <p>단면 그림의 층 두께와 별의 크기는 이해를 돕도록 단순하게 그린 것이에요. 질량이 클수록 별의 수명은 짧아요.</p>
+    </div>
+  </details>
+</aside>
+</div>
+<script type="module" src="starlife.js"></script></body></html>
