@@ -21,6 +21,7 @@ function css(){
 .wt .wt-stats small{display:block;font-size:13px;color:var(--muted,#555)}
 .wt .wt-stats b{font-size:30px;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums;line-height:1.2}
 .wt .wt-stats b i{font-style:normal;font-size:14px;font-weight:600;color:var(--muted,#555);letter-spacing:0;margin-left:2px}
+@media(max-width:300px){.wt .wt-stats b{font-size:24px}.wt .wt-stats b i{font-size:12px;margin-left:1px}.wt .wt-stats>div{padding-left:8px}}
 .wt .wt-dist{display:grid;gap:7px}
 .wt .wt-dist div{display:grid;grid-template-columns:3.6em minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:14px}
 .wt .wt-dist .t{height:14px;border-radius:7px;background:var(--grid,#eee);overflow:hidden}
