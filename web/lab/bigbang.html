@@ -14,6 +14,7 @@
     <div class="vbtn"><button id="mute" type="button" aria-label="소리 끄기" aria-pressed="false"><svg class="on" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg><svg class="off" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/></svg></button><button id="home" type="button" aria-label="처음 시점으로"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg></button><button id="wide" type="button" aria-label="크게 보기" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
     <div class="cx-hud"><div><small>우주 나이</small><b id="age">-</b></div><div class="t"><small>온도</small><b id="tmp">-</b></div></div>
     <div class="cx-ratio" id="ratio"></div>
+    <div class="cx-op" id="op"></div>
     <div class="cx-leg" id="leg"></div>
     <div class="cx-tl">
       <button class="cx-play" id="play" type="button" aria-label="자동 재생"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg></button>
@@ -38,6 +39,8 @@
       <h3>우주 나이와 온도 (눈금은 10의 거듭제곱의 지수)</h3>
       <canvas id="graph" role="img" aria-label="우주 나이에 따른 온도 그래프. 점 A, B, C, D를 누르면 그 시점으로 가요."></canvas>
       <p>점을 누르면 그 시점으로 가요.</p>
+      <h3>시간이 지나면 (빅뱅 이후)</h3>
+      <table><tbody><tr><td>우주의 크기</td><td>▲ 커져요</td></tr><tr><td>온도</td><td>▼ 낮아져요</td></tr><tr><td>밀도</td><td>▼ 낮아져요</td></tr><tr><td>우주 전체의 질량</td><td>= 일정해요</td></tr></tbody></table>
       <h3>시점별로 정리</h3>
       <table id="tbl"><thead><tr><th></th><th>나이</th><th>온도</th><th>새로 생긴 것</th></tr></thead><tbody>
         <tr data-r="1"><td>A</td><td>10<sup>−35</sup>초</td><td>10<sup>27</sup> K</td><td>쿼크, 전자 같은 기본 입자</td></tr>

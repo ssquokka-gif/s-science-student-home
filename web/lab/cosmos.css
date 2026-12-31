@@ -67,3 +67,49 @@ body.cx .by{margin-left:auto}
 @media (max-width:420px){.cx-hud b{font-size:16.5px}.cx-hud div{padding:5px 9px}.cx-ratio{top:62px;font-size:14px}.cx-say{font-size:14.5px}.cx-stops button{min-width:40px;font-size:14px}.cx-stops button small{font-size:10px}body.cx #wide{display:none}}
 @media (max-height:640px) and (max-width:900px){.cx-say{min-height:38px;font-size:14px}.cx-leg{display:none}}
 .app.wide .cx-panel{display:none}
+/* 스펙트럼 실험실 */
+.cx-spec{position:absolute;left:8px;right:8px;bottom:8px;padding:8px;border-radius:16px;background:rgba(6,12,22,.86);backdrop-filter:blur(6px);display:grid;gap:6px}
+.cx-spec canvas{display:block;width:100%;height:150px;border-radius:10px;background:#02040a;touch-action:manipulation;cursor:crosshair}
+.cx-modes{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.cx-modes button,.cx-chips button{min-height:42px;border:0;border-radius:11px;background:rgba(255,255,255,.1);color:#dfe9ee;font-weight:800;font-size:14px;line-height:1.1;padding:0 4px}
+.cx-modes button[aria-pressed=true]{background:#ffd23f;color:#2b2100}
+.cx-chips{display:flex;gap:4px;align-items:stretch}
+.cx-chips #chips{display:flex;gap:4px;flex:1}
+.cx-chips #chips button{flex:1;display:grid;place-items:center;align-content:center;gap:1px;font-size:15px}
+.cx-chips #chips button small{font-size:10.5px;font-weight:700;color:#a9bcc6;line-height:1}
+.cx-chips #chips button[aria-pressed=true]{background:var(--c);color:#16100a;box-shadow:0 0 0 2px #fff}
+.cx-chips #chips button[aria-pressed=true] small{color:#2c2216}
+.cx-chips .cx-act{flex:none;min-width:88px;background:#14a37f;color:#fff;font-size:14px}
+.cx-chips .cx-act[aria-pressed=true]{background:#ffd23f;color:#2b2100}
+.cx-chips .cx-act[hidden]{display:none}
+.cx-chips #chips.off{opacity:.35;pointer-events:none}
+@media (min-width:900px){.cx-spec{left:50%;right:auto;width:min(760px,calc(100% - 24px));transform:translateX(-50%)}.cx-spec canvas{height:178px}}
+@media (max-width:420px){.cx-spec canvas{height:132px}.cx-modes button,.cx-chips button{min-height:38px;font-size:13px}.cx-chips .cx-act{min-width:74px;font-size:13px}}
+@media (max-height:640px){.cx-spec canvas{height:112px}}
+
+.cx-hud div:first-child{min-width:124px}.cx-hud .t{min-width:122px}.cx-hud b{text-align:left}
+@media (min-width:900px){.cx-hud div:first-child{min-width:176px}.cx-hud .t{min-width:170px}}
+@media (max-width:420px){.cx-hud div:first-child{min-width:104px}.cx-hud .t{min-width:122px}}
+.cx-ratio{min-width:0}
+
+/* 우주 초기: 입자 숫자 칩, 불투명/투명 표시 */
+.cx-ratio{display:flex;align-items:center;gap:6px;padding:6px 12px 6px 8px;background:rgba(6,12,22,.88);color:#fff;border:2px solid #ffd23f;font-size:15px}
+.cx-ratio b{font-size:26px;line-height:1;font-weight:800;min-width:1ch}
+.cx-ratio em{font-style:normal;font-weight:800;font-size:20px;color:#ffd23f;margin-left:4px;white-space:nowrap}
+.cx-ratio .tx{font-size:13px;font-weight:700;color:#c9d6dc;margin-right:4px}
+.cx-ratio .op{font-size:24px;font-weight:800;color:#c9d6dc}
+.bd{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;font:800 17px/1 "Noto Sans KR",Arial,sans-serif;font-style:normal;color:#fff;border:2px solid rgba(255,255,255,.9);flex:none}
+.bd.p,.bd.h{background:#ff3b3b}.bd.n{background:#9aa5ae;color:#10171c}.bd.u{background:#ffa23a;color:#2b1500}.bd.d{background:#9b6bff}.bd.e{background:#2f7bff;font-size:22px}
+.bd.he{width:40px;border-radius:15px;font-size:15px;background:linear-gradient(135deg,#ff3b3b 50%,#9aa5ae 50%);text-shadow:0 1px 2px rgba(0,0,0,.7)}
+.cx-op{position:absolute;left:50%;transform:translateX(-50%);bottom:106px;display:grid;justify-items:center;gap:1px;padding:7px 16px 8px;border-radius:14px;background:rgba(6,12,22,.86);color:#fff;text-align:center;pointer-events:none;border:2px solid #ffa23a;width:max-content;max-width:calc(100% - 20px)}
+.cx-op[data-k=t]{border-color:#8fd4ff}
+.cx-op b{font-size:22px;line-height:1.15;letter-spacing:-.02em}.cx-op small{font-size:14px;font-weight:700;color:#d8e4ea;line-height:1.25}
+.cx-op:empty{display:none}
+@media (min-width:900px){.cx-op{bottom:112px}.cx-op b{font-size:26px}.cx-op small{font-size:16px}}
+@media (max-height:640px){.cx-op{bottom:98px;padding:4px 12px}.cx-op b{font-size:17px}.cx-op small{display:none}}
+@media (max-width:420px){.cx-leg{display:none}.cx-op{bottom:100px}.cx-ratio b{font-size:22px}.bd{width:27px;height:27px;font-size:15px}.bd.he{width:36px}}
+.cx-say{font-size:17px;line-height:1.35}
+@media (max-width:420px){.cx-say{font-size:16px}}
+@media (min-width:900px){.cx-say{font-size:20px}}
+.cx-leg{font-size:14.5px}
+.cx-leg i{width:13px;height:13px}
