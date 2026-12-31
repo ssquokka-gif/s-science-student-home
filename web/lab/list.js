@@ -4,6 +4,6 @@ export const LAB = [
   { id: 'induction', kind: 'exp', title: '전자기 유도 실험실', desc: '자석을 움직여 코일에 전류가 생기는 걸 직접 확인해요.', href: '/lab/induction.html' },
   { id: 'neutral', kind: 'exp', title: '중화 반응 실험실', desc: '산과 염기를 섞으며 이온 수와 pH가 어떻게 변하는지 봐요.', href: '/lab/neutral.html' },
   { id: 'geo', kind: 'game', title: '지질 시대 대탐험', desc: '지질 시대를 순서대로 맞히며 시대 표를 완성해요.', href: '/lab/geo.html' },
-  { id: 'periodic', kind: 'quiz', title: '주기율표 퀴즈', desc: '1~20번 원소를 외워 보는 퀴즈예요.', href: 'https://periodic-quiz-20.netlify.app/?quiz' }
+  { id: 'periodic', kind: 'quiz', title: '주기율표 퀴즈', desc: '1~20번 원소를 외워 보는 퀴즈예요.', href: '/quiz/periodic' }
 ];
 export const KIND = { exp: '실험실', game: '게임', quiz: '퀴즈' };
